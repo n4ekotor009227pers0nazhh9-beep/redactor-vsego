@@ -61,17 +61,12 @@ function journalFromAction(action, mode) {
   var c = actionCenter(action);
   journalAdd(mode === 'undo' ? 'Отмена' : mode === 'redo' ? 'Повтор' : 'Действие', describeAction(action).msg + (c ? ' ' + fmtXY(c.gx, c.gy) : ''), []);
 }
-$('btnImport').addEventListener('click', function () {
-  showInfo('Импорт текста', 'Эта новая функция 5_2 пока не восстановлена.');
-});
-$('exportExit').addEventListener('click', function () { $('exportModal').classList.remove('show'); });
 function copyOutput(id) {
   var value = $(id).textContent;
   if (window.navigator.clipboard && window.navigator.clipboard.writeText) {
     window.navigator.clipboard.writeText(value).catch(function () { showInfo('Копирование', 'Выделите текст и скопируйте его вручную.'); });
   } else showInfo('Копирование', 'Выделите текст и скопируйте его вручную.');
 }
-$('exportCopy').addEventListener('click', function () { copyOutput('exportText'); });
 $('printCopy').addEventListener('click', function () { copyOutput('printText'); });
 $('printClose').addEventListener('click', function () { $('printModal').classList.remove('show'); });
 
@@ -87,7 +82,7 @@ window.addEventListener('resize', function () { applyView(); positionEditor(); u
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updatePanelLayout).observe($('bottomBar'));
 // Вне полей ввода браузерное меню не перекрывает меню и подсказки редактора.
 document.addEventListener('contextmenu', function (e) {
-  if (!e.target.closest('input, textarea, [contenteditable="true"], #printText, #exportText, #cmdConsole')) e.preventDefault();
+  if (!e.target.closest('input, textarea, [contenteditable="true"], #printText, #cmdConsole')) e.preventDefault();
 });
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', positionEditor);

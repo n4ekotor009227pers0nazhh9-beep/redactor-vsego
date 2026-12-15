@@ -484,6 +484,7 @@ function renderNow() {
   if (selectCorner2) drawMarker({ gx: selectCorner2.gx + off.dx, gy: selectCorner2.gy + off.dy }, SEL_COLOR, '#fff');
 
   drawLabels(activeRect, off, hideSel);
+  drawFieldObjectAction();
 
   if (pendingPaste) {
     var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy;

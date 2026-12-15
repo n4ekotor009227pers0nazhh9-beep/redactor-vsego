@@ -4,11 +4,6 @@
 #exportModal { z-index: 92; }
 .export-box { width: 94vw; max-width: 640px; max-height: 86dvh; display: flex; flex-direction: column; padding: 12px 14px; }
 .export-box .title, .export-box .btn-row { flex-shrink: 0; }
-#exportText { flex: 1 1 auto; min-height: 0; height: 60dvh; overflow-y: scroll; white-space: pre-wrap; word-break: break-word; text-align: left; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #222; background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 8px; -webkit-user-select: text; user-select: text; }
-#exportText::-webkit-scrollbar { width: 8px; }
-#exportText::-webkit-scrollbar-track { background: transparent; }
-#exportText::-webkit-scrollbar-thumb { background: #bbb; border-radius: 4px; }
-#exportCopy { background: #4caf50; color: #fff; }
 #exportExit { background: #fff; color: #444; border: 1px solid #bbb; }
 
 /* Панели остаются доступными на узких и невысоких экранах. */
@@ -19,7 +14,6 @@
   grid-template-columns: repeat(8, minmax(0, 1fr));
   max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain;
 }
-#controls { bottom: calc(var(--bottom-bar-height) + 18px); }
 #selectActions, #pasteActions, #customPlacementActions, #instPickActions {
   bottom: calc(var(--bottom-bar-height) + 18px);
   max-height: calc(100dvh - 16px); overflow-y: auto;
@@ -30,8 +24,6 @@
 .log-header, .inst-body > .inst-line { flex-shrink: 0; }
 #ctrlTooltip { max-width: min(240px, calc(100vw - 16px)); }
 @media (max-height: 700px) {
-  #controls { flex-direction: row; gap: 6px; }
-  #controls button { width: 40px; height: 40px; font-size: 23px; }
 }
 
 #invHead { align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 5px; background: #f7f8fa; }
@@ -60,3 +52,40 @@
 #decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
 #triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
 #triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }
+
+#controls {
+  --control-size: clamp(32px, 5.2dvh, 50px);
+  --control-gap: clamp(4px, 1dvh, 10px);
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: clamp(8px, calc(var(--bottom-bar-height) + 10px), calc(100dvh - 4 * var(--control-size) - 3 * var(--control-gap) - 6px));
+  flex-direction: column;
+  gap: var(--control-gap);
+}
+#controls button { width: var(--control-size); height: var(--control-size); font-size: clamp(19px, 3dvh, 26px); }
+#exportModal .export-box { gap: 10px; text-align: left; }
+#importText { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #aebccd; border-radius: 6px; resize: vertical; font: inherit; }
+#importTextStatus { color: #a1202d; margin: 0; }
+#importTextStatus:empty { display: none; }
+#fieldActionBar {
+  position: fixed;
+  z-index: 31;
+  left: 50%;
+  bottom: min(calc(var(--bottom-bar-height) + 10px), 55dvh);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(390px, 75vw);
+  padding: 7px 9px;
+  background: #fff;
+  color: #153655;
+  border: 1px solid #819fb9;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px #17232c22;
+  font: 650 12px system-ui, sans-serif;
+}
+#fieldActionBar[hidden] { display: none; }
+#fieldActionCancel { border: 1px solid #c5ced8; padding: 6px 9px; border-radius: 6px; background: #f3f6f9; color: #263648; cursor: pointer; }
+#aboutModal .modal-box { min-width: min(320px, 94vw) !important; }
+#infoText,#aboutText { overflow-wrap: anywhere; }
+#deleteActions .field-object-actions { flex-wrap: wrap; }

@@ -11,6 +11,7 @@ function handleTap(cx, cy) {
     render(); return;
   }
 
+  if (placeImportedText(cx, cy)) return;
   if (selectMode) { handleSelectionTap(cx, cy); return; }
 
   if (placementMode === 'arrow-diag') {
@@ -243,6 +244,13 @@ function showDeleteFor(hit, cx, cy) {
     lb.style.flex = '1'; rl.appendChild(lb); wrapper.appendChild(rl);
   }
 
+  var objectRow = mkRow('4px');
+  objectRow.classList.add('field-object-actions');
+  objectRow.appendChild(mkBtn('Переместить', '#135b91', '#fff', () => { hideDeleteLayer(); startMovingFieldObject(target); }));
+  objectRow.appendChild(mkBtn('+ Новый объект', '#e7f3ee', '#13513d', () => { hideDeleteLayer(); saveFieldObjectTemplate(target); }));
+  objectRow.appendChild(mkBtn('Копировать', '#e8f1fb', '#174878', () => { hideDeleteLayer(); copyFieldObject(target); }));
+  wrapper.appendChild(objectRow);
+
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
   addGroupRows(wrapper, gObj);
@@ -311,6 +319,10 @@ board.addEventListener('pointerdown', function (e) {
     return;
   }
   if (e.button !== 0) return;
+  if (fieldAction?.kind === 'move') {
+    if (!uiBlocked()) fieldMovePointerStart(e);
+    return;
+  }
   if (pendingPaste) {
     pasteDrag = { startX: e.clientX, startY: e.clientY, origGx: pendingPaste.offsetGx, origGy: pendingPaste.offsetGy };
     try { board.setPointerCapture(e.pointerId); } catch (_) {}
@@ -330,7 +342,7 @@ board.addEventListener('pointerdown', function (e) {
   if (pointers.size === 1) {
     tapCandidate = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), moved: false };
     longPressFired = false; cancelLongPress();
-    if (!pendingCustom && !instPick && !uiBlocked()) {
+    if (!fieldAction && !pendingCustom && !instPick && !uiBlocked()) {
       var px = e.clientX, py = e.clientY;
       longPressTimer = setTimeout(function () {
         longPressTimer = null;
@@ -343,6 +355,7 @@ board.addEventListener('pointerdown', function (e) {
 });
 
 board.addEventListener('pointermove', function (e) {
+  if (fieldAction?.kind === 'move') { fieldMovePointerUpdate(e); return; }
   if (pendingPaste) {
     if (!pasteDrag) return;
     var st = pendingPaste.step || 0.5;
@@ -369,6 +382,7 @@ board.addEventListener('pointermove', function (e) {
 
 function endPointer(e) {
   if (e.button !== 0) return;
+  if (fieldAction?.kind === 'move') { fieldMovePointerEnd(e, false); return; }
   if (pendingPaste) { pasteDrag = null; releasePtr(e.pointerId); return; }
   if (moveDrag) {
     var gdx = moveDrag.gdx, gdy = moveDrag.gdy; moveDrag = null;
@@ -387,14 +401,14 @@ board.addEventListener('pointerup', endPointer);
 // ПКМ открывает то же меню, что и удержание; не создаёт точку и не начинает перемещение.
 board.addEventListener('contextmenu', function (e) {
   e.preventDefault(); cancelLongPress();
-  if (e.pointerType === 'touch' || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
+  if (fieldAction || e.pointerType === 'touch' || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
   tapCandidate = null;
   var hit = hitTestAll(e.clientX, e.clientY);
   if (hit) showDeleteFor(hit, e.clientX, e.clientY);
 });
 board.addEventListener('wheel', function (e) {
   e.preventDefault();
-  if (uiBlocked() || pointers.size || moveDrag || pasteDrag) return;
+  if (uiBlocked() || pointers.size || moveDrag || pasteDrag || fieldAction?.drag) return;
   var delta = e.deltaY || e.deltaX;
   if (!delta || !Number.isFinite(delta)) return;
   if (e.deltaMode === 1) delta *= 16;
@@ -403,6 +417,7 @@ board.addEventListener('wheel', function (e) {
   zoomAt(e.clientX, e.clientY, Math.exp(-clamp(delta, -240, 240) * 0.002));
 }, { passive: false });
 board.addEventListener('pointercancel', function (e) {
+  if (fieldAction?.kind === 'move') { fieldMovePointerEnd(e, true); return; }
   if (pendingPaste) { pasteDrag = null; releasePtr(e.pointerId); return; }
   if (moveDrag) { moveDrag = null; releasePtr(e.pointerId); render(); return; }
   cancelLongPress(); releasePtr(e.pointerId);

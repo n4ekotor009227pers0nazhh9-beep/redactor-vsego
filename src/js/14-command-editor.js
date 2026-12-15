@@ -14,7 +14,7 @@ const CMD_EXAMPLES = [
   ['Цикл', 'повторить 3 {\n  сообщить "Шаг {i}"\n  ждать 0.2\n}'],
   ['Текст', 'текст ~1;0 "Привет" размер=20'],
   ['Поиск', 'найти тип=кнопка в 0;0...10;10 в кнопки\nсообщить "Кнопок: {кнопки}"'],
-  ['Шаблон', 'шаблон "метка" {\n  поставить точка ~1;0 текст="A"\n}\nвызвать "метка"'],
+  ['Шаблон в коде', 'шаблон "метка" {\n  поставить точка ~1;0 текст="A"\n}\nвызвать "метка"'],
   ['Оформление', 'имя выделение "место"\nцвет имя="место" заливка=#00aa55\nслой имя="место" вверх'],
   ['Группы и сигнал', 'группа добавить 0;0...5;3 #7\nсигнал 2;2'],
   ['Камера', 'камера здесь\nмасштаб камеры 1.5']
@@ -43,7 +43,7 @@ function refreshCommandLines() {
     const row = i + 1, num = document.createElement('span'), ink = document.createElement('span');
     const error = commandErrors.has(row), focus = commandFocusLine === row;
     num.textContent = String(row);
-    ink.textContent = source || '\u00a0';
+    renderCommandTokens(ink, source, row);
     num.className = ink.className = error ? 'cmd-error-line' : focus ? 'cmd-active-line' : '';
     ink.classList.add('cmd-cat-' + cmdCategory(source));
     numbers.appendChild(num); highlighted.appendChild(ink);
@@ -292,8 +292,8 @@ function downloadEditorFile(name, text, mime = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-$('cmdText').addEventListener('input', () => { commandErrors.clear(); commandFocusLine = null; refreshCommandLines(); });
-$('cmdText').addEventListener('scroll', syncCommandLines);
+$('cmdText').addEventListener('input', () => { $('cmdSuggestions').hidden = true; commandErrors.clear(); commandFocusLine = null; refreshCommandLines(); });
+$('cmdText').addEventListener('scroll', () => { $('cmdSuggestions').hidden = true; syncCommandLines(); });
 $('cmdCheck').addEventListener('click', cmdCheckEditor);
 $('cmdApply').addEventListener('click', applyCommandCode);
 $('cmdRun').addEventListener('click', () => runCommandBlock(commandTarget));
@@ -348,7 +348,7 @@ $('cmdToggleBtn').addEventListener('click', () => {
 });
 $('cmdCloseBtn').addEventListener('click', () => {
   const close = () => {
-    $('cmdOverlay').classList.remove('show'); commandTarget = null;
+    $('cmdOverlay').classList.remove('show'); $('cmdSuggestions').hidden = true; commandTarget = null;
     commandPicking = false; clearCommandPreview(); render();
   };
   if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {
@@ -374,7 +374,7 @@ $('cmdSaveTemplate').addEventListener('click', () => {
   const dec = snapDeco(commandTarget);
   Object.assign(dec, { gx: 0, gy: 0, code: $('cmdText').value, commandSafe: $('cmdSafe').checked });
   const template = {
-    points: [], segments: [], decorations: [dec], name: dec.name || 'Командный блок',
+    points: [], segments: [], decorations: [dec], name: dec.name || 'Шаблон команды',
     groupColor: null, uid: newUid()
   };
   customSlots[slot] = template;

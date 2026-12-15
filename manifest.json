@@ -17,6 +17,8 @@
   "src/js/12-command-language.js",
   "src/js/13-command-runtime.js",
   "src/js/14-command-editor.js",
+  "src/js/15-command-suggestions.js",
+  "src/js/16-field-object-actions.js",
   "src/js/11-storage-command-startup.js",
   "src/html/03-after-script.html"
 ]

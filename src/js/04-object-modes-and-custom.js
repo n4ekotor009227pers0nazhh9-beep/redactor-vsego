@@ -83,6 +83,7 @@ function closeCustomPlacement() { pendingCustom = null; customOverlay.classList.
 function closePaste() { pendingPaste = null; pasteDrag = null; pasteOverlay.classList.remove('show'); resetFloatingPanel(pasteActionsPanel); }
 
 function setPlacementMode(mode) {
+  clearFieldAction();
   closePaste(); closeCustomPlacement();
   if (selectMode) setSelectMode(false);
   var same;
@@ -94,6 +95,7 @@ function setPlacementMode(mode) {
   updateButtonStates(); render();
 }
 function setSelectMode(on) {
+  clearFieldAction();
   closePaste(); closeCustomPlacement();
   selectMode = !!on;
   if (selectMode) { placementMode = null; firstPoint = null; secondPoint = null; selectedLabelKey = null; selectedDecoKey = null; }
@@ -291,14 +293,14 @@ function placeCustomCore(gx, gy, tpl) {
   });
   tpl.points.forEach(function (p) {
     var np = addPoint(snap05(p.gx + gx), snap05(p.gy + gy));
-    if (np) { np.label = p.label; np.fontSize = p.fontSize; np.color = p.color; np.strokeColor = p.strokeColor; np.labelColor = p.labelColor; np.labelStrokeColor = p.labelStrokeColor; np.textDir = p.textDir || 'up'; np.noDot = !!p.noDot; np.groups = knownGroups(p.groups); np.labelGroups = knownGroups(p.labelGroups); aP.push(np); }
+    if (np) { np.label = p.label; np.name = p.name; np.fontSize = p.fontSize; np.color = p.color; np.strokeColor = p.strokeColor; np.labelColor = p.labelColor; np.labelStrokeColor = p.labelStrokeColor; np.textDir = p.textDir || 'up'; np.noDot = !!p.noDot; np.groups = knownGroups(p.groups); np.labelGroups = knownGroups(p.labelGroups); aP.push(np); }
   });
   tpl.segments.forEach(function (s) {
     var ax = snap05(s.ax + gx), ay = snap05(s.ay + gy), bx = snap05(s.bx + gx), by = snap05(s.by + gy);
     if (s.isWire) {
       if (wireExists(ax, ay, bx, by)) return;
     } else if (segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
   return { aP: aP, aS: aS, aD: aD };
@@ -359,7 +361,13 @@ function renderCustomPanel() {
     btn.dataset.customIndex = slotIdx;
     btn.style.backgroundColor = tpl.groupColor || '#e0e0e0';
     btn.innerHTML = generateCustomIcon(tpl);
-    if (tpl.name) { var n = document.createElement('div'); n.className = 'custom-obj-name'; n.textContent = tpl.name; btn.appendChild(n); }
+    if (tpl.name) {
+      var n = document.createElement('div'); n.className = 'custom-obj-name';
+      var commandTemplate = tpl.decorations.length === 1 && tpl.decorations[0].type === 'command' && !tpl.points.length && !tpl.segments.length;
+      n.textContent = commandTemplate && tpl.name === 'Командный блок' ? 'Шаблон команды' : tpl.name;
+      if (commandTemplate) btn.title = 'Шаблон командного блока';
+      btn.appendChild(n);
+    }
     btn.addEventListener('contextmenu', function (e) {
       e.preventDefault(); e.stopPropagation(); cancel();
       if (e.pointerType === 'touch' || btn._lp) return;

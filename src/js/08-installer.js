@@ -183,9 +183,19 @@ $('instGrpSubsBtn').addEventListener('click', function () {
     onDone: function (r) { s.gopt.subs = r.sel; updateInstUI(); }
   });
 });
-$('instExit').addEventListener('click', function () {
-  showConfirm('Выйти из настроек?', 'Если вы выйдете, изменения не сохранятся.', closeInstSession, 'Да', 'Нет');
-});
+function requestCloseInstSettings() {
+  const draft = instSession;
+  if (!draft) return;
+  const original = draft.dec;
+  const changed = draft.mode === 'group'
+    ? JSON.stringify([draft.g1, draft.g2, draft.targets, draft.gopt, Array.from(draft.reg)]) !==
+      JSON.stringify([original.g1 || null, original.g2 || null, original.targets || [], original.gopt || defaultGopt(), Array.from(groupReg)])
+    : JSON.stringify([draft.tg, draft.item]) !== JSON.stringify([original.tg || null, original.item || null]);
+  if (changed) showConfirm('Закрыть настройки?', 'Изменения будут сброшены.', closeInstSession, 'Закрыть', 'Продолжить правку');
+  else closeInstSession();
+}
+$('instExit').addEventListener('click', requestCloseInstSettings);
+$('instCloseBtn').addEventListener('click', requestCloseInstSettings);
 // «Готово» у группы: проверяет родителя и подчиняемых, применяет реестр групп, связи и удаление групп у объектов
 function finishGroup(s) {
   var dec = s.dec, g = s.gopt;

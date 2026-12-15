@@ -87,3 +87,53 @@
 #cmdBox.minimized { width: min(280px, 94vw) !important; }
 #cmdBox { transition: none; }
 #cmdHighlight { padding-right: 28px; padding-bottom: 28px; }
+
+.cmd-cat-output { color: #075784; }
+.cmd-cat-create { color: #08733d; }
+.cmd-cat-remove { color: #ac1732; }
+.cmd-cat-style { color: #94146b; }
+.cmd-cat-control { color: #5720a6; }
+.cmd-cat-comment,.cmd-line-tail { color: #596774; }
+.cmd-cat-action { color: #844000; }
+#cmdHighlight > span { min-width: 100%; }
+#cmdHighlight > span span { display: inline; min-height: 0; min-width: 0; width: auto; }
+#cmdHighlight .cmd-keyword { font-weight: 750; }
+.cmd-token-string { color: #a12657; }
+.cmd-token-address { color: #075c7a; }
+.cmd-token-number { color: #93420d; }
+.cmd-token-param { color: #66348e; }
+.cmd-token-argument,.cmd-token-brace { color: #35485c; }
+.cmd-tool-label { margin: 8px 0 3px; font-size: 12px; color: #32465c; }
+.cmd-help-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.cmd-help-actions button {
+  padding: 5px 8px;
+  min-height: 34px;
+  border: 1px solid #bbc9d7;
+  border-radius: 6px;
+  color: #173a5d;
+  background: #f2f7fc;
+  font: 650 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+#cmdGuide { min-height: 0; overflow-y: auto; text-align: left; }
+#cmdGuide h3 { margin: 8px 0 3px; font-size: 13px; color: #173a5d; }
+#cmdGuide p { margin: 0 0 7px; line-height: 1.45; }
+#cmdExamples { max-height: 24dvh; flex-shrink: 0; }
+#cmdSuggestions[hidden] { display: none; }
+#cmdSuggestions {
+  position: fixed;
+  z-index: 105;
+  display: grid;
+  width: min(292px, 85vw);
+  max-height: min(300px, 48dvh);
+  overflow: auto;
+  padding: 5px;
+  gap: 2px;
+  border: 1px solid #aebed0;
+  border-radius: 8px;
+  box-shadow: 0 8px 18px #21334538;
+  background: #fff;
+}
+#cmdSuggestions strong { padding: 5px 7px; color: #405469; font: 700 12px system-ui, sans-serif; }
+#cmdSuggestions button { padding: 6px 7px; border: 0; border-radius: 4px; background: #fff; color: #173a5d; cursor: pointer; font: 13px ui-monospace, monospace; text-align: left; }
+#cmdSuggestions button:hover,#cmdSuggestions button:focus-visible { background: #e8f1fb; outline: 1px solid #3d74aa; }

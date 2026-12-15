@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Сетка 5</title>
+<title>Редактор всего - v5</title>
 <style>
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
@@ -357,17 +357,62 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #cmdBox.minimized { width: min(280px, 94vw) !important; }
 #cmdBox { transition: none; }
 #cmdHighlight { padding-right: 28px; padding-bottom: 28px; }
+
+.cmd-cat-output { color: #075784; }
+.cmd-cat-create { color: #08733d; }
+.cmd-cat-remove { color: #ac1732; }
+.cmd-cat-style { color: #94146b; }
+.cmd-cat-control { color: #5720a6; }
+.cmd-cat-comment,.cmd-line-tail { color: #596774; }
+.cmd-cat-action { color: #844000; }
+#cmdHighlight > span { min-width: 100%; }
+#cmdHighlight > span span { display: inline; min-height: 0; min-width: 0; width: auto; }
+#cmdHighlight .cmd-keyword { font-weight: 750; }
+.cmd-token-string { color: #a12657; }
+.cmd-token-address { color: #075c7a; }
+.cmd-token-number { color: #93420d; }
+.cmd-token-param { color: #66348e; }
+.cmd-token-argument,.cmd-token-brace { color: #35485c; }
+.cmd-tool-label { margin: 8px 0 3px; font-size: 12px; color: #32465c; }
+.cmd-help-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.cmd-help-actions button {
+  padding: 5px 8px;
+  min-height: 34px;
+  border: 1px solid #bbc9d7;
+  border-radius: 6px;
+  color: #173a5d;
+  background: #f2f7fc;
+  font: 650 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+#cmdGuide { min-height: 0; overflow-y: auto; text-align: left; }
+#cmdGuide h3 { margin: 8px 0 3px; font-size: 13px; color: #173a5d; }
+#cmdGuide p { margin: 0 0 7px; line-height: 1.45; }
+#cmdExamples { max-height: 24dvh; flex-shrink: 0; }
+#cmdSuggestions[hidden] { display: none; }
+#cmdSuggestions {
+  position: fixed;
+  z-index: 105;
+  display: grid;
+  width: min(292px, 85vw);
+  max-height: min(300px, 48dvh);
+  overflow: auto;
+  padding: 5px;
+  gap: 2px;
+  border: 1px solid #aebed0;
+  border-radius: 8px;
+  box-shadow: 0 8px 18px #21334538;
+  background: #fff;
+}
+#cmdSuggestions strong { padding: 5px 7px; color: #405469; font: 700 12px system-ui, sans-serif; }
+#cmdSuggestions button { padding: 6px 7px; border: 0; border-radius: 4px; background: #fff; color: #173a5d; cursor: pointer; font: 13px ui-monospace, monospace; text-align: left; }
+#cmdSuggestions button:hover,#cmdSuggestions button:focus-visible { background: #e8f1fb; outline: 1px solid #3d74aa; }
 /* ===== ИМПОРТ ТЕКСТА ===== */
 #btnImport { margin-left: auto; align-self: center; padding: 6px 12px; border-radius: 8px; border: 1px solid #d0d0d0; background: #e0e0e0; color: #333; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
 #btnImport:active { background: #d0d0d0; }
 #exportModal { z-index: 92; }
 .export-box { width: 94vw; max-width: 640px; max-height: 86dvh; display: flex; flex-direction: column; padding: 12px 14px; }
 .export-box .title, .export-box .btn-row { flex-shrink: 0; }
-#exportText { flex: 1 1 auto; min-height: 0; height: 60dvh; overflow-y: scroll; white-space: pre-wrap; word-break: break-word; text-align: left; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #222; background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 8px; -webkit-user-select: text; user-select: text; }
-#exportText::-webkit-scrollbar { width: 8px; }
-#exportText::-webkit-scrollbar-track { background: transparent; }
-#exportText::-webkit-scrollbar-thumb { background: #bbb; border-radius: 4px; }
-#exportCopy { background: #4caf50; color: #fff; }
 #exportExit { background: #fff; color: #444; border: 1px solid #bbb; }
 
 /* Панели остаются доступными на узких и невысоких экранах. */
@@ -378,7 +423,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   grid-template-columns: repeat(8, minmax(0, 1fr));
   max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain;
 }
-#controls { bottom: calc(var(--bottom-bar-height) + 18px); }
 #selectActions, #pasteActions, #customPlacementActions, #instPickActions {
   bottom: calc(var(--bottom-bar-height) + 18px);
   max-height: calc(100dvh - 16px); overflow-y: auto;
@@ -389,8 +433,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .log-header, .inst-body > .inst-line { flex-shrink: 0; }
 #ctrlTooltip { max-width: min(240px, calc(100vw - 16px)); }
 @media (max-height: 700px) {
-  #controls { flex-direction: row; gap: 6px; }
-  #controls button { width: 40px; height: 40px; font-size: 23px; }
 }
 
 #invHead { align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 5px; background: #f7f8fa; }
@@ -419,6 +461,43 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
 #triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
 #triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }
+
+#controls {
+  --control-size: clamp(32px, 5.2dvh, 50px);
+  --control-gap: clamp(4px, 1dvh, 10px);
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: clamp(8px, calc(var(--bottom-bar-height) + 10px), calc(100dvh - 4 * var(--control-size) - 3 * var(--control-gap) - 6px));
+  flex-direction: column;
+  gap: var(--control-gap);
+}
+#controls button { width: var(--control-size); height: var(--control-size); font-size: clamp(19px, 3dvh, 26px); }
+#exportModal .export-box { gap: 10px; text-align: left; }
+#importText { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #aebccd; border-radius: 6px; resize: vertical; font: inherit; }
+#importTextStatus { color: #a1202d; margin: 0; }
+#importTextStatus:empty { display: none; }
+#fieldActionBar {
+  position: fixed;
+  z-index: 31;
+  left: 50%;
+  bottom: min(calc(var(--bottom-bar-height) + 10px), 55dvh);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(390px, 75vw);
+  padding: 7px 9px;
+  background: #fff;
+  color: #153655;
+  border: 1px solid #819fb9;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px #17232c22;
+  font: 650 12px system-ui, sans-serif;
+}
+#fieldActionBar[hidden] { display: none; }
+#fieldActionCancel { border: 1px solid #c5ced8; padding: 6px 9px; border-radius: 6px; background: #f3f6f9; color: #263648; cursor: pointer; }
+#aboutModal .modal-box { min-width: min(320px, 94vw) !important; }
+#infoText,#aboutText { overflow-wrap: anywhere; }
+#deleteActions .field-object-actions { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -482,7 +561,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 
   <div id="decoPanel" class="panel-content active">
-    <button class="deco-btn info-btn" data-info="tools" aria-label="Информация">i</button>
+    <button class="deco-btn info-btn" data-info="tools" aria-label="Об инструментах">i</button>
     <button class="deco-btn" data-deco="arrow-up" aria-label="Стрелка вверх"><svg viewBox="0 0 24 24"><path d="M12 20 V5 M6 11 L12 4 L18 11" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="arrow-down" aria-label="Стрелка вниз"><svg viewBox="0 0 24 24"><path d="M12 4 V19 M6 13 L12 20 L18 13" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="arrow-left" aria-label="Стрелка влево"><svg viewBox="0 0 24 24"><path d="M20 12 H5 M11 6 L4 12 L11 18" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -501,7 +580,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 
   <div id="triggersPanel" class="panel-content">
-    <button class="deco-btn info-btn" data-info="triggers">i</button>
+    <button class="deco-btn info-btn" data-info="triggers" aria-label="О триггерах">i</button>
     <button class="deco-btn" data-deco="button" aria-label="Кнопка"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="1" y="1" width="38" height="38" rx="4" fill="#333"/><circle cx="20" cy="20" r="14" fill="#f44336"/></svg></button>
     <button class="deco-btn" data-deco="wire" aria-label="Провод"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#2196f3" stroke="#0d47a1" stroke-width="4"/></svg></button>
     <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#000" stroke="#fff" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
@@ -510,7 +589,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 
   <div id="customPanel" class="panel-content">
-    <button class="deco-btn info-btn" data-info="custom">i</button>
+    <button class="deco-btn info-btn" data-info="custom" aria-label="О своих объектах">i</button>
   </div>
 </div>
 
@@ -540,7 +619,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 <div id="aboutModal" class="modal-overlay">
   <div class="modal-box" style="min-width:320px; width:88vw; max-width:640px; max-height:80dvh; display:flex; flex-direction:column;">
-    <div class="title">Документация · Сетка 5</div>
+    <div class="title">Редактор всего - v5</div>
     <div id="aboutText" style="flex:1; overflow-y:auto; max-height:55dvh; font-size:14px; color:#333; line-height:1.5; white-space:pre-line; text-align:left; border:1px solid #eee; border-radius:8px; padding:10px; background:#fafafa;"></div>
     <div class="btn-row"><button class="ok" id="aboutOk" style="background:#1a237e; color:#fff;">Ок</button></div>
   </div>
@@ -603,6 +682,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 </div>
 
 <div id="deleteLayer"><div id="deleteActions"></div></div>
+<div id="fieldActionBar" hidden>
+  <span id="fieldActionHint" role="status"></span>
+  <button id="fieldActionCancel">Отмена</button>
+</div>
 
 <div id="selectOverlay">
   <div id="selectActions">
@@ -788,23 +871,27 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         </div>
       </div>
       <div class="cmd-btns">
-        <button id="cmdCheck">Проверить</button><button id="cmdApply">Применить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
+        <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
       </div>
       <details class="cmd-tools">
         <summary>Инструменты кода</summary>
+        <p class="cmd-tool-label">Отладка и правка</p>
         <div class="cmd-btns">
-          <button id="cmdStep">Эта строка</button><button id="cmdRunTo">До строки</button><button id="cmdFormat">Форматировать</button><button id="cmdCoordinate">Вставить координату</button>
+          <button id="cmdStep">Выполнить строку</button><button id="cmdRunTo">Выполнить до строки</button><button id="cmdFormat">Форматировать</button><button id="cmdCoordinate">Вставить координату</button>
         </div>
+        <p class="cmd-tool-label">Файлы и библиотека</p>
         <div class="cmd-btns">
-          <button id="cmdHelp">Инструкция и примеры</button><button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button><button id="cmdSaveTemplate">В библиотеку</button>
+          <button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button><button id="cmdSaveTemplate">В библиотеку</button>
           <label class="cmd-file-label">Загрузить код<input type="file" id="cmdImport" accept=".txt,text/plain"></label>
         </div>
         <label class="cmd-safe"><input type="checkbox" id="cmdSafe"> Безопасный режим</label>
       </details>
+      <div class="cmd-help-actions"><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button></div>
       <div class="cmd-conhead"><span>Консоль</span><button id="cmdClear">Очистить</button></div>
       <div id="cmdConsole"></div>
     </div>
   </div>
+  <div id="cmdSuggestions" role="dialog" aria-label="Подсказки к коду" hidden></div>
 </div>
 
 <div id="logReadModal" class="modal-overlay">
@@ -818,7 +905,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 <div id="cmdReference" class="modal-overlay">
   <div class="modal-box print-box" role="dialog" aria-modal="true" aria-labelledby="cmdReferenceTitle">
     <div class="title" id="cmdReferenceTitle">Команды и примеры</div>
-    <p>Одна команда на строку. Комментарии начинаются с //. Пример вставляется в место курсора.</p>
+    <div id="cmdGuide"></div>
+    <h3 class="cmd-tool-label">Примеры для вставки</h3>
     <div id="cmdExamples" class="cmd-btns"></div>
     <div class="btn-row"><button class="cancel" id="cmdReferenceClose">Закрыть</button></div>
   </div>
@@ -840,12 +928,15 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 </div>
 
 <div id="exportModal" class="modal-overlay">
-  <div class="modal-box export-box">
-    <div class="title">Импорт текста</div>
-    <div id="exportText"></div>
+  <div class="modal-box export-box" role="dialog" aria-modal="true" aria-labelledby="textImportTitle">
+    <div class="title" id="textImportTitle">Импорт текста</div>
+    <label for="importText">Вставьте текст или откройте файл TXT. Текст появится на поле одним объектом.</label>
+    <textarea id="importText" maxlength="16000" rows="8"></textarea>
+    <label class="cmd-file-label">Открыть TXT<input id="importTextFile" type="file" accept=".txt,text/plain"></label>
+    <p id="importTextStatus" role="status"></p>
     <div class="btn-row">
-      <button id="exportCopy">Копировать</button>
-      <button id="exportExit">Выйти</button>
+      <button id="importTextPlace" class="ok">Разместить на поле</button>
+      <button id="exportExit" class="cancel">Отмена</button>
     </div>
   </div>
 </div>
@@ -1094,6 +1185,7 @@ function describeAction(a) {
     c = '#d32f2f';
   }
   else if (T === 'MOVE') { m = 'Перемещение (dx:' + a.dx + ', dy:' + a.dy + ')'; c = '#2196f3'; }
+  else if (T === 'MOVE_OBJECT') { m = 'Перемещён объект'; c = '#2196f3'; }
   else if (T === 'EDIT_TEXT') { m = 'Изменение текста'; c = '#4caf50'; }
   else if (T === 'DEL_DOT') { m = 'Удалена точка (текст остался)'; c = '#d32f2f'; }
   else if (T === 'ADD_DOT') { m = 'Добавлена точка'; c = '#fbc02d'; }
@@ -1334,7 +1426,7 @@ function applyAction(a, mode) {
   } else if (a.type === 'GROUPS') {
     a.obj.groups = (u ? a.o : a.n).slice();
     if (a.regO) regRestore(u ? a.regO : a.regN);
-  } else if (a.type === 'CMD') {
+  } else if (a.type === 'CMD' || a.type === 'MOVE_OBJECT') {
     if (u) { for (var ci = a.ops.length - 1; ci >= 0; ci--) a.ops[ci].u(); }
     else a.ops.forEach(function (o) { o.d(); });
   } else if (a.type === 'EDIT_CMD') {
@@ -2202,6 +2294,7 @@ function renderNow() {
   if (selectCorner2) drawMarker({ gx: selectCorner2.gx + off.dx, gy: selectCorner2.gy + off.dy }, SEL_COLOR, '#fff');
 
   drawLabels(activeRect, off, hideSel);
+  drawFieldObjectAction();
 
   if (pendingPaste) {
     var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy;
@@ -2394,6 +2487,7 @@ function closeCustomPlacement() { pendingCustom = null; customOverlay.classList.
 function closePaste() { pendingPaste = null; pasteDrag = null; pasteOverlay.classList.remove('show'); resetFloatingPanel(pasteActionsPanel); }
 
 function setPlacementMode(mode) {
+  clearFieldAction();
   closePaste(); closeCustomPlacement();
   if (selectMode) setSelectMode(false);
   var same;
@@ -2405,6 +2499,7 @@ function setPlacementMode(mode) {
   updateButtonStates(); render();
 }
 function setSelectMode(on) {
+  clearFieldAction();
   closePaste(); closeCustomPlacement();
   selectMode = !!on;
   if (selectMode) { placementMode = null; firstPoint = null; secondPoint = null; selectedLabelKey = null; selectedDecoKey = null; }
@@ -2602,14 +2697,14 @@ function placeCustomCore(gx, gy, tpl) {
   });
   tpl.points.forEach(function (p) {
     var np = addPoint(snap05(p.gx + gx), snap05(p.gy + gy));
-    if (np) { np.label = p.label; np.fontSize = p.fontSize; np.color = p.color; np.strokeColor = p.strokeColor; np.labelColor = p.labelColor; np.labelStrokeColor = p.labelStrokeColor; np.textDir = p.textDir || 'up'; np.noDot = !!p.noDot; np.groups = knownGroups(p.groups); np.labelGroups = knownGroups(p.labelGroups); aP.push(np); }
+    if (np) { np.label = p.label; np.name = p.name; np.fontSize = p.fontSize; np.color = p.color; np.strokeColor = p.strokeColor; np.labelColor = p.labelColor; np.labelStrokeColor = p.labelStrokeColor; np.textDir = p.textDir || 'up'; np.noDot = !!p.noDot; np.groups = knownGroups(p.groups); np.labelGroups = knownGroups(p.labelGroups); aP.push(np); }
   });
   tpl.segments.forEach(function (s) {
     var ax = snap05(s.ax + gx), ay = snap05(s.ay + gy), bx = snap05(s.bx + gx), by = snap05(s.by + gy);
     if (s.isWire) {
       if (wireExists(ax, ay, bx, by)) return;
     } else if (segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
   return { aP: aP, aS: aS, aD: aD };
@@ -2670,7 +2765,13 @@ function renderCustomPanel() {
     btn.dataset.customIndex = slotIdx;
     btn.style.backgroundColor = tpl.groupColor || '#e0e0e0';
     btn.innerHTML = generateCustomIcon(tpl);
-    if (tpl.name) { var n = document.createElement('div'); n.className = 'custom-obj-name'; n.textContent = tpl.name; btn.appendChild(n); }
+    if (tpl.name) {
+      var n = document.createElement('div'); n.className = 'custom-obj-name';
+      var commandTemplate = tpl.decorations.length === 1 && tpl.decorations[0].type === 'command' && !tpl.points.length && !tpl.segments.length;
+      n.textContent = commandTemplate && tpl.name === 'Командный блок' ? 'Шаблон команды' : tpl.name;
+      if (commandTemplate) btn.title = 'Шаблон командного блока';
+      btn.appendChild(n);
+    }
     btn.addEventListener('contextmenu', function (e) {
       e.preventDefault(); e.stopPropagation(); cancel();
       if (e.pointerType === 'touch' || btn._lp) return;
@@ -3281,6 +3382,7 @@ $('selectGrpDel').addEventListener('click', function (e) {
 pasteCancel.addEventListener('click', function (e) { e.stopPropagation(); closePaste(); render(); });
 pasteInsert.addEventListener('click', function (e) {
   e.stopPropagation(); if (!pendingPaste) return;
+  if (pendingPaste.singleObject && singlePasteBlocked(pendingPaste)) { fieldOccupied(); return; }
   var wg = $('pasteWithGroups').checked;
   var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy, aP = [], aS = [], aD = [];
   pendingPaste.decorations.forEach(function (d) {
@@ -3291,16 +3393,21 @@ pasteInsert.addEventListener('click', function (e) {
   });
   pendingPaste.points.forEach(function (pt) {
     var np = addPoint(pt.gx + pdx, pt.gy + pdy);
-    if (np) { np.label = pt.label; np.fontSize = pt.fontSize; np.color = pt.color; np.strokeColor = pt.strokeColor; np.labelColor = pt.labelColor; np.labelStrokeColor = pt.labelStrokeColor; np.textDir = pt.textDir || 'up'; np.noDot = !!pt.noDot; np.groups = wg ? knownGroups(pt.groups) : []; np.labelGroups = wg ? knownGroups(pt.labelGroups) : []; aP.push(np); }
+    if (np) { np.label = pt.label; np.name = pt.name; np.fontSize = pt.fontSize; np.color = pt.color; np.strokeColor = pt.strokeColor; np.labelColor = pt.labelColor; np.labelStrokeColor = pt.labelStrokeColor; np.textDir = pt.textDir || 'up'; np.noDot = !!pt.noDot; np.groups = wg ? knownGroups(pt.groups) : []; np.labelGroups = wg ? knownGroups(pt.labelGroups) : []; aP.push(np); }
   });
   pendingPaste.segments.forEach(function (s) {
     var ax = s.ax + pdx, ay = s.ay + pdy, bx = s.bx + pdx, by = s.by + pdy;
     if (s.isWire ? wireExists(ax, ay, bx, by) : segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: wg ? knownGroups(s.groups) : [] };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
   if (aP.length || aS.length || aD.length) {
     var ctr = aP.length ? objCenter(aP[0]) : (aD.length ? objCenter(aD[0]) : objCenter(aS[0]));
+    if (pendingPaste.singleObject) {
+      if (aP.length) lastPlaced = { kind: 'point', ...ctr, key: key(ctr.gx, ctr.gy) };
+      else if (aD.length) lastPlaced = { kind: 'deco', ...ctr, key: key(ctr.gx, ctr.gy) };
+      else lastPlaced = { kind: 'segment', ax: aS[0].ax, ay: aS[0].ay, bx: aS[0].bx, by: aS[0].by };
+    }
     pushHistory({ type: 'ADD', points: aP, segments: aS, decos: aD, target: ctr });
   }
   closePaste(); render();
@@ -3838,9 +3945,19 @@ $('instGrpSubsBtn').addEventListener('click', function () {
     onDone: function (r) { s.gopt.subs = r.sel; updateInstUI(); }
   });
 });
-$('instExit').addEventListener('click', function () {
-  showConfirm('Выйти из настроек?', 'Если вы выйдете, изменения не сохранятся.', closeInstSession, 'Да', 'Нет');
-});
+function requestCloseInstSettings() {
+  const draft = instSession;
+  if (!draft) return;
+  const original = draft.dec;
+  const changed = draft.mode === 'group'
+    ? JSON.stringify([draft.g1, draft.g2, draft.targets, draft.gopt, Array.from(draft.reg)]) !==
+      JSON.stringify([original.g1 || null, original.g2 || null, original.targets || [], original.gopt || defaultGopt(), Array.from(groupReg)])
+    : JSON.stringify([draft.tg, draft.item]) !== JSON.stringify([original.tg || null, original.item || null]);
+  if (changed) showConfirm('Закрыть настройки?', 'Изменения будут сброшены.', closeInstSession, 'Закрыть', 'Продолжить правку');
+  else closeInstSession();
+}
+$('instExit').addEventListener('click', requestCloseInstSettings);
+$('instCloseBtn').addEventListener('click', requestCloseInstSettings);
 // «Готово» у группы: проверяет родителя и подчиняемых, применяет реестр групп, связи и удаление групп у объектов
 function finishGroup(s) {
   var dec = s.dec, g = s.gopt;
@@ -4028,6 +4145,7 @@ function handleTap(cx, cy) {
     render(); return;
   }
 
+  if (placeImportedText(cx, cy)) return;
   if (selectMode) { handleSelectionTap(cx, cy); return; }
 
   if (placementMode === 'arrow-diag') {
@@ -4260,6 +4378,13 @@ function showDeleteFor(hit, cx, cy) {
     lb.style.flex = '1'; rl.appendChild(lb); wrapper.appendChild(rl);
   }
 
+  var objectRow = mkRow('4px');
+  objectRow.classList.add('field-object-actions');
+  objectRow.appendChild(mkBtn('Переместить', '#135b91', '#fff', () => { hideDeleteLayer(); startMovingFieldObject(target); }));
+  objectRow.appendChild(mkBtn('+ Новый объект', '#e7f3ee', '#13513d', () => { hideDeleteLayer(); saveFieldObjectTemplate(target); }));
+  objectRow.appendChild(mkBtn('Копировать', '#e8f1fb', '#174878', () => { hideDeleteLayer(); copyFieldObject(target); }));
+  wrapper.appendChild(objectRow);
+
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
   addGroupRows(wrapper, gObj);
@@ -4328,6 +4453,10 @@ board.addEventListener('pointerdown', function (e) {
     return;
   }
   if (e.button !== 0) return;
+  if (fieldAction?.kind === 'move') {
+    if (!uiBlocked()) fieldMovePointerStart(e);
+    return;
+  }
   if (pendingPaste) {
     pasteDrag = { startX: e.clientX, startY: e.clientY, origGx: pendingPaste.offsetGx, origGy: pendingPaste.offsetGy };
     try { board.setPointerCapture(e.pointerId); } catch (_) {}
@@ -4347,7 +4476,7 @@ board.addEventListener('pointerdown', function (e) {
   if (pointers.size === 1) {
     tapCandidate = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), moved: false };
     longPressFired = false; cancelLongPress();
-    if (!pendingCustom && !instPick && !uiBlocked()) {
+    if (!fieldAction && !pendingCustom && !instPick && !uiBlocked()) {
       var px = e.clientX, py = e.clientY;
       longPressTimer = setTimeout(function () {
         longPressTimer = null;
@@ -4360,6 +4489,7 @@ board.addEventListener('pointerdown', function (e) {
 });
 
 board.addEventListener('pointermove', function (e) {
+  if (fieldAction?.kind === 'move') { fieldMovePointerUpdate(e); return; }
   if (pendingPaste) {
     if (!pasteDrag) return;
     var st = pendingPaste.step || 0.5;
@@ -4386,6 +4516,7 @@ board.addEventListener('pointermove', function (e) {
 
 function endPointer(e) {
   if (e.button !== 0) return;
+  if (fieldAction?.kind === 'move') { fieldMovePointerEnd(e, false); return; }
   if (pendingPaste) { pasteDrag = null; releasePtr(e.pointerId); return; }
   if (moveDrag) {
     var gdx = moveDrag.gdx, gdy = moveDrag.gdy; moveDrag = null;
@@ -4404,14 +4535,14 @@ board.addEventListener('pointerup', endPointer);
 // ПКМ открывает то же меню, что и удержание; не создаёт точку и не начинает перемещение.
 board.addEventListener('contextmenu', function (e) {
   e.preventDefault(); cancelLongPress();
-  if (e.pointerType === 'touch' || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
+  if (fieldAction || e.pointerType === 'touch' || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
   tapCandidate = null;
   var hit = hitTestAll(e.clientX, e.clientY);
   if (hit) showDeleteFor(hit, e.clientX, e.clientY);
 });
 board.addEventListener('wheel', function (e) {
   e.preventDefault();
-  if (uiBlocked() || pointers.size || moveDrag || pasteDrag) return;
+  if (uiBlocked() || pointers.size || moveDrag || pasteDrag || fieldAction?.drag) return;
   var delta = e.deltaY || e.deltaX;
   if (!delta || !Number.isFinite(delta)) return;
   if (e.deltaMode === 1) delta *= 16;
@@ -4420,6 +4551,7 @@ board.addEventListener('wheel', function (e) {
   zoomAt(e.clientX, e.clientY, Math.exp(-clamp(delta, -240, 240) * 0.002));
 }, { passive: false });
 board.addEventListener('pointercancel', function (e) {
+  if (fieldAction?.kind === 'move') { fieldMovePointerEnd(e, true); return; }
   if (pendingPaste) { pasteDrag = null; releasePtr(e.pointerId); return; }
   if (moveDrag) { moveDrag = null; releasePtr(e.pointerId); render(); return; }
   cancelLongPress(); releasePtr(e.pointerId);
@@ -4511,6 +4643,7 @@ $('btnClear').addEventListener('click', function () {
     firstPoint = null; secondPoint = null; selectedLabelKey = null; selectedDecoKey = null;
     selectMode = false; selectCorner1 = null; selectCorner2 = null; moveMode = false; moveDrag = null;
     placementMode = null; activeArrowSeg = null; wireStartDeco = null; wireEndDeco = null;
+    clearFieldAction();
     lastPlaced = null; lastPlacedTxtKey = null; pendingPaste = null; pasteDrag = null; pendingCustom = null;
     previewSet.clear(); allPreview = false;
     pushHistory({ type: 'CLEAR', points: op, segments: os, decos: od, target: null });
@@ -4520,11 +4653,42 @@ $('btnClear').addEventListener('click', function () {
 });
 
 /* ===== ИНФОРМАЦИЯ ===== */
-var INFO_TEXTS = {
-  tools: { t: 'Инструменты', x: 'Стрелки, точка, троеточие, фигуры, палки, текст, выделение, цвета. Сетка 0,5.\n\n«Стрелка для отрезка»: тап по отрезку или по стрелке между блоками, затем по её концу: наконечник добавится или уберётся.\n\nУдержание объекта на поле: меню (удалить, текст у точки, «Удалить все связи» у точки, «Добавить в группу», «Убрать из групп»).\n\nТриггеры и стрелки между блоками перекрасить нельзя.' },
-  triggers: { t: 'Триггеры', x: 'Кнопка: удержание → «Нажать», «Зажать»/«Отжать», «Выйти из цикла».\n\nБлок провода: тап ставит или убирает. Удержание → «Протянуть провод». Стрелку можно сделать и отрезком, поставленным точками на два блока.\n\nСигнал идёт по стрелкам, а также мгновенно передаётся соседям рядом (радиус 1 клетка) от кнопки и от блоков провода. Стрелка между блоками, стоящими рядом, цикл не создаёт.\n\nУстановщик: срабатывает от стрелки, от блока провода или кнопки рядом и ставит выбранный предмет в выбранную клетку. Удержание → «Настройки», «Соединить провод», «Предварительное действие», «Все действия триггеров».\n\nГруппы блоков: в «Настройках» есть «Добавить группу», «Удалить группу», «Всего создано групп», галочки «Создать следующую доступную группу» и «Назначить группу родительской для других». Номера групп идут через хэштег: #15.\n\nПредварительное действие не отключается само: уберите его кнопкой «Отключить действие».\n\nУдержание стрелки: скорость сигнала.' },
-  custom: { t: 'Свои объекты', x: 'Создать: выделите 2+ объекта → «Новый объект».\n\nУстановить: тап по иконке, тап по полю («1/2»), второй тап туда же («2/2»), «Установить».\n\nУдержание иконки: копия, удаление, имя, фон ячейки (добавить, сменить, убрать).' }
+const INFO_TEXTS = {
+  tools: {
+    t: 'Инструменты',
+    x: [
+      'Размещение. Выберите точку, фигуру, стрелку или текст и нажмите на поле. Точки и текст ставятся с шагом в половину клетки.',
+      'Отрезок. Когда инструмент размещения не выбран, укажите два конца и нажмите на один из них ещё раз. Чтобы добавить наконечник, выберите «Стрелка для отрезка», нажмите на отрезок, затем на нужный конец.',
+      'Один объект. ПКМ на компьютере или удержание на телефоне открывает меню. «Переместить» включает перетаскивание одного объекта, «Копировать» показывает копию перед вставкой, «+ Новый объект» сохраняет шаблон в третью вкладку. Ниже находятся действия с группами.',
+      'Область. Инструмент «Выделение» позволяет указать два угла и работать сразу с несколькими объектами. Кнопки справа меняют масштаб, возвращают вид к началу координат или к последнему созданному объекту.'
+    ].join('\n\n')
+  },
+  triggers: {
+    t: 'Триггеры и действия',
+    x: [
+      'Кнопка отправляет сигнал. Откройте её меню, чтобы нажать, зажать или отжать. Сигнал передаётся по проводам и соседним узлам.',
+      'Провод соединяет узлы. Через меню блока начните провод или соедините его с выбранным узлом. В меню стрелки можно изменить скорость сигнала.',
+      'Установщик при сигнале ставит предмет в заданную клетку. В «Настройках» выберите клетку и предмет. «Предварительное действие» показывает результат на поле.',
+      'Группы блоков управляют группами и родительскими связями. Номер группы начинается с #. В настройках можно выбрать родительскую и подчинённые группы.',
+      'Командный блок выполняет сохранённый код при сигнале. Откройте «Настройки», чтобы проверить черновик, посмотреть результат или выполнить код вручную. Инструкция с примерами находится под полем кода.'
+    ].join('\n\n')
+  },
+  custom: {
+    t: 'Свои объекты',
+    x: [
+      'Здесь находятся ваши шаблоны. Чтобы добавить один объект, откройте его меню на поле и нажмите «+ Новый объект». Чтобы сохранить композицию, выделите несколько объектов и нажмите «Новый объект».',
+      'Установка. Выберите шаблон, дважды нажмите в одну клетку и нажмите «Установить». В меню ячейки можно переименовать шаблон, изменить фон, создать его копию или удалить.',
+      'Шаблон командного блока появляется здесь после сохранения в библиотеку из редактора кода. Чтобы добавить обычный командный блок, откройте вкладку триггеров.'
+    ].join('\n\n')
+  }
 };
+const EDITOR_GUIDE = [
+  'Редактор поля. Создавайте фигуры, надписи и связи, объединяйте объекты в группы и управляйте сигналами. Работа на поле сохраняется в этом браузере.',
+  'Начало работы. На первой вкладке выберите инструмент и нажмите на поле. На второй находятся кнопки, провода, установщик, группы и командный блок. На третьей хранятся ваши шаблоны. Кнопка i в каждой вкладке открывает её справку.',
+  'Правка. Откройте меню объекта ПКМ или удержанием. Оттуда можно переместить объект, подготовить копию, сохранить шаблон или изменить группы. Для нескольких объектов используйте выделение.',
+  'Импорт текста. Вставьте текст или откройте TXT, нажмите «Разместить на поле» и выберите свободное место. Для кода командного блока используйте «Загрузить код» в его редакторе.',
+  'Что добавилось в v5. Командные блоки поддерживают условия, циклы, ожидание, переменные и шаблоны. В редакторе кода можно посмотреть примеры, заменить команду или аргумент через ПКМ и увидеть результат до запуска. В истории действий доступны экспорт и просмотр файла.'
+];
 document.querySelectorAll('.info-btn').forEach(function (btn) {
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -4533,7 +4697,11 @@ document.querySelectorAll('.info-btn').forEach(function (btn) {
 });
 infoOk.addEventListener('click', function () { infoModal.classList.remove('show'); });
 infoModal.addEventListener('pointerdown', function (e) { if (e.target === infoModal) infoModal.classList.remove('show'); });
-btnAbout.addEventListener('click', function () { aboutModal.classList.add('show'); });
+btnAbout.addEventListener('click', function () {
+  $('aboutText').textContent = EDITOR_GUIDE.join('\n\n');
+  $('aboutText').scrollTop = 0;
+  aboutModal.classList.add('show');
+});
 aboutOk.addEventListener('click', function () { aboutModal.classList.remove('show'); });
 aboutModal.addEventListener('pointerdown', function (e) { if (e.target === aboutModal) aboutModal.classList.remove('show'); });
 
@@ -5477,7 +5645,7 @@ const CMD_EXAMPLES = [
   ['Цикл', 'повторить 3 {\n  сообщить "Шаг {i}"\n  ждать 0.2\n}'],
   ['Текст', 'текст ~1;0 "Привет" размер=20'],
   ['Поиск', 'найти тип=кнопка в 0;0...10;10 в кнопки\nсообщить "Кнопок: {кнопки}"'],
-  ['Шаблон', 'шаблон "метка" {\n  поставить точка ~1;0 текст="A"\n}\nвызвать "метка"'],
+  ['Шаблон в коде', 'шаблон "метка" {\n  поставить точка ~1;0 текст="A"\n}\nвызвать "метка"'],
   ['Оформление', 'имя выделение "место"\nцвет имя="место" заливка=#00aa55\nслой имя="место" вверх'],
   ['Группы и сигнал', 'группа добавить 0;0...5;3 #7\nсигнал 2;2'],
   ['Камера', 'камера здесь\nмасштаб камеры 1.5']
@@ -5506,7 +5674,7 @@ function refreshCommandLines() {
     const row = i + 1, num = document.createElement('span'), ink = document.createElement('span');
     const error = commandErrors.has(row), focus = commandFocusLine === row;
     num.textContent = String(row);
-    ink.textContent = source || '\u00a0';
+    renderCommandTokens(ink, source, row);
     num.className = ink.className = error ? 'cmd-error-line' : focus ? 'cmd-active-line' : '';
     ink.classList.add('cmd-cat-' + cmdCategory(source));
     numbers.appendChild(num); highlighted.appendChild(ink);
@@ -5755,8 +5923,8 @@ function downloadEditorFile(name, text, mime = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-$('cmdText').addEventListener('input', () => { commandErrors.clear(); commandFocusLine = null; refreshCommandLines(); });
-$('cmdText').addEventListener('scroll', syncCommandLines);
+$('cmdText').addEventListener('input', () => { $('cmdSuggestions').hidden = true; commandErrors.clear(); commandFocusLine = null; refreshCommandLines(); });
+$('cmdText').addEventListener('scroll', () => { $('cmdSuggestions').hidden = true; syncCommandLines(); });
 $('cmdCheck').addEventListener('click', cmdCheckEditor);
 $('cmdApply').addEventListener('click', applyCommandCode);
 $('cmdRun').addEventListener('click', () => runCommandBlock(commandTarget));
@@ -5811,7 +5979,7 @@ $('cmdToggleBtn').addEventListener('click', () => {
 });
 $('cmdCloseBtn').addEventListener('click', () => {
   const close = () => {
-    $('cmdOverlay').classList.remove('show'); commandTarget = null;
+    $('cmdOverlay').classList.remove('show'); $('cmdSuggestions').hidden = true; commandTarget = null;
     commandPicking = false; clearCommandPreview(); render();
   };
   if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {
@@ -5837,7 +6005,7 @@ $('cmdSaveTemplate').addEventListener('click', () => {
   const dec = snapDeco(commandTarget);
   Object.assign(dec, { gx: 0, gy: 0, code: $('cmdText').value, commandSafe: $('cmdSafe').checked });
   const template = {
-    points: [], segments: [], decorations: [dec], name: dec.name || 'Командный блок',
+    points: [], segments: [], decorations: [dec], name: dec.name || 'Шаблон команды',
     groupColor: null, uid: newUid()
   };
   customSlots[slot] = template;
@@ -5856,6 +6024,547 @@ $('logImport').addEventListener('change', async (event) => {
     $('logReadText').textContent = await file.text();
     $('logReadModal').classList.add('show');
   } catch (_) { showInfo('История действий', 'Не удалось прочитать файл.'); }
+});
+const CMD_GUIDE = [
+  ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Выполнить сейчас» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
+  ['Подсказки к коду', 'Нажмите ПКМ по слову в коде. Например, в «поставить точка 1;-4» нажмите по слову «точка», чтобы выбрать круг, квадрат или другой объект. В параметре «стрелка=конец» нажмите по слову «конец», чтобы поменять наконечник. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
+  ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать» выравнивает отступы. «Вставить координату» сворачивает окно до нажатия на поле.'],
+  ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В библиотеку» добавляет шаблон в третью вкладку. «Загрузить код» читает файл TXT в черновик.'],
+  ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Примеры ниже вставляются у курсора.']
+];
+for (const [title, description] of CMD_GUIDE) {
+  const section = document.createElement('section');
+  const heading = document.createElement('h3'), text = document.createElement('p');
+  heading.textContent = title; text.textContent = description;
+  section.appendChild(heading); section.appendChild(text);
+  $('cmdGuide').appendChild(section);
+}
+
+const CMD_LINE_SAMPLES = `
+сообщить "Готово"
+печать "Результат"
+лог "Запись"
+предупредить "Проверьте поле"
+ошибка "Остановка"
+поставить точка здесь
+создать круг здесь
+добавить квадрат здесь
+заменить здесь на точка
+линия здесь ~2;0 стрелка=конец
+удалить последнее
+очистить выделение
+копировать 0;0...2;2 в ~3;0
+дублировать последнее на ~1;0
+переместить выделение на ~1;0
+повернуть выделение 90
+масштаб выделение 2
+камера здесь
+цвет последнее заливка=#1768b5
+контур последнее #172b4d
+заливка последнее #1768b5
+текст ~1;0 "Надпись"
+шрифт последнее размер=24
+имя последнее "объект"
+слой последнее вверх
+группа добавить выделение #1
+нажать здесь
+зажать здесь
+отжать здесь
+сигнал здесь
+пусть значение = 0
+найти тип=кнопка
+ждать 0.5
+если пусто здесь {
+повторить 3 {
+шаблон "имя" {
+вызвать "имя"
+`.trim().split('\n');
+
+const CMD_HINT_TYPES = Array.from(new Map(
+  [...CMD_TYPES].filter(([alias, type]) => type !== 'segment' && /[а-яё]/i.test(alias)).map(([alias, type]) => [type, alias])
+).values());
+const CMD_HINT_VALUES = {
+  стрелка: ['начало', 'конец', 'обе', 'нет'],
+  поверх: ['true', 'false'],
+  выравнивание: ['слева', 'центр'],
+  режим: ['консоль', 'окно', 'оба'],
+  размер: ['12', '18', '24', '36'],
+  радиус: ['1', '2', '3', '5'],
+  текст: ['"Надпись"', '""'],
+  имя: ['"имя"', '""'],
+  тип: CMD_HINT_TYPES,
+  заливка: ['#1768b5', '#08794e', '#e9b229', '#ad2839', '#172b4d', '#ffffff']
+};
+for (const key of ['цвет', 'контур', 'обводка']) CMD_HINT_VALUES[key] = CMD_HINT_VALUES.заливка;
+const CMD_HINT_PARAMS = {
+  поставить: ['текст', 'размер', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'],
+  линия: ['стрелка', 'заливка', 'контур'],
+  цвет: ['заливка', 'контур'],
+  текст: ['размер', 'выравнивание'],
+  шрифт: ['размер'],
+  сообщить: ['режим']
+};
+for (const key of ['создать', 'добавить', 'заменить']) CMD_HINT_PARAMS[key] = CMD_HINT_PARAMS.поставить;
+const CMD_HINT_COORDS = ['здесь', '~1;0', '~0;1', '0;0'];
+const CMD_HINT_SELECTORS = [...CMD_HINT_COORDS, 'выделение', 'последнее', '0;0...2;2', '#1', 'тип=кнопка', 'имя="имя"', 'рядом здесь радиус=2'];
+
+function commandLineTokens(source) {
+  const content = cmdStripComment(source);
+  if (!content) return [];
+  const start = source.search(/\S/);
+  const pattern = /(?:"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?|[^\s"'{ }])+|[{}]/g;
+  return Array.from(content.matchAll(pattern), match => ({
+    text: match[0],
+    start: start + match.index,
+    end: start + match.index + match[0].length
+  }));
+}
+
+function commandTokenStyle(text) {
+  if (/^["']/.test(text)) return 'string';
+  if (/^(~?-?\d+(?:\.\d+)?;|здесь$|выделение$|последнее$|\$|#\d+$)/i.test(text)) return 'address';
+  if (/^-?\d/.test(text)) return 'number';
+  return 'argument';
+}
+
+function renderCommandTokens(row, source, line) {
+  const tokens = commandLineTokens(source);
+  row.dataset.line = line;
+  if (!tokens.length) {
+    row.textContent = source || '\u00a0';
+    return;
+  }
+  let end = 0;
+  let foundCommand = false;
+  tokens.forEach((token, index) => {
+    row.appendChild(document.createTextNode(source.slice(end, token.start)));
+    const part = document.createElement('span');
+    part.className = 'cmd-token';
+    part.dataset.token = index;
+    if (['{', '}'].includes(token.text)) {
+      part.classList.add('cmd-token-brace');
+      part.textContent = token.text;
+    } else if (!foundCommand) {
+      foundCommand = true;
+      part.classList.add('cmd-keyword');
+      part.textContent = token.text;
+    } else {
+      const match = token.text.match(/^([\p{L}_-]+)=(.*)$/u);
+      if (match) {
+        const name = document.createElement('span'), val = document.createElement('span');
+        name.className = 'cmd-token-param'; name.textContent = match[1];
+        val.className = 'cmd-token-' + commandTokenStyle(match[2]); val.textContent = match[2];
+        val.dataset.value = 'true';
+        part.appendChild(name); part.appendChild(document.createTextNode('=')); part.appendChild(val);
+      } else {
+        part.classList.add('cmd-token-' + commandTokenStyle(token.text));
+        part.textContent = token.text;
+      }
+    }
+    row.appendChild(part);
+    end = token.end;
+  });
+  const tail = document.createElement('span');
+  tail.className = 'cmd-line-tail';
+  tail.textContent = source.slice(end);
+  row.appendChild(tail);
+}
+
+function cmdCheckConditionSelector(value) {
+  try { return !!cmdReadSelector([value]); } catch (_) { return false; }
+}
+
+function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
+  const tokens = commandLineTokens(source);
+  const head = tokens[0]?.text === '}' ? 1 : 0;
+  const token = tokens[tokenIndex];
+  const command = tokens[head]?.text.toLowerCase();
+  const index = tokenIndex - head;
+  const text = token?.text || '';
+  const position = token?.start ?? tokens.at(-1)?.end ?? source.trimEnd().length;
+  const end = token?.end ?? position;
+  const make = (label, values, start = position, stop = end) => ({ label, values, start, end: stop });
+  if (!command || index === 0) {
+    if (!command && (source.trimStart().startsWith('//') || source.trim() === '}')) return null;
+    if (command === 'иначе') return null;
+    const indent = source.match(/^\s*/)[0];
+    const opens = tokens.at(-1)?.text === '{';
+    const samples = opens
+      ? CMD_LINE_SAMPLES.filter(sample => sample.endsWith('{'))
+      : CMD_LINE_SAMPLES.map(sample => sample.endsWith('{') ? sample + '\n' + indent + '  \n' + indent + '}' : sample);
+    const start = tokens[head]?.start ?? source.length;
+    return make('Команда', samples, start, tokens.at(-1)?.end ?? start);
+  }
+  if (text === '{' || text === '}' || index < 0) return null;
+  const param = text.match(/^([\p{L}_-]+)=(.*)$/u);
+  const parameterCandidates = CMD_HINT_PARAMS[command] || [];
+  const replaceParam = parameterCandidates.map(key => key + '=' + CMD_HINT_VALUES[key][0]);
+  if (param) {
+    const key = param[1].toLowerCase();
+    if (valueOnly || ['тип', 'имя', 'радиус'].includes(key) || !replaceParam.length) {
+      const options = CMD_HINT_VALUES[key];
+      return options ? make('Значение · ' + key, options, position + key.length + 1, end) : null;
+    }
+    return make('Параметр', [...new Set([key, ...parameterCandidates])].filter(key => CMD_HINT_VALUES[key]).map(key => key + '=' + CMD_HINT_VALUES[key][0]));
+  }
+  if (!token && replaceParam.length && tokens.at(-1)?.text !== '{') return make('Добавить параметр', replaceParam.map(value => ' ' + value));
+  const previous = tokens[tokenIndex - 1]?.text;
+  if (['поставить', 'создать', 'добавить'].includes(command) && index === 1 ||
+      command === 'заменить' && previous === 'на') return make('Тип объекта', CMD_HINT_TYPES);
+  if (command === 'сообщить' && index === 1) {
+    if (/^["']/.test(text)) return make('Куда вывести сообщение', CMD_HINT_VALUES.режим.map(mode => mode + ' ' + text));
+    return make('Куда вывести сообщение', CMD_HINT_VALUES.режим);
+  }
+  if (command === 'если' && index === 1) {
+    const operand = tokens[tokenIndex + 1]?.text || 'здесь';
+    const coord = cmdAddress(operand) ? operand : 'здесь';
+    const selector = cmdCheckConditionSelector(operand) ? operand : 'тип=кнопка';
+    const stop = tokens.at(-1)?.text === '{' ? tokens.at(-2).end : tokens.at(-1).end;
+    return make('Условие', ['занято ' + coord, 'пусто ' + coord, 'нажата ' + coord, 'есть ' + selector, '1 == 1'], position, stop);
+  }
+  if (command === 'группа' && index === 1) {
+    const rest = tokens.slice(tokenIndex + 1).map(token => token.text);
+    const group = rest.at(-1) || '#1';
+    const selector = rest.slice(0, -1).join(' ') || 'выделение';
+    return make('Действие с группой', ['добавить ' + selector + ' ' + group, 'убрать ' + selector + ' ' + group, 'создать ' + group], position, tokens.at(-1).end);
+  }
+  if (command === 'слой' && ['вверх', 'вниз'].includes(text)) return make('Порядок слоя', ['вверх', 'вниз']);
+  if (['==', '!=', '>', '<', '>=', '<='].includes(text)) return make('Сравнение', ['==', '!=', '>', '<', '>=', '<=']);
+  if (['+', '-', '*', '/'].includes(text)) return make('Операция', ['+', '-', '*', '/']);
+  if (/^#[\da-f]{3,8}$/i.test(text) && ['контур', 'заливка'].includes(command)) return make('Цвет', CMD_HINT_VALUES.заливка);
+  if (/^#\d+$/.test(text)) return make('Номер группы', [...new Set([text, ...Array.from(groupReg.keys(), n => '#' + n), '#1', '#2', '#3'])]);
+  if (['ждать', 'повторить', 'повернуть', 'масштаб'].includes(command) && /^-?\d/.test(text) && !text.includes(';')) {
+    const values = { ждать: ['0.1', '0.5', '1', '2'], повторить: ['2', '3', '5', '10'], повернуть: ['45', '90', '180'], масштаб: ['0.5', '1', '2'] };
+    return make('Число', values[command]);
+  }
+  if (['камера', 'линия', 'текст', 'нажать', 'зажать', 'отжать', 'сигнал'].includes(command) && /;|^здесь$|^\$/.test(text) ||
+      ['поставить', 'создать', 'добавить'].includes(command) && index === 2 ||
+      ['на', 'в'].includes(previous) && ['копировать', 'переместить', 'дублировать'].includes(command)) return make('Координата', CMD_HINT_COORDS);
+  if (/;|^(здесь|выделение|последнее)$|^\$/.test(text)) return make('Адрес объекта', CMD_HINT_SELECTORS);
+  if (/^["']/.test(text)) return make('Текст', ['"Надпись"', '"Готово"', '""']);
+  if (/^-?\d+(?:\.\d+)?$/.test(text)) return make('Число', ['0', '1', '2', '5', '10']);
+  return null;
+}
+
+function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y) {
+  const input = $('cmdText'), menu = $('cmdSuggestions');
+  const rows = input.value.split('\n'), source = rows[line];
+  if (source === undefined) return;
+  const suggestions = cmdSuggestionsFor(source, tokenIndex, valueOnly);
+  if (!suggestions?.values.length) { menu.hidden = true; return; }
+  const lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);
+  const original = input.value;
+  menu.textContent = '';
+  const title = document.createElement('strong');
+  title.textContent = suggestions.label;
+  menu.appendChild(title);
+  for (const value of suggestions.values) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = value.split('\n')[0];
+    button.addEventListener('click', () => {
+      menu.hidden = true;
+      if (input.value !== original) return;
+      input.setRangeText(value, lineStart + suggestions.start, lineStart + suggestions.end, 'end');
+      input.focus();
+      input.dispatchEvent(new Event('input'));
+    });
+    menu.appendChild(button);
+  }
+  menu.hidden = false;
+  placePanelInViewport(menu, x, y);
+  menu.querySelector('button').focus({ preventScroll: true });
+}
+
+function cmdSuggestionsAtCursor() {
+  const input = $('cmdText'), before = input.value.slice(0, input.selectionStart);
+  const line = before.split('\n').length - 1, offset = before.length - (before.lastIndexOf('\n') + 1);
+  const source = input.value.split('\n')[line], tokens = commandLineTokens(source);
+  const token = tokens.findIndex(item => offset >= item.start && offset <= item.end);
+  const box = input.getBoundingClientRect();
+  const equal = tokens[token]?.text.indexOf('=') ?? -1;
+  cmdOpenSuggestions(line, token < 0 ? tokens.length : token, equal > 0 && offset > tokens[token].start + equal, box.left + 12, box.top + 26);
+}
+$('cmdText').addEventListener('contextmenu', event => {
+  const highlighted = $('cmdHighlight');
+  const rect = highlighted.getBoundingClientRect();
+  const line = Math.floor((event.clientY - rect.top + highlighted.scrollTop - 8) / parseFloat(getComputedStyle(highlighted).lineHeight));
+  const row = highlighted.children[line];
+  if (!row) return;
+  const atX = element => {
+    const box = element.getBoundingClientRect();
+    return event.clientX >= box.left && event.clientX <= box.right;
+  };
+  const tokens = Array.from(row.querySelectorAll('.cmd-token'));
+  const index = tokens.findIndex(atX);
+  const value = tokens[index]?.querySelector('[data-value]');
+  if (!cmdSuggestionsFor($('cmdText').value.split('\n')[line], index < 0 ? tokens.length : index, value && atX(value))) return;
+  event.preventDefault();
+  cmdOpenSuggestions(line, index < 0 ? tokens.length : index, value && atX(value), event.clientX, event.clientY);
+});
+$('cmdHint').addEventListener('click', cmdSuggestionsAtCursor);
+$('cmdText').addEventListener('keydown', event => {
+  if (event.ctrlKey && event.code === 'Space') { event.preventDefault(); cmdSuggestionsAtCursor(); }
+});
+$('cmdSuggestions').addEventListener('keydown', event => {
+  if (event.key === 'Escape') { $('cmdSuggestions').hidden = true; $('cmdText').focus(); }
+  if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    event.preventDefault();
+    const buttons = Array.from($('cmdSuggestions').querySelectorAll('button'));
+    const offset = event.key === 'ArrowDown' ? 1 : -1;
+    buttons[(buttons.indexOf(document.activeElement) + offset + buttons.length) % buttons.length]?.focus();
+  }
+});
+document.addEventListener('pointerdown', event => {
+  if (!$('cmdSuggestions').contains(event.target) && event.target !== $('cmdHint')) $('cmdSuggestions').hidden = true;
+});
+let fieldAction = null;
+
+function clearFieldAction() {
+  const pointer = fieldAction?.drag?.id;
+  fieldAction = null;
+  if (pointer != null) {
+    try { board.releasePointerCapture(pointer); } catch (_) {}
+  }
+  $('fieldActionBar').hidden = true;
+}
+
+function beginFieldAction(action, hint) {
+  setPlacementMode(null);
+  fieldAction = action;
+  $('fieldActionHint').textContent = hint;
+  $('fieldActionBar').hidden = false;
+  render();
+}
+
+function fieldTargetObject(target) {
+  return target.point || target.deco || target.segment;
+}
+
+function fieldTargetExists(target) {
+  const obj = fieldTargetObject(target);
+  if (target.kind === 'segment') return segments.includes(obj);
+  const at = key(obj.gx, obj.gy);
+  if (target.deco) return decorations.get(at) === obj;
+  if (points.get(at) !== obj) return false;
+  return target.kind === 'label' ? !!obj.label : !obj.noDot;
+}
+
+function fieldObjectSnapshot(target) {
+  const obj = fieldTargetObject(target);
+  const result = { points: [], segments: [], decorations: [] };
+  if (target.deco) result.decorations.push(snapDeco(obj));
+  else if (target.segment) {
+    const line = cmdCloneSegment(obj, 0, 0);
+    delete line.oid;
+    result.segments.push(line);
+  } else {
+    const point = cmdClonePoint(obj, 0, 0);
+    delete point.oid; delete point.textId;
+    if (target.kind === 'label') {
+      point.noDot = true;
+      point.groups = [];
+    } else {
+      point.label = '';
+      point.labelGroups = [];
+    }
+    result.points.push(point);
+  }
+  return result;
+}
+
+function copyFieldObject(target) {
+  if (!fieldTargetExists(target)) return;
+  setPlacementMode(null);
+  const step = target.deco && CELL_TYPES.includes(target.deco.type) ? 1 : 0.5;
+  pendingPaste = { ...fieldObjectSnapshot(target), step, offsetGx: 1, offsetGy: 0, singleObject: true };
+  resetFloatingPanel(pasteActionsPanel);
+  pasteOverlay.classList.add('show');
+  render();
+}
+
+function singlePasteBlocked(paste) {
+  const x = paste.offsetGx, y = paste.offsetGy;
+  const point = paste.points[0], dec = paste.decorations[0], line = paste.segments[0];
+  if (point) return points.has(key(point.gx + x, point.gy + y));
+  if (dec) return decorations.has(key(dec.gx + x, dec.gy + y));
+  if (!line) return false;
+  const a = { gx: line.ax + x, gy: line.ay + y }, b = { gx: line.bx + x, gy: line.by + y };
+  return line.isWire ? wireExists(a.gx, a.gy, b.gx, b.gy) : segmentExists(a, b);
+}
+
+function saveFieldObjectTemplate(target) {
+  if (!fieldTargetExists(target)) return;
+  const slot = customSlots.indexOf(null);
+  if (slot < 0) { showInfo('Нет свободных ячеек', 'Освободите место в разделе «Свои объекты».'); return; }
+  const obj = fieldTargetObject(target);
+  const origin = obj.ax == null ? obj : { gx: obj.ax, gy: obj.ay };
+  const doc = fieldObjectSnapshot(target);
+  const gx = origin.gx, gy = origin.gy;
+  const template = {
+    points: doc.points.map(pt => cmdClonePoint(pt, -gx, -gy)),
+    segments: doc.segments.map(seg => cmdCloneSegment(seg, -gx, -gy)),
+    decorations: doc.decorations.map(dec => snapDeco(makeDeco(dec, 0, 0, -gx, -gy))),
+    name: obj.name || (target.kind === 'label' ? 'Текст точки' : target.kind === 'point' ? 'Точка' :
+      target.segment ? (target.segment.isWire ? 'Провод' : 'Отрезок') : DECO_NAMES[obj.type]),
+    groupColor: null,
+    uid: newUid()
+  };
+  customSlots[slot] = template;
+  renderCustomPanel();
+  document.querySelector('.tab-btn[data-tab="custom"]').click();
+  pushHistory({ type: 'CREATE_TEMPLATE', uid: template.uid, template, slot, target: null });
+}
+
+function startMovingFieldObject(target) {
+  if (!fieldTargetExists(target)) return;
+  beginFieldAction({ kind: 'move', target }, 'Перетащите выбранный объект');
+}
+
+function fieldMovePointerStart(event) {
+  if (fieldAction?.kind !== 'move' || fieldAction.drag) return;
+  const target = fieldAction.target;
+  const world = screenToWorld(event.clientX, event.clientY);
+  fieldAction.drag = { id: event.pointerId, wx: world.wx, wy: world.wy, dx: 0, dy: 0,
+    step: target.deco && CELL_TYPES.includes(target.deco.type) ? 1 : 0.5 };
+  try { board.setPointerCapture(event.pointerId); } catch (_) {}
+}
+
+function fieldMovePointerUpdate(event) {
+  const drag = fieldAction?.drag;
+  if (!drag || drag.id !== event.pointerId) return;
+  const world = screenToWorld(event.clientX, event.clientY);
+  drag.dx = Math.round((world.wx - drag.wx) / (CELL * drag.step)) * drag.step;
+  drag.dy = Math.round((world.wy - drag.wy) / (CELL * drag.step)) * drag.step;
+  render();
+}
+
+function fieldMovePointerEnd(event, canceled) {
+  const drag = fieldAction?.drag;
+  if (!drag || drag.id !== event.pointerId) return;
+  fieldAction.drag = null;
+  try { board.releasePointerCapture(event.pointerId); } catch (_) {}
+  if (!canceled && (drag.dx || drag.dy) && moveFieldObject(fieldAction.target, drag.dx, drag.dy)) clearFieldAction();
+  render();
+}
+
+function fieldOccupied() {
+  showInfo('Место занято', 'Выберите другое место на поле.');
+  return false;
+}
+
+function moveFieldObject(target, dx, dy) {
+  if (!fieldTargetExists(target)) { clearFieldAction(); return false; }
+  const obj = fieldTargetObject(target);
+  const before = cmdCapture(cmdBoard());
+  const oldLast = lastPlaced;
+  const wasLast = target.segment
+    ? oldLast?.kind === 'segment' && ['ax', 'ay', 'bx', 'by'].every(prop => oldLast[prop] === obj[prop])
+    : oldLast?.kind === (target.deco ? 'deco' : 'point') && target.kind !== 'label' && oldLast.key === key(obj.gx, obj.gy);
+  const tracksPoint = target.kind === 'point';
+  if (target.segment) {
+    const ax = obj.ax + dx, ay = obj.ay + dy, bx = obj.bx + dx, by = obj.by + dy;
+    const duplicate = obj.isWire ? wireExists(ax, ay, bx, by) : segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by });
+    if (duplicate) return fieldOccupied();
+    Object.assign(obj, { ax, ay, bx, by });
+  } else {
+    const oldKey = key(obj.gx, obj.gy), gx = obj.gx + dx, gy = obj.gy + dy, newKey = key(gx, gy);
+    const collection = target.deco ? decorations : points;
+    if (collection.has(newKey)) return fieldOccupied();
+    let moved = obj;
+    if (target.kind === 'label' && !obj.noDot) {
+      moved = { ...obj, noDot: true, groups: [] };
+      delete moved.oid;
+      obj.label = ''; obj.labelGroups = []; delete obj.textId;
+    } else if (tracksPoint && obj.label) {
+      const remainingLabel = { ...obj, noDot: true, groups: [] };
+      delete remainingLabel.oid;
+      collection.set(oldKey, remainingLabel);
+      obj.label = ''; obj.labelGroups = []; delete obj.textId;
+    } else collection.delete(oldKey);
+    for (const segment of segments) {
+      if (!(tracksPoint && !segment.isWire || target.deco && isNode(obj.type) && segment.isWire)) continue;
+      if (segment.ax === obj.gx && segment.ay === obj.gy) { segment.ax = gx; segment.ay = gy; }
+      if (segment.bx === obj.gx && segment.by === obj.gy) { segment.bx = gx; segment.by = gy; }
+    }
+    Object.assign(moved, { gx, gy });
+    collection.set(newKey, moved);
+    selectedLabelKey = selectedDecoKey = null;
+  }
+  const after = cmdCapture(cmdBoard());
+  const moveCenter = objCenter(target.kind === 'label' && !obj.noDot ? { gx: obj.gx + dx, gy: obj.gy + dy } : obj);
+  const latest = target.segment ? { kind: 'segment', ax: obj.ax, ay: obj.ay, bx: obj.bx, by: obj.by }
+    : target.kind === 'label' ? { kind: 'custom', ...moveCenter }
+    : { kind: target.deco ? 'deco' : 'point', ...moveCenter, key: key(moveCenter.gx, moveCenter.gy) };
+  if (wasLast) lastPlaced = latest;
+  pushHistory({ type: 'MOVE_OBJECT', target: moveCenter, ops: [
+    { u() { cmdRestore(before); if (wasLast) lastPlaced = oldLast; }, d() { cmdRestore(after); if (wasLast) lastPlaced = latest; } }
+  ] });
+  return true;
+}
+
+function drawFieldObjectAction() {
+  if (fieldAction?.kind !== 'move' || !fieldTargetExists(fieldAction.target)) return;
+  const { target, drag } = fieldAction, obj = fieldTargetObject(target);
+  const dx = drag?.dx || 0, dy = drag?.dy || 0;
+  if (!dx && !dy) {
+    outlineObj(target.kind === 'label' ? textObj(obj) : obj);
+    return;
+  }
+  if (target.kind === 'label') drawLabelAt(obj, obj.gx + dx, obj.gy + dy, 0.65, '#0f6cb1');
+  else if (target.deco) drawDecoration(obj, false, dx, dy, { opacity: 0.65, forceColor: '#0f6cb1' });
+  else if (target.segment) drawPlainSeg(obj, obj.ax + dx, obj.ay + dy, obj.bx + dx, obj.by + dy, '#0f6cb1', LINE_W + 1, 0.7);
+  else ptsG.appendChild(mk('circle', { cx: (obj.gx + dx) * CELL, cy: (obj.gy + dy) * CELL, r: PT_R + 1,
+    fill: '#0f6cb1', opacity: .7, 'pointer-events': 'none' }));
+}
+
+function placeImportedText(cx, cy) {
+  if (fieldAction?.kind !== 'text') return false;
+  const world = screenToWorld(cx, cy), { gx, gy } = worldToGrid(world.wx, world.wy);
+  const cellKey = key(gx, gy);
+  if (decorations.has(cellKey)) { fieldOccupied(); return true; }
+  const dec = newDeco('text', gx, gy);
+  dec.text = fieldAction.text;
+  decorations.set(cellKey, dec);
+  lastPlaced = { kind: 'deco', key: cellKey, gx, gy };
+  lastPlacedTxtKey = cellKey;
+  pushHistory({ type: 'ADD', points: [], segments: [], decos: [dec], target: { gx, gy } });
+  clearFieldAction();
+  render();
+  return true;
+}
+
+$('fieldActionCancel').addEventListener('click', () => { clearFieldAction(); render(); });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && fieldAction && !uiBlocked()) { clearFieldAction(); render(); }
+});
+$('btnImport').addEventListener('click', () => {
+  $('importTextStatus').textContent = '';
+  $('exportModal').classList.add('show');
+  $('importText').focus();
+});
+$('exportExit').addEventListener('click', () => $('exportModal').classList.remove('show'));
+$('importTextPlace').addEventListener('click', () => {
+  const text = $('importText').value.trim();
+  if (!text || text.length > 16000) { $('importTextStatus').textContent = 'Введите от 1 до 16 000 символов.'; return; }
+  $('exportModal').classList.remove('show');
+  beginFieldAction({ kind: 'text', text }, 'Укажите свободное место для текста');
+});
+$('importTextFile').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const priorText = $('importText').value;
+  try {
+    if (file.size > 64000) throw Error('Размер файла превышает 64 КБ.');
+    const text = await file.text();
+    if (!$('exportModal').classList.contains('show') || $('importText').value !== priorText) return;
+    if (text.length > 16000) throw Error('Файл содержит более 16 000 символов.');
+    $('importText').value = text;
+    $('importTextStatus').textContent = '';
+  } catch (error) {
+    $('importTextStatus').textContent = error.message || 'Не удалось прочитать файл.';
+  }
 });
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
@@ -5920,17 +6629,12 @@ function journalFromAction(action, mode) {
   var c = actionCenter(action);
   journalAdd(mode === 'undo' ? 'Отмена' : mode === 'redo' ? 'Повтор' : 'Действие', describeAction(action).msg + (c ? ' ' + fmtXY(c.gx, c.gy) : ''), []);
 }
-$('btnImport').addEventListener('click', function () {
-  showInfo('Импорт текста', 'Эта новая функция 5_2 пока не восстановлена.');
-});
-$('exportExit').addEventListener('click', function () { $('exportModal').classList.remove('show'); });
 function copyOutput(id) {
   var value = $(id).textContent;
   if (window.navigator.clipboard && window.navigator.clipboard.writeText) {
     window.navigator.clipboard.writeText(value).catch(function () { showInfo('Копирование', 'Выделите текст и скопируйте его вручную.'); });
   } else showInfo('Копирование', 'Выделите текст и скопируйте его вручную.');
 }
-$('exportCopy').addEventListener('click', function () { copyOutput('exportText'); });
 $('printCopy').addEventListener('click', function () { copyOutput('printText'); });
 $('printClose').addEventListener('click', function () { $('printModal').classList.remove('show'); });
 
@@ -5946,7 +6650,7 @@ window.addEventListener('resize', function () { applyView(); positionEditor(); u
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updatePanelLayout).observe($('bottomBar'));
 // Вне полей ввода браузерное меню не перекрывает меню и подсказки редактора.
 document.addEventListener('contextmenu', function (e) {
-  if (!e.target.closest('input, textarea, [contenteditable="true"], #printText, #exportText, #cmdConsole')) e.preventDefault();
+  if (!e.target.closest('input, textarea, [contenteditable="true"], #printText, #cmdConsole')) e.preventDefault();
 });
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', positionEditor);
