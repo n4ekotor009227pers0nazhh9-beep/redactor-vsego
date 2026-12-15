@@ -1,9 +1,9 @@
 const CMD_GUIDE = [
   ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Выполнить сейчас» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
-  ['Подсказки к коду', 'Нажмите ПКМ по слову в коде. Например, в «поставить точка 1;-4» нажмите по слову «точка», чтобы выбрать круг, квадрат или другой объект. В параметре «стрелка=конец» нажмите по слову «конец», чтобы поменять наконечник. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
-  ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать» выравнивает отступы. «Вставить координату» сворачивает окно до нажатия на поле.'],
-  ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В библиотеку» добавляет шаблон в третью вкладку. «Загрузить код» читает файл TXT в черновик.'],
-  ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Примеры ниже вставляются у курсора.']
+  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Enter подтверждает его, Esc закрывает список. ПКМ по слову открывает варианты замены. Например, в «поставить точка 1;-4» нажмите по слову «точка», чтобы выбрать круг, квадрат или другой объект. В параметре «стрелка=конец» нажмите по слову «конец», чтобы поменять наконечник. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
+  ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать отступы» ставит два пробела на каждый уровень внутри фигурных скобок. Например, строка внутри «если» получит два пробела. «Вставить координату» отмечает клетку при первом нажатии и вставляет координату при втором нажатии по той же клетке.'],
+  ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В свои объекты» сохраняет шаблон из черновика. Он появится в третьей вкладке с плюсом. Чтобы поставить его на поле, выберите карточку и дважды нажмите на нужную клетку. «Загрузить код» читает файл TXT в черновик.'],
+  ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Код примеров можно прочитать в этом окне и отдельно скопировать.']
 ];
 for (const [title, description] of CMD_GUIDE) {
   const section = document.createElement('section');
@@ -32,6 +32,7 @@ const CMD_LINE_SAMPLES = `
 повернуть выделение 90
 масштаб выделение 2
 камера здесь
+масштаб камеры 1.5
 цвет последнее заливка=#1768b5
 контур последнее #172b4d
 заливка последнее #1768b5
@@ -53,9 +54,10 @@ const CMD_LINE_SAMPLES = `
 вызвать "имя"
 `.trim().split('\n');
 
-const CMD_HINT_TYPES = Array.from(new Map(
-  [...CMD_TYPES].filter(([alias, type]) => type !== 'segment' && /[а-яё]/i.test(alias)).map(([alias, type]) => [type, alias])
-).values());
+const CMD_HINT_TYPES = [...new Set([
+  'точка', 'квадрат', 'круг', 'треугольник', 'текст', 'кнопка', 'провод', 'установщик', 'группа', 'командный-блок',
+  ...[...CMD_TYPES].filter(([alias, type]) => type !== 'segment' && /[а-яё]/i.test(alias)).map(([alias]) => alias)
+])];
 const CMD_HINT_VALUES = {
   стрелка: ['начало', 'конец', 'обе', 'нет'],
   поверх: ['true', 'false'],
@@ -180,10 +182,21 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
     }
     return make('Параметр', [...new Set([key, ...parameterCandidates])].filter(key => CMD_HINT_VALUES[key]).map(key => key + '=' + CMD_HINT_VALUES[key][0]));
   }
-  if (!token && replaceParam.length && tokens.at(-1)?.text !== '{') return make('Добавить параметр', replaceParam.map(value => ' ' + value));
   const previous = tokens[tokenIndex - 1]?.text;
+  if (command === 'масштаб' && index === 1) {
+    return make('Область масштабирования', ['камеры 1.5', 'выделение 2', 'последнее 2', '#1 2'], position, tokens.at(-1)?.end ?? end);
+  }
+  if (command === 'рядом' || previous === 'рядом') return make('Координата', CMD_HINT_COORDS);
+  if (!token && ['камера', 'линия', 'текст', 'нажать', 'зажать', 'отжать', 'сигнал'].includes(command) &&
+      (index === 1 || command === 'линия' && index === 2)) {
+    return make('Координата', CMD_HINT_COORDS.map(value => ' ' + value));
+  }
+  if (!token && replaceParam.length && tokens.at(-1)?.text !== '{' &&
+      !(['поставить', 'создать', 'добавить'].includes(command) && index <= 2)) {
+    return make('Добавить параметр', replaceParam.map(value => ' ' + value));
+  }
   if (['поставить', 'создать', 'добавить'].includes(command) && index === 1 ||
-      command === 'заменить' && previous === 'на') return make('Тип объекта', CMD_HINT_TYPES);
+      command === 'заменить' && previous === 'на') return make('Тип объекта', token ? CMD_HINT_TYPES : CMD_HINT_TYPES.map(value => ' ' + value));
   if (command === 'сообщить' && index === 1) {
     if (/^["']/.test(text)) return make('Куда вывести сообщение', CMD_HINT_VALUES.режим.map(mode => mode + ' ' + text));
     return make('Куда вывести сообщение', CMD_HINT_VALUES.режим);
@@ -210,35 +223,80 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
     const values = { ждать: ['0.1', '0.5', '1', '2'], повторить: ['2', '3', '5', '10'], повернуть: ['45', '90', '180'], масштаб: ['0.5', '1', '2'] };
     return make('Число', values[command]);
   }
-  if (['камера', 'линия', 'текст', 'нажать', 'зажать', 'отжать', 'сигнал'].includes(command) && /;|^здесь$|^\$/.test(text) ||
+  if (['камера', 'линия', 'текст', 'нажать', 'зажать', 'отжать', 'сигнал'].includes(command) && (index === 1 || command === 'линия' && index === 2) ||
       ['поставить', 'создать', 'добавить'].includes(command) && index === 2 ||
-      ['на', 'в'].includes(previous) && ['копировать', 'переместить', 'дублировать'].includes(command)) return make('Координата', CMD_HINT_COORDS);
+      ['на', 'в'].includes(previous) && ['копировать', 'переместить', 'дублировать'].includes(command)) return make('Координата', token ? CMD_HINT_COORDS : CMD_HINT_COORDS.map(value => ' ' + value));
+  if (index === 1 && ['удалить', 'очистить', 'переместить', 'копировать', 'дублировать', 'заменить', 'найти', 'цвет', 'контур', 'заливка', 'слой', 'шрифт', 'имя', 'повернуть'].includes(command)) {
+    return make('Адрес объекта', token ? CMD_HINT_SELECTORS : CMD_HINT_SELECTORS.map(value => ' ' + value));
+  }
   if (/;|^(здесь|выделение|последнее)$|^\$/.test(text)) return make('Адрес объекта', CMD_HINT_SELECTORS);
   if (/^["']/.test(text)) return make('Текст', ['"Надпись"', '"Готово"', '""']);
   if (/^-?\d+(?:\.\d+)?$/.test(text)) return make('Число', ['0', '1', '2', '5', '10']);
   return null;
 }
 
-function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y) {
+let cmdAutoTimer;
+let cmdActiveSuggestion = -1;
+
+function cmdSuggestionIcon(value, label) {
+  const icon = document.createElement('span');
+  icon.className = 'cmd-suggestion-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  const str = value.trim(), key = str.split('=')[0];
+  const typeText = label === 'Тип объекта' || label === 'Значение · тип' ? str
+    : /^(?:создать|поставить|добавить)\s+(\S+)/.exec(str)?.[1];
+  const type = CMD_TYPES.get(typeText);
+  if (type && type !== 'segment') {
+    icon.innerHTML = generateCustomIcon(itemTpl(type === 'point' ? { kind: 'point' } : { kind: 'deco', type }), { fixed: 1.5 });
+    return icon;
+  }
+  const swatch = /#[\da-f]{6}\b/i.exec(str);
+  if (swatch) { icon.style.background = swatch[0]; icon.classList.add('cmd-swatch'); return icon; }
+  icon.textContent = /координат|адрес/i.test(label) ? '⌖' : /групп/i.test(label) ? '#'
+    : /число|значение · размер|радиус/i.test(label) ? '123' : /текст/i.test(label) ? 'Aa'
+    : str.includes('=') && key ? '=' : /команда/i.test(label) ? '›_' : '⋯';
+  return icon;
+}
+
+function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false, offset = 0) {
   const input = $('cmdText'), menu = $('cmdSuggestions');
   const rows = input.value.split('\n'), source = rows[line];
   if (source === undefined) return;
   const suggestions = cmdSuggestionsFor(source, tokenIndex, valueOnly);
   if (!suggestions?.values.length) { menu.hidden = true; return; }
+  let values = suggestions.values;
+  if (automatic) {
+    const prefix = source.slice(suggestions.start, offset).trim().toLowerCase();
+    values = values.filter(value => value.trim().toLowerCase().startsWith(prefix) && value.trim().toLowerCase() !== prefix).slice(0, 10);
+    if (!values.length) { menu.hidden = true; return; }
+  }
   const lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);
   const original = input.value;
+  cmdActiveSuggestion = -1;
   menu.textContent = '';
   const title = document.createElement('strong');
   title.textContent = suggestions.label;
   menu.appendChild(title);
-  for (const value of suggestions.values) {
+  for (const value of values) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = value.split('\n')[0];
+    const category = suggestions.label === 'Команда' ? cmdCategory(value)
+      : /цвет|заливка|контур|параметр|текст/i.test(suggestions.label) ? 'style'
+      : /объект|тип/i.test(suggestions.label) ? 'create'
+      : /координат|адрес/i.test(suggestions.label) ? 'camera'
+      : /групп/i.test(suggestions.label) ? 'trigger' : 'control';
+    button.className = 'cmd-cat-' + category;
+    const caption = document.createElement('span');
+    caption.textContent = value.split('\n')[0].trim();
+    button.appendChild(cmdSuggestionIcon(value, suggestions.label));
+    button.appendChild(caption);
+    button.addEventListener('pointerdown', event => { if (event.pointerType === 'mouse') event.preventDefault(); });
     button.addEventListener('click', () => {
       menu.hidden = true;
       if (input.value !== original) return;
-      input.setRangeText(value, lineStart + suggestions.start, lineStart + suggestions.end, 'end');
+      const ends = automatic && tokenIndex >= commandLineTokens(source).length ? Math.max(suggestions.end, offset) : suggestions.end;
+      const replacement = source.trim() ? value : value.trimStart();
+      input.setRangeText(replacement, lineStart + suggestions.start, lineStart + ends, 'end');
       input.focus();
       input.dispatchEvent(new Event('input'));
     });
@@ -246,19 +304,26 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y) {
   }
   menu.hidden = false;
   placePanelInViewport(menu, x, y);
-  menu.querySelector('button').focus({ preventScroll: true });
+  if (!automatic) menu.querySelector('button').focus({ preventScroll: true });
 }
 
-function cmdSuggestionsAtCursor() {
+function cmdSuggestionsAtCursor(automatic = false) {
   const input = $('cmdText'), before = input.value.slice(0, input.selectionStart);
+  if (automatic && (document.activeElement !== input || input.selectionStart !== input.selectionEnd)) return;
   const line = before.split('\n').length - 1, offset = before.length - (before.lastIndexOf('\n') + 1);
   const source = input.value.split('\n')[line], tokens = commandLineTokens(source);
+  if (automatic && (!source.trim() || source.trimStart().startsWith('//') || offset < source.search(/\S/))) return;
   const token = tokens.findIndex(item => offset >= item.start && offset <= item.end);
-  const box = input.getBoundingClientRect();
+  const inputBox = input.getBoundingClientRect();
+  const mirrorRow = $('cmdHighlight').children[line];
+  const tokenBox = mirrorRow?.querySelector('[data-token="' + token + '"]')?.getBoundingClientRect() || mirrorRow?.getBoundingClientRect() || inputBox;
+  if (automatic && (tokenBox.bottom < inputBox.top || tokenBox.bottom > inputBox.bottom)) return;
   const equal = tokens[token]?.text.indexOf('=') ?? -1;
-  cmdOpenSuggestions(line, token < 0 ? tokens.length : token, equal > 0 && offset > tokens[token].start + equal, box.left + 12, box.top + 26);
+  cmdOpenSuggestions(line, token < 0 ? tokens.length : token, equal > 0 && offset > tokens[token].start + equal,
+    Math.max(inputBox.left + 8, tokenBox.left), tokenBox.bottom, automatic, offset);
 }
 $('cmdText').addEventListener('contextmenu', event => {
+  clearTimeout(cmdAutoTimer);
   const highlighted = $('cmdHighlight');
   const rect = highlighted.getBoundingClientRect();
   const line = Math.floor((event.clientY - rect.top + highlighted.scrollTop - 8) / parseFloat(getComputedStyle(highlighted).lineHeight));
@@ -275,9 +340,28 @@ $('cmdText').addEventListener('contextmenu', event => {
   event.preventDefault();
   cmdOpenSuggestions(line, index < 0 ? tokens.length : index, value && atX(value), event.clientX, event.clientY);
 });
-$('cmdHint').addEventListener('click', cmdSuggestionsAtCursor);
+$('cmdHint').addEventListener('click', () => cmdSuggestionsAtCursor());
+$('cmdText').addEventListener('input', event => {
+  clearTimeout(cmdAutoTimer);
+  if (event.isTrusted && !event.isComposing) cmdAutoTimer = setTimeout(() => cmdSuggestionsAtCursor(true), 170);
+});
 $('cmdText').addEventListener('keydown', event => {
-  if (event.ctrlKey && event.code === 'Space') { event.preventDefault(); cmdSuggestionsAtCursor(); }
+  if (event.ctrlKey && event.code === 'Space') { event.preventDefault(); cmdSuggestionsAtCursor(); return; }
+  const menu = $('cmdSuggestions');
+  if (menu.hidden) return;
+  if (event.key === 'Escape') { event.preventDefault(); menu.hidden = true; return; }
+  const buttons = Array.from(menu.querySelectorAll('button'));
+  if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    event.preventDefault();
+    let next = cmdActiveSuggestion + (event.key === 'ArrowDown' ? 1 : -1);
+    if (cmdActiveSuggestion < 0 && event.key === 'ArrowUp') next = buttons.length - 1;
+    cmdActiveSuggestion = (next + buttons.length) % buttons.length;
+    buttons.forEach((button, index) => button.classList.toggle('selected', index === cmdActiveSuggestion));
+    buttons[cmdActiveSuggestion].scrollIntoView({ block: 'nearest' });
+  } else if (['Enter', 'Tab'].includes(event.key) && cmdActiveSuggestion >= 0) {
+    event.preventDefault();
+    buttons[cmdActiveSuggestion].click();
+  }
 });
 $('cmdSuggestions').addEventListener('keydown', event => {
   if (event.key === 'Escape') { $('cmdSuggestions').hidden = true; $('cmdText').focus(); }
@@ -289,5 +373,8 @@ $('cmdSuggestions').addEventListener('keydown', event => {
   }
 });
 document.addEventListener('pointerdown', event => {
-  if (!$('cmdSuggestions').contains(event.target) && event.target !== $('cmdHint')) $('cmdSuggestions').hidden = true;
+  if (!$('cmdSuggestions').contains(event.target) && event.target !== $('cmdHint')) {
+    clearTimeout(cmdAutoTimer);
+    $('cmdSuggestions').hidden = true;
+  }
 });

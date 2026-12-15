@@ -5,6 +5,8 @@ function clearCommandPreview() { commandGhosts = []; commandPreviewTarget = null
 let commandErrors = new Set();
 let commandFocusLine = null;
 let commandPicking = false;
+let commandCoordinate = null;
+let commandPreviewTimer;
 let commandLayoutObserver;
 const commandResults = new WeakMap();
 const CMD_EXAMPLES = [
@@ -21,12 +23,14 @@ const CMD_EXAMPLES = [
 ];
 
 function cmdCategory(source) {
-  const name = source.trim().split(/\s+/)[0].toLowerCase();
+  const name = source.trim().replace(/^}\s*/, '').split(/\s+/)[0].toLowerCase();
   if (['сообщить', 'печать', 'лог'].includes(name)) return 'output';
   if (['поставить', 'создать', 'добавить', 'линия', 'заменить'].includes(name)) return 'create';
-  if (['удалить', 'очистить', 'ошибка'].includes(name)) return 'remove';
+  if (['удалить', 'очистить', 'ошибка', 'предупредить'].includes(name)) return 'remove';
   if (['цвет', 'заливка', 'контур', 'шрифт', 'текст', 'имя', 'слой'].includes(name)) return 'style';
   if (['если', 'иначе', 'повторить', 'ждать', 'пусть', 'шаблон', 'вызвать', '}'].includes(name)) return 'control';
+  if (['камера', 'найти'].includes(name) || /^\s*масштаб\s+камеры/i.test(source)) return 'camera';
+  if (['группа', 'нажать', 'зажать', 'отжать', 'сигнал'].includes(name)) return 'trigger';
   if (name.startsWith('//')) return 'comment';
   return 'action';
 }
@@ -116,6 +120,7 @@ function openCommandSettings(dec) {
   }
   $('cmdDragHeader').onpointerup = saveLayout;
   cmdConsoleLines(commandResults.get(dec) || []);
+  syncCommandPreviewAvailability();
 }
 
 function cmdCheckEditor() {
@@ -142,9 +147,25 @@ function applyCommandCode() {
   cmdConsoleLines([{ cls: 'ok', text: 'Код сохранён.' }, ...parsed.warnings]);
 }
 
+function cmdHasPreview(block, code, safe) {
+  if (!block || decorations.get(key(block.gx, block.gy)) !== block || !code.trim()) return false;
+  const program = cmdValidate(code);
+  if (!program.ok || !program.commands.length) return false;
+  let visible = false;
+  cmdSimulate(program, block, { preview: true, safe }, (state, before, after) => {
+    visible = !state.aborted && cmdDiff(before, after).ghosts.length > 0;
+  });
+  return visible;
+}
+
+function syncCommandPreviewAvailability() {
+  $('cmdPreview').disabled = commandRunning || !cmdHasPreview(commandTarget, $('cmdText').value, $('cmdSafe').checked);
+}
+
 function cmdSetBusy(busy) {
   commandRunning = busy;
-  ['cmdRun', 'cmdStep', 'cmdRunTo', 'cmdPreview', 'cmdApply'].forEach(id => { $(id).disabled = busy; });
+  ['cmdRun', 'cmdStep', 'cmdRunTo', 'cmdApply'].forEach(id => { $(id).disabled = busy; });
+  syncCommandPreviewAvailability();
 }
 
 function cmdPulse(button) {
@@ -206,9 +227,10 @@ function runCommandBlock(block, options = {}) {
       const counts = 'Создано: ' + diff.created + ' · Изменено: ' + diff.modified + ' · Удалено: ' + diff.deleted + ' · Предупреждений: ' + warningCount;
       const status = context.conflict || context.aborted ? 'Изменения не применены.' : context.failed ? 'Выполнение остановлено.' : settings.preview ? 'Предпросмотр.' : 'Выполнено команд: ' + context.steps + '.';
       lines.unshift({ cls: context.failed ? 'warn' : 'ok', text: status + (context.conflict || context.aborted ? '' : ' ' + counts) });
-      if (settings.preview && !context.aborted) {
-        commandGhosts = diff.ghosts; commandPreviewTarget = block;
-        if (editing && commandTarget === block) {
+      if (settings.preview) {
+        if (!context.aborted) commandGhosts = diff.ghosts;
+        commandPreviewTarget = commandGhosts.length ? block : null;
+        if (commandPreviewTarget && editing && commandTarget === block) {
           $('cmdBox').classList.add('minimized'); $('cmdOverlay').classList.add('minimized');
         }
       } else if (!context.conflict && !context.aborted) {
@@ -271,17 +293,49 @@ function cmdInsert(value) {
   refreshCommandLines();
 }
 
-function cmdFormatCode() {
+function cmdFormatText(source) {
   let indent = 0;
-  $('cmdText').value = $('cmdText').value.split('\n').map(raw => {
-    const text = raw.trim();
-    if (!text) return '';
-    if (text.startsWith('}')) indent = Math.max(0, indent - 1);
+  return source.split('\n').map(raw => {
+    const text = raw.trimStart();
+    if (!text.trim()) return '';
+    const syntax = cmdStripComment(text);
+    if (syntax.startsWith('}')) indent = Math.max(0, indent - 1);
     const line = '  '.repeat(indent) + text;
-    if (cmdStripComment(text).endsWith('{')) indent++;
+    if (syntax.endsWith('{')) indent++;
     return line;
   }).join('\n');
-  refreshCommandLines();
+}
+
+function cmdFormatCode() {
+  const input = $('cmdText'), line = cmdCursorLine();
+  const formatted = cmdFormatText(input.value);
+  if (formatted !== input.value) {
+    input.setRangeText(formatted, 0, input.value.length, 'end');
+    input.dispatchEvent(new Event('input'));
+    cmdGotoLine(line);
+  }
+  cmdConsoleLines([{ cls: 'ok', text: 'Отступы выровнены: два пробела на уровень.' }]);
+}
+
+function stopCommandCoordinate() {
+  commandPicking = false;
+  commandCoordinate = null;
+  $('cmdCoordinateBar').hidden = true;
+}
+
+function cmdPickCoordinate(cx, cy) {
+  const world = screenToWorld(cx, cy);
+  const cell = worldToGrid(world.wx, world.wy);
+  const value = cell.gx + ';' + cell.gy;
+  if (samePoint(cell, commandCoordinate)) {
+    stopCommandCoordinate();
+    $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
+    cmdInsert(value);
+  } else {
+    commandCoordinate = cell;
+    $('cmdCoordinateStatus').textContent = '1/2 · ' + value + ' · Нажмите эту клетку ещё раз';
+  }
+  render();
 }
 
 function downloadEditorFile(name, text, mime = 'text/plain') {
@@ -292,7 +346,12 @@ function downloadEditorFile(name, text, mime = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-$('cmdText').addEventListener('input', () => { $('cmdSuggestions').hidden = true; commandErrors.clear(); commandFocusLine = null; refreshCommandLines(); });
+$('cmdText').addEventListener('input', () => {
+  $('cmdSuggestions').hidden = true; commandErrors.clear(); commandFocusLine = null; refreshCommandLines();
+  clearTimeout(commandPreviewTimer);
+  commandPreviewTimer = setTimeout(syncCommandPreviewAvailability, 200);
+});
+$('cmdSafe').addEventListener('change', syncCommandPreviewAvailability);
 $('cmdText').addEventListener('scroll', () => { $('cmdSuggestions').hidden = true; syncCommandLines(); });
 $('cmdCheck').addEventListener('click', cmdCheckEditor);
 $('cmdApply').addEventListener('click', applyCommandCode);
@@ -324,32 +383,50 @@ $('cmdCopy').addEventListener('click', async () => {
 $('cmdHelp').addEventListener('click', () => $('cmdReference').classList.add('show'));
 $('cmdReferenceClose').addEventListener('click', () => $('cmdReference').classList.remove('show'));
 for (const [label, code] of CMD_EXAMPLES) {
-  const example = document.createElement('button');
-  example.type = 'button'; example.className = 'cmd-cat-' + cmdCategory(code); example.textContent = label;
-  example.title = code;
-  example.addEventListener('click', () => {
-    $('cmdReference').classList.remove('show');
-    const input = $('cmdText');
-    const prefix = input.selectionStart > 0 && input.value[input.selectionStart - 1] !== '\n' ? '\n' : '';
-    const suffix = input.selectionEnd < input.value.length && input.value[input.selectionEnd] !== '\n' ? '\n' : '';
-    cmdInsert(prefix + code + suffix);
+  const example = document.createElement('article');
+  example.className = 'cmd-example cmd-cat-' + cmdCategory(code);
+  const title = document.createElement('h3'), source = document.createElement('pre');
+  title.textContent = label;
+  source.textContent = code;
+  const copy = document.createElement('button');
+  copy.type = 'button'; copy.textContent = 'Копировать пример';
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      copy.textContent = 'Скопировано';
+    } catch (_) {
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      const selection = window.getSelection();
+      selection.removeAllRanges(); selection.addRange(range);
+      copy.textContent = 'Текст выделен';
+    }
   });
+  example.appendChild(title); example.appendChild(source); example.appendChild(copy);
   $('cmdExamples').appendChild(example);
 }
 $('cmdCoordinate').addEventListener('click', () => {
   commandPicking = true;
+  commandCoordinate = null;
+  $('cmdCoordinateStatus').textContent = '0/2 · Нажмите на нужную клетку';
+  $('cmdCoordinateBar').hidden = false;
   $('cmdBox').classList.add('minimized'); $('cmdOverlay').classList.add('minimized');
 });
+$('cmdCoordinateCancel').addEventListener('click', () => {
+  stopCommandCoordinate();
+  $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
+  render();
+});
 $('cmdToggleBtn').addEventListener('click', () => {
-  commandPicking = false;
+  stopCommandCoordinate();
   const minimized = $('cmdBox').classList.toggle('minimized');
   $('cmdOverlay').classList.toggle('minimized', minimized);
-  if (!minimized && commandPreviewTarget) { clearCommandPreview(); render(); }
+  if (!minimized) { clearCommandPreview(); render(); }
 });
 $('cmdCloseBtn').addEventListener('click', () => {
   const close = () => {
     $('cmdOverlay').classList.remove('show'); $('cmdSuggestions').hidden = true; commandTarget = null;
-    commandPicking = false; clearCommandPreview(); render();
+    stopCommandCoordinate(); clearCommandPreview(); render();
   };
   if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {
     showConfirm('Закрыть без сохранения?', 'Черновик кода и настройки будут сброшены.', close);
@@ -380,7 +457,7 @@ $('cmdSaveTemplate').addEventListener('click', () => {
   customSlots[slot] = template;
   renderCustomPanel();
   pushHistory({ type: 'CREATE_TEMPLATE', uid: template.uid, template, slot, target: null });
-  cmdConsoleLines([{ cls: 'ok', text: 'Шаблон добавлен в пользовательские объекты.' }]);
+  cmdConsoleLines([{ cls: 'ok', text: 'Шаблон сохранён. Чтобы поставить его на поле, откройте третью вкладку «Свои объекты».' }]);
 });
 
 $('logReadClose').addEventListener('click', () => $('logReadModal').classList.remove('show'));

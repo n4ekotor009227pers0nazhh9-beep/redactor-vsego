@@ -137,3 +137,37 @@
 #cmdSuggestions strong { padding: 5px 7px; color: #405469; font: 700 12px system-ui, sans-serif; }
 #cmdSuggestions button { padding: 6px 7px; border: 0; border-radius: 4px; background: #fff; color: #173a5d; cursor: pointer; font: 13px ui-monospace, monospace; text-align: left; }
 #cmdSuggestions button:hover,#cmdSuggestions button:focus-visible { background: #e8f1fb; outline: 1px solid #3d74aa; }
+
+.cmd-cat-output { color: #0053a1; --cmd-ink: #0053a1; --cmd-tint: #e6f4ff; }
+.cmd-cat-create { color: #006236; --cmd-ink: #006236; --cmd-tint: #def7e5; }
+.cmd-cat-remove { color: #ae092c; --cmd-ink: #ae092c; --cmd-tint: #ffeaed; }
+.cmd-cat-style { color: #a00067; --cmd-ink: #a00067; --cmd-tint: #fce7f7; }
+.cmd-cat-control { color: #5715a3; --cmd-ink: #5715a3; --cmd-tint: #f1e7ff; }
+.cmd-cat-camera { color: #006775; --cmd-ink: #006775; --cmd-tint: #dff7fb; }
+.cmd-cat-trigger { color: #793400; --cmd-ink: #793400; --cmd-tint: #ffe9d5; }
+.cmd-cat-action { color: #142e83; --cmd-ink: #142e83; --cmd-tint: #e9eeff; }
+.cmd-token-string { color: #a60c55; }
+.cmd-token-address { color: #006282; }
+.cmd-token-number { color: #994000; }
+.cmd-token-param { color: #741cad; }
+.cmd-token-argument { color: #243f63; }
+.cmd-tools .cmd-btns:first-of-type button { background: #ffe6c8; border-color: #e29951; color: #642c00; }
+.cmd-tools .cmd-btns:nth-of-type(2) :is(button, .cmd-file-label) { background: #e6f6bf; border-color: #95bb55; color: #324900; }
+#cmdHelp { background: #eee8ff; border-color: #c1adeb; color: #462787; }
+#cmdHint { background: #e1f3ff; border-color: #96c5e5; color: #064978; }
+#cmdReference .print-box { width: min(94vw, 940px); max-width: none; max-height: 89dvh; display: block; overflow: auto; }
+#cmdGuide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 5px 16px; }
+#cmdExamples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); max-height: none; align-items: start; text-align: left; }
+.cmd-example { padding: 8px; border: 1px solid #c8d6e5; border-radius: 8px; background: var(--cmd-tint, #f8fafc); min-width: 0; }
+.cmd-example h3 { margin: 0 0 5px; font-size: 13px; }
+.cmd-example pre { user-select: text; -webkit-user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 6px; font: 12px/1.45 ui-monospace, monospace; }
+#cmdReference .btn-row { position: sticky; bottom: 0; background: #fff; padding-top: 6px; }
+#cmdCoordinateBar[hidden] { display: none; }
+#cmdCoordinateBar { position: fixed; bottom: min(calc(var(--bottom-bar-height) + 10px), 48dvh); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px; max-width: 90vw; background: #fff; color: #124a70; box-shadow: 0 3px 16px #132f5144; border: 1px solid #7daccd; border-radius: 8px; pointer-events: auto; font-size: 13px; }
+#cmdCoordinateBar button { min-height: 32px; border: 1px solid #aaa; border-radius: 5px; cursor: pointer; }
+#cmdSuggestions button { display: grid; grid-template-columns: 25px minmax(0, 1fr); align-items: center; gap: 7px; color: var(--cmd-ink, #173a5d); background: var(--cmd-tint, #f3f7fc); }
+#cmdSuggestions button:hover,#cmdSuggestions button:focus-visible,#cmdSuggestions button.selected { background: var(--cmd-tint, #e8f1fb); outline: 2px solid currentColor; outline-offset: -2px; }
+#cmdSuggestions .cmd-suggestion-icon { display: grid; place-items: center; width: 23px; height: 23px; color: inherit; font-size: 11px; font-weight: 750; background: #ffffffa6; border-radius: 5px; }
+#cmdSuggestions .cmd-suggestion-icon svg { width: 20px; height: 20px; }
+#cmdSuggestions .cmd-swatch { border: 1px solid #6f8092; }
+#cmdSuggestions button span:last-child { overflow-wrap: anywhere; }

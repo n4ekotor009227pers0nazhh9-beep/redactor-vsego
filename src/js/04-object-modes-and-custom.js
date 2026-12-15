@@ -369,19 +369,23 @@ function renderCustomPanel() {
       btn.appendChild(n);
     }
     btn.addEventListener('contextmenu', function (e) {
-      e.preventDefault(); e.stopPropagation(); cancel();
-      if (e.pointerType === 'touch' || btn._lp) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.pointerType === 'touch' || touchPress || btn._lp) return;
+      cancel();
       showDeleteForTemplate(slotIdx, e.clientX, e.clientY);
     });
-    var timer = null;
+    var timer = null, touchPress = false, startX, startY;
     btn.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
-      btn._lp = false; if (timer) clearTimeout(timer);
+      btn._lp = false; touchPress = e.pointerType === 'touch';
+      startX = e.clientX; startY = e.clientY;
+      if (timer) clearTimeout(timer);
       var px = e.clientX, py = e.clientY;
       timer = setTimeout(function () { timer = null; btn._lp = true; showDeleteForTemplate(slotIdx, px, py); }, 450);
     });
     function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
-    btn.addEventListener('pointerup', cancel); btn.addEventListener('pointerleave', cancel); btn.addEventListener('pointercancel', cancel);
+    btn.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel(); });
+    btn.addEventListener('pointerup', () => { touchPress = false; cancel(); }); btn.addEventListener('pointerleave', cancel); btn.addEventListener('pointercancel', () => { touchPress = false; cancel(); });
     btn.addEventListener('click', function () {
       if (btn._lp) { btn._lp = false; return; }
       setPlacementMode({ type: 'custom', index: slotIdx });

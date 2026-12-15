@@ -231,6 +231,7 @@ function describeAction(a) {
     c = '#d32f2f';
   }
   else if (T === 'MOVE') { m = 'Перемещение (dx:' + a.dx + ', dy:' + a.dy + ')'; c = '#2196f3'; }
+  else if (T === 'IMPORT_BUILD') { m = 'Вставлена постройка'; c = '#08794e'; }
   else if (T === 'MOVE_OBJECT') { m = 'Перемещён объект'; c = '#2196f3'; }
   else if (T === 'EDIT_TEXT') { m = 'Изменение текста'; c = '#4caf50'; }
   else if (T === 'DEL_DOT') { m = 'Удалена точка (текст остался)'; c = '#d32f2f'; }

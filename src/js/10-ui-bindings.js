@@ -21,8 +21,9 @@ function attachTooltip(btn, text, delay) {
   });
   function cancel() { if (pt) { clearTimeout(pt); pt = null; } }
   btn.addEventListener('contextmenu', function (e) {
-    e.preventDefault(); e.stopPropagation(); cancel();
-    if (e.pointerType !== 'touch') showCtrlTooltip(btn, text);
+    e.preventDefault(); e.stopPropagation();
+    if (e.pointerType === 'touch') return;
+    cancel(); showCtrlTooltip(btn, text);
   });
   btn.addEventListener('pointerup', cancel); btn.addEventListener('pointerleave', cancel); btn.addEventListener('pointercancel', cancel);
   btn.addEventListener('click', function (e) { if (fired) { fired = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
@@ -105,7 +106,7 @@ const EDITOR_GUIDE = [
   'Редактор поля. Создавайте фигуры, надписи и связи, объединяйте объекты в группы и управляйте сигналами. Работа на поле сохраняется в этом браузере.',
   'Начало работы. На первой вкладке выберите инструмент и нажмите на поле. На второй находятся кнопки, провода, установщик, группы и командный блок. На третьей хранятся ваши шаблоны. Кнопка i в каждой вкладке открывает её справку.',
   'Правка. Откройте меню объекта ПКМ или удержанием. Оттуда можно переместить объект, подготовить копию, сохранить шаблон или изменить группы. Для нескольких объектов используйте выделение.',
-  'Импорт текста. Вставьте текст или откройте TXT, нажмите «Разместить на поле» и выберите свободное место. Для кода командного блока используйте «Загрузить код» в его редакторе.',
+  'Импорт текста. Скопируйте команды поля или выделенной области и передайте другому игроку. Вставьте полученный код или откройте TXT, затем выберите исходные координаты или новое место.',
   'Что добавилось в v5. Командные блоки поддерживают условия, циклы, ожидание, переменные и шаблоны. В редакторе кода можно посмотреть примеры, заменить команду или аргумент через ПКМ и увидеть результат до запуска. В истории действий доступны экспорт и просмотр файла.'
 ];
 document.querySelectorAll('.info-btn').forEach(function (btn) {

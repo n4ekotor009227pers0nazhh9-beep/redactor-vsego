@@ -7,6 +7,11 @@ function mkBtn(text, bg, fg, fn) {
   b.onclick = function (e) { e.stopPropagation(); fn(); };
   return b;
 }
+function editorActionButton(action, text, handler) {
+  const button = mkBtn(text, '', '', handler);
+  button.classList.add('editor-' + action);
+  return button;
+}
 function mkRow(mt) { var r = document.createElement('div'); r.className = 'delete-row'; if (mt) r.style.marginTop = mt; return r; }
 function mkCheck(label, checked) {
   var l = document.createElement('label');
@@ -18,6 +23,7 @@ function mkCheck(label, checked) {
 }
 function beginDeleteMenu() {
   deleteActions.innerHTML = '';
+  deleteActions.classList.remove('command-object-menu');
   deleteHandle = document.createElement('div'); deleteHandle.className = 'drag-handle side';
   deleteHandle.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>';
   deleteActions.appendChild(deleteHandle);
@@ -45,7 +51,7 @@ function showDeleteForTemplate(slotIdx, cx, cy) {
   var wrapper = beginDeleteMenu();
   var r1 = mkRow(), r2 = mkRow('2px'), r3 = mkRow('2px');
   r1.appendChild(mkBtn('Отмена', '#f2f2f2', '#333', hideDeleteLayer));
-  r1.appendChild(mkBtn('Копировать', '#2196f3', '#fff', function () { hideDeleteLayer(); copyCustomTemplate(slotIdx); }));
+  r1.appendChild(editorActionButton('copy', 'Копировать', function () { hideDeleteLayer(); copyCustomTemplate(slotIdx); }));
   r1.appendChild(mkBtn('Удалить', '#d32f2f', '#fff', function () {
     hideDeleteLayer();
     showConfirm('Удалить объект?', 'Вы уверены, что хотите удалить этот объект?', function () {

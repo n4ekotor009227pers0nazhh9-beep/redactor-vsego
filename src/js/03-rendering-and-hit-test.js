@@ -59,7 +59,7 @@ function drawOrangeOutline(target) {
 function drawColorHighlights() {
   if (instPick && instPick.mode === 'objects') instPick.sel.forEach(outlineObj);
   decorations.forEach(function (d) {
-    if (d.type === 'group' && d.targets && (allPreview || previewSet.has(d))) targetObjs(d.targets).forEach(outlineObj);
+    if (d.type === 'group' && d.targets && (allPreview || previewSet.has(d)) && triggerHasPreview(d)) targetObjs(d.targets).forEach(outlineObj);
   });
   if (!colorSession) return;
   colorSession.items.forEach(function (it) {
@@ -437,6 +437,7 @@ function renderNow() {
   }
   drawColorHighlights();
   drawCommandGhosts();
+  if (commandCoordinate) drawPlaceMarker(commandCoordinate.gx, commandCoordinate.gy, '1/2');
   if (arrowSession) drawWireOutline(arrowSession.seg, '#4caf50');
 
   decorations.forEach(function (dec) {
@@ -513,7 +514,7 @@ function renderNow() {
 
   decorations.forEach(function (d) {
     if (d.type !== 'installer' && d.type !== 'group') return;
-    if (!(allPreview || previewSet.has(d))) return;
+    if (!(allPreview || previewSet.has(d)) || !triggerHasPreview(d)) return;
     if (d.type === 'group') drawGroupPreview(d); else drawInstallerPreview(d);
   });
 

@@ -114,7 +114,7 @@ function applyAction(a, mode) {
   } else if (a.type === 'GROUPS') {
     a.obj.groups = (u ? a.o : a.n).slice();
     if (a.regO) regRestore(u ? a.regO : a.regN);
-  } else if (a.type === 'CMD' || a.type === 'MOVE_OBJECT') {
+  } else if (a.type === 'CMD' || a.type === 'MOVE_OBJECT' || a.type === 'IMPORT_BUILD') {
     if (u) { for (var ci = a.ops.length - 1; ci >= 0; ci--) a.ops[ci].u(); }
     else a.ops.forEach(function (o) { o.d(); });
   } else if (a.type === 'EDIT_CMD') {
@@ -211,6 +211,7 @@ function labelFontSize(pt) { return (pt && pt.fontSize != null) ? pt.fontSize : 
 function decoFontSize(d) { return (d && d.fontSize != null) ? d.fontSize : textBaseFont; }
 
 function getLabelOffset(pt) {
+  if (pt.noDot) return { dx: 0, dy: 0 };
   switch (pt.textDir || 'up') {
     case 'down': return { dx: 0, dy: 24 };
     case 'left': return { dx: -28, dy: 0 };
@@ -458,8 +459,13 @@ function inArea(o, r) {
   return isInRect(o.gx, o.gy, r);
 }
 // сигнал пришёл на «Группы блоков»: новая группа из объектов области и списка
+function groupTriggerArea(dec) {
+  if (!dec.g1 || !dec.g2) return null;
+  return { x1: Math.min(dec.g1.gx, dec.g2.gx), y1: Math.min(dec.g1.gy, dec.g2.gy),
+    x2: Math.max(dec.g1.gx, dec.g2.gx), y2: Math.max(dec.g1.gy, dec.g2.gy) };
+}
 function fireGroupTrigger(dec) {
-  var r = (dec.g1 && dec.g2) ? { x1: Math.min(dec.g1.gx, dec.g2.gx), y1: Math.min(dec.g1.gy, dec.g2.gy), x2: Math.max(dec.g1.gx, dec.g2.gx), y2: Math.max(dec.g1.gy, dec.g2.gy) } : null;
+  var r = groupTriggerArea(dec);
   var picked = new Set(targetObjs(dec.targets));
   var members = allObjs().filter(function (o) { return picked.has(o) || (r && inArea(o, r)); });
   if (!members.length) { logOnly('Группы блоков: нет объектов для новой группы', '#fb8c00', dec.gx, dec.gy); return false; }

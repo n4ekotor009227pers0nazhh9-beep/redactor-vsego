@@ -3,7 +3,7 @@ var saveReady = false, saveTimer = null;
 function saveState() {
   if (!saveReady) return;
   try {
-    var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont };
+    var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont, j: journalEntries };
     points.forEach(function (v) { o.p.push(v); });
     segments.forEach(function (s) {
       var c = Object.assign({}, s);
@@ -36,6 +36,7 @@ function loadState() {
       if (Array.isArray(o.c) && o.c.length === LIBRARY_SIZE) customSlots = o.c;
       regRestore(o.g || []);
       if (o.f != null) textBaseFont = o.f;
+      if (Array.isArray(o.j)) journalEntries = o.j.filter(line => typeof line === 'string').slice(-1000);
       sanitizeGroups();
     }
   } catch (_) {}

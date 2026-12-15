@@ -377,11 +377,11 @@
         <summary>Инструменты кода</summary>
         <p class="cmd-tool-label">Отладка и правка</p>
         <div class="cmd-btns">
-          <button id="cmdStep">Выполнить строку</button><button id="cmdRunTo">Выполнить до строки</button><button id="cmdFormat">Форматировать</button><button id="cmdCoordinate">Вставить координату</button>
+          <button id="cmdStep">Выполнить строку</button><button id="cmdRunTo">Выполнить до строки</button><button id="cmdFormat" title="Исправить пробелы в начале строк внутри фигурных скобок">Форматировать отступы</button><button id="cmdCoordinate">Вставить координату</button>
         </div>
         <p class="cmd-tool-label">Файлы и библиотека</p>
         <div class="cmd-btns">
-          <button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button><button id="cmdSaveTemplate">В библиотеку</button>
+          <button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button><button id="cmdSaveTemplate" title="Создать шаблон в третьей вкладке «Свои объекты»">В свои объекты</button>
           <label class="cmd-file-label">Загрузить код<input type="file" id="cmdImport" accept=".txt,text/plain"></label>
         </div>
         <label class="cmd-safe"><input type="checkbox" id="cmdSafe"> Безопасный режим</label>
@@ -391,6 +391,7 @@
       <div id="cmdConsole"></div>
     </div>
   </div>
+  <div id="cmdCoordinateBar" hidden><span role="status" id="cmdCoordinateStatus"></span><button id="cmdCoordinateCancel">Отмена</button></div>
   <div id="cmdSuggestions" role="dialog" aria-label="Подсказки к коду" hidden></div>
 </div>
 
@@ -429,14 +430,21 @@
 
 <div id="exportModal" class="modal-overlay">
   <div class="modal-box export-box" role="dialog" aria-modal="true" aria-labelledby="textImportTitle">
-    <div class="title" id="textImportTitle">Импорт текста</div>
-    <label for="importText">Вставьте текст или откройте файл TXT. Текст появится на поле одним объектом.</label>
-    <textarea id="importText" maxlength="16000" rows="8"></textarea>
-    <label class="cmd-file-label">Открыть TXT<input id="importTextFile" type="file" accept=".txt,text/plain"></label>
+    <div class="title" id="textImportTitle">Обмен постройками</div>
+    <div class="construction-actions">
+      <button id="constructionExport">Код поля</button>
+      <button id="constructionExportSelection">Код выделения</button>
+      <button id="constructionCopy">Копировать код</button>
+      <button id="constructionDownload">Скачать TXT</button>
+      <label class="cmd-file-label">Открыть TXT<input id="importTextFile" type="file" accept=".txt,text/plain"></label>
+    </div>
+    <label for="importText">Скопируйте код своей постройки или вставьте полученный код.</label>
+    <textarea id="importText" maxlength="1600000" rows="10" wrap="off" spellcheck="false"></textarea>
     <p id="importTextStatus" role="status"></p>
     <div class="btn-row">
-      <button id="importTextPlace" class="ok">Разместить на поле</button>
-      <button id="exportExit" class="cancel">Отмена</button>
+      <button id="importTextOriginal">На исходные координаты</button>
+      <button id="importTextPlace" class="ok">Выбрать место</button>
+      <button id="exportExit" class="cancel">Закрыть</button>
     </div>
   </div>
 </div>

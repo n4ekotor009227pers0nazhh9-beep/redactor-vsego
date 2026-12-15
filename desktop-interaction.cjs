@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const html = fs.readFileSync(path.join(__dirname, 'Запуск редактора 5_2.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 let code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(code);
 class Element {
@@ -39,9 +39,9 @@ const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||
 const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>0},requestAnimationFrame:()=>1,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
-  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,
+  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
-  setPoint(p){points.set(key(p.gx,p.gy),p);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
+  setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
 vm.runInNewContext(code,context);
 const a=context.api, board=nodes.get('board');
 // Сетка покрывает окно после сдвигов, включая координаты за границей прежнего прямоугольника.
@@ -174,4 +174,28 @@ assert.equal(a.getPoint(11, 2), adjacent);
 a.undo();
 assert.equal(labeled.label, 'Надпись');
 assert.equal(a.getPoint(10, 3), undefined);
-console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser, preview, execution, wait, safe mode, token suggestions, single-object movement and undo. DOM is mocked; visual rendering is not tested.');
+const link = { ax: 10, ay: 2, bx: 11, by: 2, groups: [] };
+a.setSegment(link);
+assert.equal(a.pointLinks(labeled).length, 1);
+assert(a.moveFieldObject({ kind: 'segment', segment: link }, 0, 1));
+assert.equal(a.pointLinks(labeled).length, 0);
+a.undo();
+assert.equal(a.pointLinks(labeled).length, 1);
+assert.equal(a.getLabelOffset({ noDot: true, textDir: 'left' }).dx, 0);
+assert.equal(a.getLabelOffset({ noDot: true, textDir: 'up' }).dy, 0);
+assert.equal(a.cmdFormatText('если пусто здесь {\nпоставить точка здесь\n}'), 'если пусто здесь {\n  поставить точка здесь\n}');
+
+const exported = a.makeConstructionCode();
+const construction = a.readConstruction(exported);
+assert.match(exported, /^постройка 1/);
+assert.match(exported, /журнал "/);
+assert(construction.journal.length > 0);
+assert.throws(() => a.readConstruction('постройка 1\nточка {"gx":1.1,"gy":0}'), /координата/);
+assert.throws(() => a.pasteConstruction(construction, 0, 0), /занята/);
+a.pasteConstruction(construction, 100, 100);
+assert.equal(a.getPoint(110, 102).label, 'Надпись');
+assert.equal(a.getDeco(100, 100).type, 'command');
+a.undo();
+assert.equal(a.getPoint(110, 102), undefined);
+assert.equal(a.getDeco(100, 100), undefined);
+console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser, preview, execution, wait, safe mode, token suggestions, single-object movement, links, construction exchange and undo. DOM is mocked; visual rendering is not tested.');

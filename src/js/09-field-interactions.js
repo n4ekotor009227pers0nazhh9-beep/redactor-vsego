@@ -11,7 +11,8 @@ function handleTap(cx, cy) {
     render(); return;
   }
 
-  if (placeImportedText(cx, cy)) return;
+  if (commandPicking) { cmdPickCoordinate(cx, cy); return; }
+  if (placeConstruction(cx, cy)) return;
   if (selectMode) { handleSelectionTap(cx, cy); return; }
 
   if (placementMode === 'arrow-diag') {
@@ -120,6 +121,7 @@ function showDeleteFor(hit, cx, cy) {
   if (!target) return;
   pendingDelete = target;
   var wrapper = beginDeleteMenu(), row1 = mkRow();
+  if (target.deco?.type === 'command') deleteActions.classList.add('command-object-menu');
   row1.appendChild(mkBtn('Отмена', '#f2f2f2', '#333', hideDeleteLayer));
 
   if (target.kind === 'point') {
@@ -137,15 +139,15 @@ function showDeleteFor(hit, cx, cy) {
     commandRow.appendChild(mkBtn('Соединить провод', '#2196f3', '#fff', function () {
       hideDeleteLayer(); if (wireStartDeco) connectWires(wireStartDeco, command); else startWireTo(command);
     }));
-    wrapper.appendChild(commandRow);
-    var previewRow = mkRow('4px');
-    var previewOn = commandPreviewTarget === command;
-    previewRow.appendChild(mkBtn(previewOn ? 'Скрыть предпросмотр' : 'Предварительное действие', '#007a8c', '#fff', function () {
+    const previewOn = commandPreviewTarget === command;
+    const previewButton = mkBtn(previewOn ? 'Скрыть предпросмотр' : 'Предварительное действие', '#007a8c', '#fff', () => {
       hideDeleteLayer();
       if (previewOn) { clearCommandPreview(); render(); }
       else runCommandBlock(command, { preview: true });
-    }));
-    wrapper.appendChild(previewRow);
+    });
+    previewButton.disabled = !previewOn && !cmdHasPreview(command, command.code || '', command.commandSafe);
+    commandRow.appendChild(previewButton);
+    wrapper.appendChild(commandRow);
   }
   if (target.kind === 'decoration' && target.deco.type === 'button') {
     var d = target.deco, rb = mkRow('4px');
@@ -209,14 +211,16 @@ function showDeleteFor(hit, cx, cy) {
       hideDeleteLayer();
       if (pvOn) hideInstPreview(idc); else showInstPreview(idc);
     });
+    pvB.disabled = !pvOn && !triggerHasPreview(idc);
     pvB.style.flex = '1'; r3i.appendChild(pvB); wrapper.appendChild(r3i);
     var alB = mkBtn(allPreview ? 'Отключить все действия' : 'Все действия триггеров', allPreview ? '#e0e0e0' : '#00897b', allPreview ? '#333' : '#fff', function () {
       hideDeleteLayer(); allPreview = !allPreview; render();
     });
+    alB.disabled = !allPreview && !Array.from(decorations.values()).some(triggerHasPreview);
     alB.style.flex = '1'; r4i.appendChild(alB); wrapper.appendChild(r4i);
   }
 
-  if (target.kind === 'label' && target.point.label) {
+  if (target.kind === 'label' && target.point.label && !target.point.noDot) {
     var r2 = mkRow('2px');
     var dirs = [{ d: 'up', t: 'T↑' }, { d: 'down', t: 'T↓' }, { d: 'left', t: 'T←' }, { d: 'right', t: 'T→' }];
     dirs.forEach(function (dir, idx) {
@@ -238,7 +242,7 @@ function showDeleteFor(hit, cx, cy) {
   }
 
   // у точки новая строка «Удалить все связи»
-  if (target.kind === 'point') {
+  if (target.kind === 'point' && pointLinks(target.point).length) {
     var rl = mkRow('4px'), pt2 = target.point;
     var lb = mkBtn('Удалить все связи', '#ff7043', '#fff', function () { hideDeleteLayer(); deleteLinks(pt2); });
     lb.style.flex = '1'; rl.appendChild(lb); wrapper.appendChild(rl);
@@ -246,9 +250,13 @@ function showDeleteFor(hit, cx, cy) {
 
   var objectRow = mkRow('4px');
   objectRow.classList.add('field-object-actions');
-  objectRow.appendChild(mkBtn('Переместить', '#135b91', '#fff', () => { hideDeleteLayer(); startMovingFieldObject(target); }));
-  objectRow.appendChild(mkBtn('+ Новый объект', '#e7f3ee', '#13513d', () => { hideDeleteLayer(); saveFieldObjectTemplate(target); }));
-  objectRow.appendChild(mkBtn('Копировать', '#e8f1fb', '#174878', () => { hideDeleteLayer(); copyFieldObject(target); }));
+  objectRow.appendChild(editorActionButton('move', 'Переместить', () => { hideDeleteLayer(); startMovingFieldObject(target); }));
+  objectRow.appendChild(editorActionButton('copy', 'Копировать', () => { hideDeleteLayer(); copyFieldObject(target); }));
+  objectRow.appendChild(editorActionButton('new', '+ Новый объект', () => { hideDeleteLayer(); saveFieldObjectTemplate(target); }));
+  const colorItem = makeItem(fieldTargetObject(target), target.deco ? 'deco' : target.kind);
+  const colorButton = editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); });
+  colorButton.disabled = isColorLocked(colorItem);
+  objectRow.appendChild(colorButton);
   wrapper.appendChild(objectRow);
 
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
@@ -309,15 +317,6 @@ function uiBlocked() {
 }
 
 board.addEventListener('pointerdown', function (e) {
-  if (commandPicking && e.button === 0) {
-    e.preventDefault();
-    const worldPoint = screenToWorld(e.clientX, e.clientY);
-    const cell = worldToGrid(worldPoint.wx, worldPoint.wy);
-    commandPicking = false;
-    $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
-    cmdInsert(cell.gx + ';' + cell.gy);
-    return;
-  }
   if (e.button !== 0) return;
   if (fieldAction?.kind === 'move') {
     if (!uiBlocked()) fieldMovePointerStart(e);
@@ -340,16 +339,10 @@ board.addEventListener('pointerdown', function (e) {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   startGesture();
   if (pointers.size === 1) {
-    tapCandidate = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), moved: false };
+    tapCandidate = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), moved: false, touch: e.pointerType === 'touch' };
     longPressFired = false; cancelLongPress();
     if (!fieldAction && !pendingCustom && !instPick && !uiBlocked()) {
-      var px = e.clientX, py = e.clientY;
-      longPressTimer = setTimeout(function () {
-        longPressTimer = null;
-        if (!tapCandidate || tapCandidate.moved || selectMode) return;
-        var hit = hitTestAll(px, py);
-        if (hit) { longPressFired = true; showDeleteFor(hit, px, py); }
-      }, 450);
+      longPressTimer = setTimeout(openHeldObject, 450);
     }
   } else { tapCandidate = null; cancelLongPress(); }
 });
@@ -391,6 +384,7 @@ function endPointer(e) {
     return;
   }
   if (!pointers.has(e.pointerId)) return;
+  if (tapCandidate?.touch && Date.now() - tapCandidate.t >= 450) openHeldObject();
   cancelLongPress();
   var wasTap = tapCandidate && tapCandidate.id === e.pointerId && !tapCandidate.moved && !longPressFired && (Date.now() - tapCandidate.t < 600);
   releasePtr(e.pointerId);
@@ -399,9 +393,23 @@ function endPointer(e) {
 }
 board.addEventListener('pointerup', endPointer);
 // ПКМ открывает то же меню, что и удержание; не создаёт точку и не начинает перемещение.
+function openHeldObject() {
+  cancelLongPress();
+  if (!tapCandidate || tapCandidate.moved || longPressFired || selectMode || commandPicking || uiBlocked() || pointers.size !== 1) return false;
+  const hit = hitTestAll(tapCandidate.x, tapCandidate.y);
+  if (!hit) return false;
+  longPressFired = true;
+  showDeleteFor(hit, tapCandidate.x, tapCandidate.y);
+  return true;
+}
 board.addEventListener('contextmenu', function (e) {
-  e.preventDefault(); cancelLongPress();
-  if (fieldAction || e.pointerType === 'touch' || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
+  e.preventDefault();
+  if (e.pointerType === 'touch' || tapCandidate?.touch) {
+    if (tapCandidate && Date.now() - tapCandidate.t >= 350) openHeldObject();
+    return;
+  }
+  cancelLongPress();
+  if (fieldAction || commandPicking || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
   tapCandidate = null;
   var hit = hitTestAll(e.clientX, e.clientY);
   if (hit) showDeleteFor(hit, e.clientX, e.clientY);

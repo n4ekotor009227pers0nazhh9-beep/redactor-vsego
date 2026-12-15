@@ -273,7 +273,29 @@ $('instDone').addEventListener('click', function () {
 /* ===== «ПРЕДВАРИТЕЛЬНОЕ ДЕЙСТВИЕ» УСТАНОВЩИКА И ГРУППЫ ===== */
 // оно не отключается само: только кнопкой «Отключить действие» в панели триггера
 function hideInstPreview(dec) { previewSet.delete(dec); render(); }
+function triggerHasPreview(dec) {
+  if (dec.type === 'group') {
+    if (!dec.gopt?.next) return false;
+    const area = groupTriggerArea(dec);
+    return targetObjs(dec.targets).length > 0 || !!area && allObjs().some(obj => inArea(obj, area));
+  }
+  if (dec.type !== 'installer' || !dec.tg || !dec.item) return false;
+  const { gx, gy } = dec.tg;
+  const id = key(gx, gy), item = dec.item;
+  if (item.kind === 'point') return !points.has(id);
+  if (item.kind === 'deco') return !decorations.has(id);
+  if (item.kind !== 'custom' || !item.tpl) return false;
+  const freedom = p => key(snap05(p.gx + gx), snap05(p.gy + gy));
+  return item.tpl.points.some(p => !points.has(freedom(p))) ||
+    item.tpl.decorations.some(p => !decorations.has(freedom(p))) ||
+    item.tpl.segments.some(seg => {
+      const a = { gx: snap05(gx + seg.ax), gy: snap05(gy + seg.ay) };
+      const b = { gx: snap05(gx + seg.bx), gy: snap05(gy + seg.by) };
+      return seg.isWire ? !wireExists(a.gx, a.gy, b.gx, b.gy) : !segmentExists(a, b);
+    });
+}
 function showInstPreview(dec) {
+  if (!triggerHasPreview(dec)) return;
   var c;
   if (dec.type === 'group') {
     if ((!dec.g1 || !dec.g2) && !targetObjs(dec.targets).length) {

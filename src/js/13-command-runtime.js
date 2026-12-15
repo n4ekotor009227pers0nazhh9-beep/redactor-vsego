@@ -176,12 +176,16 @@ function cmdItems(selector, ctx) {
           include = near(obj.ax + t * dx, obj.ay + t * dy);
         } else include = near(obj.gx, obj.gy);
         break;
-      case 'type': include = sel.type === (line ? (obj.isWire ? 'wire' : 'segment') : obj.type || 'point') || sel.type === 'text' && kind === 'point' && !!obj.label; break;
+      case 'type': {
+        const type = line ? (obj.isWire ? 'wire' : 'segment') : obj.type || (obj.noDot ? 'text' : 'point');
+        include = sel.type === type || sel.type === 'text' && kind === 'point' && !!obj.label;
+        break;
+      }
       case 'name': include = obj.name === cmdInterpolate(sel.name, ctx); break;
       case 'последнее': include = obj === ctx.last; break;
       case 'all': include = true; break;
     }
-    if (include) items.push({ kind, obj });
+    if (include) items.push({ kind, obj, asLabel: kind === 'point' && sel.kind === 'type' && sel.type === 'text' });
   }
   if (sel.kind === 'coord') {
     const id = key(sel.coord.gx, sel.coord.gy);
@@ -201,13 +205,19 @@ function cmdRestrict(items, area, ctx) {
   return items.filter(({ obj }) => inside.has(obj));
 }
 
-function cmdRemove(items) {
-  const removedSegments = new Set();
+function cmdRemove(items, removeWires = true) {
+  const removedSegments = new Set(), removedNodes = new Set();
   for (const { kind, obj } of items) {
     if (kind === 'segment') removedSegments.add(obj);
-    else (kind === 'point' ? points : decorations).delete(key(obj.gx, obj.gy));
+    else {
+      const cell = key(obj.gx, obj.gy);
+      (kind === 'point' ? points : decorations).delete(cell);
+      if (removeWires && kind === 'deco' && isNode(obj.type)) removedNodes.add(cell);
+    }
   }
-  if (removedSegments.size) segments = segments.filter(segment => !removedSegments.has(segment));
+  if (removedSegments.size || removedNodes.size) segments = segments.filter(segment =>
+    !removedSegments.has(segment) && (!segment.isWire || !removedNodes.has(key(segment.ax, segment.ay)) && !removedNodes.has(key(segment.bx, segment.by)))
+  );
 }
 
 function cmdTransform(items, origin, transform, copy, ctx) {
@@ -225,7 +235,38 @@ function cmdTransform(items, origin, transform, copy, ctx) {
     }
     return { kind, obj, clone };
   });
-  if (!copy) cmdRemove(items);
+  if (!copy) {
+    const moving = new Set(items.map(item => item.obj));
+    const destinations = { point: new Set(), deco: new Set() };
+    const nodes = new Map(), dots = new Map(), movedLines = new Map();
+    for (const { kind, obj, clone } of translated) {
+      if (kind === 'segment') { movedLines.set(obj, clone); continue; }
+      const cell = key(clone.gx, clone.gy);
+      const occupant = (kind === 'point' ? points : decorations).get(cell);
+      if (destinations[kind].has(cell) || occupant && !moving.has(occupant)) throw Error('Клетка ' + clone.gx + ';' + clone.gy + ' занята.');
+      destinations[kind].add(cell);
+      if (kind === 'deco' && isNode(obj.type)) nodes.set(key(obj.gx, obj.gy), clone);
+      if (kind === 'point' && !obj.noDot) dots.set(key(obj.gx, obj.gy), clone);
+    }
+    const signatures = new Map(), changed = [];
+    for (const line of segments) {
+      const locations = line.isWire ? nodes : dots;
+      const direct = movedLines.get(line);
+      const a = locations.get(key(line.ax, line.ay)), b = locations.get(key(line.bx, line.by));
+      const next = direct || { ax: a?.gx ?? line.ax, ay: a?.gy ?? line.ay, bx: b?.gx ?? line.bx, by: b?.gy ?? line.by };
+      const from = key(next.ax, next.ay), to = key(next.bx, next.by);
+      if ((direct || a || b) && from === to) throw Error('При перемещении концы отрезка совпадут.');
+      const ends = line.isWire ? [from, to] : [from, to].sort();
+      const id = (line.isWire ? 'wire:' : 'line:') + ends.join(':');
+      const moved = !!(direct || a || b);
+      if (signatures.has(id) && (moved || signatures.get(id))) throw Error('В этом месте уже есть такой отрезок.');
+      signatures.set(id, moved);
+      if (!direct && (a || b)) changed.push({ line, next });
+    }
+    cmdCountObjects(ctx, changed.length);
+    changed.forEach(change => Object.assign(change.line, change.next));
+    cmdRemove(items, false);
+  }
   for (const { kind, obj, clone } of translated) {
     let item = clone;
     if (!copy) {
@@ -247,7 +288,7 @@ function cmdTransform(items, origin, transform, copy, ctx) {
 function cmdOrigin(selector, items, ctx) {
   if (selector.kind === 'coord') return selector.coord;
   if (selector.kind === 'dynamic' && !selector.address.startsWith('$')) return cmdCoord(selector.address, ctx);
-  const bounds = selector.kind === 'range' ? selector.range : cmdBoxForItems(items);
+  const bounds = selector.kind === 'range' ? selector.range : selector.kind === 'выделение' && ctx.selection ? ctx.selection : cmdBoxForItems(items);
   return { gx: bounds.x1, gy: bounds.y1 };
 }
 
@@ -322,6 +363,8 @@ function cmdApplyOperation(c, ctx) {
     case 'линия': {
       cmdCountObjects(ctx, 1);
       const a = cmdCoord(c.a, ctx), b = cmdCoord(c.b, ctx), arrow = c.params.стрелка;
+      if (samePoint(a, b)) throw Error('У отрезка должны быть разные концы.');
+      if (segmentExists(a, b)) { emit('warn', 'Такой отрезок уже есть.'); break; }
       const s = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, color: c.params.заливка || c.params.цвет || null, strokeColor: c.params.контур || null, arrowA: ['начало', 'обе'].includes(arrow), arrowB: ['конец', 'обе'].includes(arrow), isWire: false, speedInf: false, groups: [] };
       segments.push(s); ctx.last = s;
       break;
@@ -350,11 +393,11 @@ function cmdApplyOperation(c, ctx) {
       break;
     }
     case 'цвет': case 'заливка': case 'контур':
-      for (const { obj } of items) {
+      for (const { obj, asLabel } of items) {
         if (isNode(obj.type) || obj.type === 'button') { emit('warn', 'Технический объект пропущен: ' + (DECO_NAMES[obj.type] || obj.type)); continue; }
         const fill = c.params.заливка || c.params.цвет, stroke = c.params.контур || c.params.обводка;
-        if (fill) obj.color = fill;
-        if (stroke) obj.strokeColor = stroke;
+        if (fill) obj[asLabel ? 'labelColor' : 'color'] = fill;
+        if (stroke) obj[asLabel ? 'labelStrokeColor' : 'strokeColor'] = stroke;
       }
       break;
     case 'текст': {

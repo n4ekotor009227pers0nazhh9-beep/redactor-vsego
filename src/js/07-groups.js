@@ -172,14 +172,17 @@ function openViewGroups(obj) {
     listFn: function () { return (obj.groups || []).slice(); }
   });
 }
+function pointLinks(pt) {
+  if (pt.noDot || points.get(key(pt.gx, pt.gy)) !== pt) return [];
+  return segments.filter(s => !s.isWire && (
+    s.ax === pt.gx && s.ay === pt.gy || s.bx === pt.gx && s.by === pt.gy
+  ));
+}
 function deleteLinks(pt) {
-  var dS = [];
-  segments = segments.filter(function (s) {
-    var t = !s.isWire && ((s.ax === pt.gx && s.ay === pt.gy) || (s.bx === pt.gx && s.by === pt.gy));
-    if (t) dS.push(s);
-    return !t;
-  });
-  if (!dS.length) { showInfo('Связей нет', 'У этой точки нет отрезков.'); return; }
+  const dS = pointLinks(pt);
+  if (!dS.length) return;
+  const linked = new Set(dS);
+  segments = segments.filter(s => !linked.has(s));
   pushHistory({ type: 'DEL', points: [], segments: dS, decos: [], target: { gx: pt.gx, gy: pt.gy } });
   render();
 }

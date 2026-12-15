@@ -198,51 +198,7 @@ function drawFieldObjectAction() {
     fill: '#0f6cb1', opacity: .7, 'pointer-events': 'none' }));
 }
 
-function placeImportedText(cx, cy) {
-  if (fieldAction?.kind !== 'text') return false;
-  const world = screenToWorld(cx, cy), { gx, gy } = worldToGrid(world.wx, world.wy);
-  const cellKey = key(gx, gy);
-  if (decorations.has(cellKey)) { fieldOccupied(); return true; }
-  const dec = newDeco('text', gx, gy);
-  dec.text = fieldAction.text;
-  decorations.set(cellKey, dec);
-  lastPlaced = { kind: 'deco', key: cellKey, gx, gy };
-  lastPlacedTxtKey = cellKey;
-  pushHistory({ type: 'ADD', points: [], segments: [], decos: [dec], target: { gx, gy } });
-  clearFieldAction();
-  render();
-  return true;
-}
-
 $('fieldActionCancel').addEventListener('click', () => { clearFieldAction(); render(); });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && fieldAction && !uiBlocked()) { clearFieldAction(); render(); }
-});
-$('btnImport').addEventListener('click', () => {
-  $('importTextStatus').textContent = '';
-  $('exportModal').classList.add('show');
-  $('importText').focus();
-});
-$('exportExit').addEventListener('click', () => $('exportModal').classList.remove('show'));
-$('importTextPlace').addEventListener('click', () => {
-  const text = $('importText').value.trim();
-  if (!text || text.length > 16000) { $('importTextStatus').textContent = 'Введите от 1 до 16 000 символов.'; return; }
-  $('exportModal').classList.remove('show');
-  beginFieldAction({ kind: 'text', text }, 'Укажите свободное место для текста');
-});
-$('importTextFile').addEventListener('change', async event => {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-  const priorText = $('importText').value;
-  try {
-    if (file.size > 64000) throw Error('Размер файла превышает 64 КБ.');
-    const text = await file.text();
-    if (!$('exportModal').classList.contains('show') || $('importText').value !== priorText) return;
-    if (text.length > 16000) throw Error('Файл содержит более 16 000 символов.');
-    $('importText').value = text;
-    $('importTextStatus').textContent = '';
-  } catch (error) {
-    $('importTextStatus').textContent = error.message || 'Не удалось прочитать файл.';
-  }
 });
