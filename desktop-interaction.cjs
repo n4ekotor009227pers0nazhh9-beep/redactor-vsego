@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const html = fs.readFileSync(path.join(__dirname, '..', 'Редактор иерархий 5_2', 'Запуск редактора 5_2.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, 'Запуск редактора 5_2.html'), 'utf8');
 let code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(code);
 class Element {
@@ -39,9 +39,9 @@ const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||
 const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>0},requestAnimationFrame:()=>1,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
-  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,
+  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
-  setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
+  setPoint(p){points.set(key(p.gx,p.gy),p);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
 vm.runInNewContext(code,context);
 const a=context.api, board=nodes.get('board');
 // Сетка покрывает окно после сдвигов, включая координаты за границей прежнего прямоугольника.
@@ -112,4 +112,66 @@ assert.equal(nodes.get('printText').textContent,'Готово!\nДа');
 a.undo();
 assert.equal(a.getPoint(1,0),undefined);
 assert.equal(a.getDeco(0,0).type,'command');
-console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser/execution/undo. DOM is mocked; visual rendering is not tested.');
+// Новые команды, проверка невыполненной ветки и предпросмотр без записи на поле.
+cmd.code = [
+  'пусть шаг = 0',
+  'если пусто ~2;0 {',
+  '  повторить 3 {',
+  '    пусть шаг = шаг + 1',
+  '  }',
+  '  поставить точка ~2;0 текст="Счёт: {шаг}" имя="результат"',
+  '} иначе {',
+  '  ошибка "Клетка занята"',
+  '}',
+  'группа добавить имя="результат" #17',
+  'цвет #17 заливка=#abc',
+].join('\n');
+a.runCommandBlock(cmd, { preview: true });
+assert.equal(a.getPoint(2, 0), undefined);
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(2, 0).label, 'Счёт: 3');
+assert.equal(a.getPoint(2, 0).color, '#abc');
+assert.equal(a.getPoint(2, 0).groups[0], 17);
+a.undo();
+assert.equal(a.getPoint(2, 0), undefined);
+assert.equal(a.getDeco(0, 0), cmd, 'undo preserves object references used by earlier history');
+
+cmd.code = 'поставить точка 4;0\nесли 2 < 1 {\n  несуществующая_команда\n}';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(4, 0), undefined, 'invalid syntax in an unchosen branch prevents all edits');
+cmd.code = 'поставить точка 5;0\nждать 0.1\nпоставить точка 6;0';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(5, 0), undefined, 'the staged board is private during a wait');
+const resume = Array.from(timers.values()).at(-1);
+resume();
+assert.equal(a.getPoint(5, 0).label, '1');
+assert.equal(a.getPoint(6, 0).label, '1');
+a.undo();
+assert.equal(a.getPoint(5, 0), undefined);
+assert.equal(a.getPoint(6, 0), undefined);
+
+cmd.commandSafe = true;
+cmd.code = 'поставить точка 7;0\nтекст здесь "Заменить блок"';
+a.runCommandBlock(cmd);
+assert.equal(a.getDeco(0, 0), cmd, 'safe mode prevents indirect replacement of the executing block');
+assert.equal(a.getPoint(7, 0), undefined);
+const typeMenu = a.cmdSuggestionsFor('  поставить точка 1;-4', 1, false);
+assert(typeMenu.values.includes('круг'));
+assert.equal('  поставить точка 1;-4'.slice(typeMenu.start, typeMenu.end), 'точка');
+const arrowMenu = a.cmdSuggestionsFor('линия 0;0 2;0 стрелка=конец', 3, true);
+assert(arrowMenu.values.includes('обе'));
+assert.equal('линия 0;0 2;0 стрелка=конец'.slice(arrowMenu.start, arrowMenu.end), 'конец');
+
+const labeled = { gx: 10, gy: 2, label: 'Надпись', groups: [17], labelGroups: [] };
+const adjacent = { gx: 11, gy: 2, label: '', groups: [] };
+a.setPoint(labeled); a.setPoint(adjacent);
+assert(a.moveFieldObject({ kind: 'label', point: labeled }, 0, 1));
+assert.equal(a.getPoint(10, 2), labeled);
+assert.equal(labeled.label, '');
+assert.equal(a.getPoint(10, 3).label, 'Надпись');
+assert.equal(a.getPoint(10, 3).noDot, true);
+assert.equal(a.getPoint(11, 2), adjacent);
+a.undo();
+assert.equal(labeled.label, 'Надпись');
+assert.equal(a.getPoint(10, 3), undefined);
+console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser, preview, execution, wait, safe mode, token suggestions, single-object movement and undo. DOM is mocked; visual rendering is not tested.');

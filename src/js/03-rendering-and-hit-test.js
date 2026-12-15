@@ -208,7 +208,9 @@ function drawWireSeg(s, ax, ay, bx, by, sSel, fc, op, rv) {
 
 function drawPlainSeg(s, ax, ay, bx, by, color, width, op) {
   var g = mk('g'); if (op != null) g.setAttribute('opacity', op);
-  g.appendChild(mk('line', { x1: ax * CELL, y1: ay * CELL, x2: bx * CELL, y2: by * CELL, stroke: color, 'stroke-width': width, 'stroke-linecap': 'round' }));
+  const ends = { x1: ax * CELL, y1: ay * CELL, x2: bx * CELL, y2: by * CELL, 'stroke-linecap': 'round' };
+  if (s.strokeColor) g.appendChild(mk('line', { ...ends, stroke: s.strokeColor, 'stroke-width': width + 3 }));
+  g.appendChild(mk('line', { ...ends, stroke: color, 'stroke-width': width }));
   if (s.arrowA) {
     var aA = Math.atan2(ay - by, ax - bx) * 180 / Math.PI;
     g.appendChild(mk('path', { d: 'M 0 0 L -24 -10 L -24 10 Z', fill: color, transform: 'translate(' + (ax * CELL) + ',' + (ay * CELL) + ') rotate(' + aA + ') translate(' + PT_R + ', 0)' }));
@@ -434,6 +436,7 @@ function renderNow() {
       fill: SEL_FILL, stroke: SEL_STROKE, 'stroke-width': 2, 'pointer-events': 'none' }));
   }
   drawColorHighlights();
+  drawCommandGhosts();
   if (arrowSession) drawWireOutline(arrowSession.seg, '#4caf50');
 
   decorations.forEach(function (dec) {
@@ -481,6 +484,7 @@ function renderNow() {
   if (selectCorner2) drawMarker({ gx: selectCorner2.gx + off.dx, gy: selectCorner2.gy + off.dy }, SEL_COLOR, '#fff');
 
   drawLabels(activeRect, off, hideSel);
+  drawFieldObjectAction();
 
   if (pendingPaste) {
     var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy;

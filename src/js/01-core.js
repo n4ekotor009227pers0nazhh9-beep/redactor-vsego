@@ -231,6 +231,7 @@ function describeAction(a) {
     c = '#d32f2f';
   }
   else if (T === 'MOVE') { m = 'Перемещение (dx:' + a.dx + ', dy:' + a.dy + ')'; c = '#2196f3'; }
+  else if (T === 'MOVE_OBJECT') { m = 'Перемещён объект'; c = '#2196f3'; }
   else if (T === 'EDIT_TEXT') { m = 'Изменение текста'; c = '#4caf50'; }
   else if (T === 'DEL_DOT') { m = 'Удалена точка (текст остался)'; c = '#d32f2f'; }
   else if (T === 'ADD_DOT') { m = 'Добавлена точка'; c = '#fbc02d'; }
@@ -276,7 +277,7 @@ function pushHistory(action) {
   var noPlace = (action.type === 'COPY_TEMPLATE' || action.type === 'CREATE_TEMPLATE' || action.type === 'DELETE_TEMPLATE' ||
     action.type === 'DELETE_ALL_TEMPLATES' || action.type === 'EDIT_TEMPLATE' || action.type === 'CLEAR' || !ctr);
   var d = describeAction(action), ts = makeTimeStamp();
-  var entry = { time: ts.time, timeOnly: ts.timeOnly, msg: d.msg, color: d.color, tx: ctr ? ctr.gx : 0, ty: ctr ? ctr.gy : 0, hasPlace: !noPlace };
+  var entry = { type: action.type, time: ts.time, timeOnly: ts.timeOnly, msg: d.msg, color: d.color, tx: ctr ? ctr.gx : 0, ty: ctr ? ctr.gy : 0, hasPlace: !noPlace };
   actionLogs.push(entry); action.logEntry = entry;
   journalFromAction(action, '');
   if (actionLogs.length > 1000) actionLogs.shift();

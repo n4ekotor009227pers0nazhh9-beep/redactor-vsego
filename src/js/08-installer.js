@@ -62,7 +62,7 @@ function closeInstSession() {
   closeGrpDialog();
   instOverlay.classList.remove('show'); instOverlay.classList.remove('minimized'); instBox.classList.remove('minimized');
   instPickOverlay.classList.remove('show'); resetFloatingPanel(instPickActions);
-  invPicker.classList.remove('show');
+  closeInvPicker();
   resetInstBoxPos(); render();
 }
 function endInstPick() {
@@ -183,9 +183,19 @@ $('instGrpSubsBtn').addEventListener('click', function () {
     onDone: function (r) { s.gopt.subs = r.sel; updateInstUI(); }
   });
 });
-$('instExit').addEventListener('click', function () {
-  showConfirm('Выйти из настроек?', 'Если вы выйдете, изменения не сохранятся.', closeInstSession, 'Да', 'Нет');
-});
+function requestCloseInstSettings() {
+  const draft = instSession;
+  if (!draft) return;
+  const original = draft.dec;
+  const changed = draft.mode === 'group'
+    ? JSON.stringify([draft.g1, draft.g2, draft.targets, draft.gopt, Array.from(draft.reg)]) !==
+      JSON.stringify([original.g1 || null, original.g2 || null, original.targets || [], original.gopt || defaultGopt(), Array.from(groupReg)])
+    : JSON.stringify([draft.tg, draft.item]) !== JSON.stringify([original.tg || null, original.item || null]);
+  if (changed) showConfirm('Закрыть настройки?', 'Изменения будут сброшены.', closeInstSession, 'Закрыть', 'Продолжить правку');
+  else closeInstSession();
+}
+$('instExit').addEventListener('click', requestCloseInstSettings);
+$('instCloseBtn').addEventListener('click', requestCloseInstSettings);
 // «Готово» у группы: проверяет родителя и подчиняемых, применяет реестр групп, связи и удаление групп у объектов
 function finishGroup(s) {
   var dec = s.dec, g = s.gopt;
@@ -287,41 +297,76 @@ function showInstPreview(dec) {
 
 /* ===== УСТАНОВЩИК БЛОКОВ: ИНВЕНТАРЬ НА ВЕСЬ ЭКРАН ===== */
 var invTabBtns = document.querySelectorAll('.inv-tab');
-function openInvPicker() { invPicker.classList.add('show'); showInvTab('tools'); }
-function closeInvPicker() { invPicker.classList.remove('show'); }
-function pickItem(item) {
-  if (instSession) { instSession.item = item; updateInstUI(); }
-  closeInvPicker();
+var invDraft = null;
+function openInvPicker() {
+  invDraft = instSession.item ? safeClone(instSession.item) : null;
+  invPicker.classList.add('show');
+  const tab = invDraft?.kind === 'custom' ? 'custom'
+    : ['button', 'wire', 'installer', 'group', 'command'].includes(invDraft?.type) ? 'triggers' : 'tools';
+  showInvTab(tab);
 }
-function showInvTab(t) {
-  invTabBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.t === t); });
-  invBody.innerHTML = '';
-  if (t === 'custom') {
-    var any = false;
-    customSlots.forEach(function (tpl) {
-      if (!tpl) return;
-      any = true;
-      var b = document.createElement('button');
-      b.className = 'deco-btn custom-obj-btn';
-      b.style.backgroundColor = tpl.groupColor || '#e0e0e0';
-      b.innerHTML = generateCustomIcon(tpl);
-      if (tpl.name) { var n = document.createElement('div'); n.className = 'custom-obj-name'; n.textContent = tpl.name; b.appendChild(n); }
-      b.addEventListener('click', function () { pickItem({ kind: 'custom', tpl: safeClone(tpl) }); });
-      invBody.appendChild(b);
-    });
-    if (!any) { var m = document.createElement('div'); m.className = 'inv-empty'; m.textContent = 'У вас пока нет своих объектов.'; invBody.appendChild(m); }
-    return;
-  }
-  // кнопки информации, выделения, цвета и «стрелка для отрезка» не берутся
-  $(t === 'tools' ? 'decoPanel' : 'triggersPanel').querySelectorAll('.deco-btn[data-deco]').forEach(function (btn) {
-    var ty = btn.dataset.deco;
-    if (ty === 'arrow-diag') return;
-    var c = btn.cloneNode(true);
-    c.classList.remove('active');
-    c.addEventListener('click', function () { pickItem(ty === 'point' ? { kind: 'point', connect: false, text: null } : { kind: 'deco', type: ty, text: null }); });
-    invBody.appendChild(c);
+function closeInvPicker() { invPicker.classList.remove('show'); invDraft = null; }
+function invItemKey(item) {
+  if (!item) return '';
+  if (item.kind === 'custom') return 'custom:' + (item.tpl.uid || JSON.stringify(item.tpl));
+  return item.kind + ':' + (item.type || '');
+}
+function updateInvSelection() {
+  const active = invItemKey(invDraft);
+  invBody.querySelectorAll('.inv-item').forEach(button => {
+    const selected = button.dataset.item === active;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
   });
+  $('invApply').disabled = !invDraft;
 }
-invTabBtns.forEach(function (b) { b.addEventListener('click', function () { showInvTab(b.dataset.t); }); });
+function renderInvItem(item) {
+  const card = document.createElement('button');
+  card.className = 'inv-item';
+  card.type = 'button';
+  card.dataset.item = invItemKey(item);
+  const title = itemText(item);
+  card.title = title;
+  const preview = document.createElement('span');
+  preview.className = 'inv-preview';
+  preview.innerHTML = generateCustomIcon(itemTpl(item), item.kind === 'custom' ? { minSide: 1.15 } : { fixed: 1.15 });
+  const label = document.createElement('span');
+  label.className = 'inv-name'; label.textContent = title;
+  card.appendChild(preview); card.appendChild(label);
+  card.addEventListener('click', () => {
+    if (invItemKey(invDraft) !== card.dataset.item) invDraft = safeClone(item);
+    updateInvSelection();
+  });
+  invBody.appendChild(card);
+}
+function showInvTab(tab) {
+  invTabBtns.forEach(button => {
+    const active = button.dataset.t === tab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  invBody.textContent = '';
+  if (tab === 'custom') {
+    const templates = customSlots.filter(Boolean);
+    for (const tpl of templates) renderInvItem({ kind: 'custom', tpl });
+    if (!templates.length) {
+      const empty = document.createElement('div');
+      empty.className = 'inv-empty'; empty.textContent = 'У вас пока нет своих объектов.';
+      invBody.appendChild(empty);
+    }
+  } else {
+    $(tab === 'tools' ? 'decoPanel' : 'triggersPanel').querySelectorAll('.deco-btn[data-deco]').forEach(button => {
+      const type = button.dataset.deco;
+      if (type !== 'arrow-diag') renderInvItem(type === 'point' ? { kind: 'point', connect: false, text: null } : { kind: 'deco', type, text: null });
+    });
+  }
+  updateInvSelection();
+}
+invTabBtns.forEach(button => button.addEventListener('click', () => showInvTab(button.dataset.t)));
 $('invCancel').addEventListener('click', closeInvPicker);
-
+$('invApply').addEventListener('click', () => {
+  if (!instSession || !invDraft) return;
+  instSession.item = invDraft;
+  closeInvPicker();
+  updateInstUI();
+});

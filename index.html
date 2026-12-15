@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Сетка 5</title>
+<title>Редактор всего - v5</title>
 <style>
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
@@ -304,17 +304,115 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #printText{flex:1 1 auto;min-height:60px;max-height:50dvh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;text-align:left;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#222;background:#fafafa;border:1px solid #eee;border-radius:8px;padding:8px;-webkit-user-select:text;user-select:text}
 #printCopy{background:#4caf50;color:#fff}
 
+
+#cmdBox { max-width: min(94vw, 680px); border: 1px solid #c9c5be; border-radius: 12px; box-shadow: 0 10px 24px #241e1633; }
+#cmdBox .log-header { flex: 0 0 38px; min-height: 38px; }
+.cmd-body { gap: 8px; padding: 10px; }
+.cmd-code { flex: 0 0 auto; min-height: 110px; max-height: 42dvh; resize: vertical; }
+.cmd-input { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+#cmdNums,#cmdHighlight,#cmdText { box-sizing: border-box; font: 13px/19px ui-monospace, Menlo, Consolas, monospace; tab-size: 4; }
+#cmdNums { flex: 0 0 4ch; color: #555; overflow: hidden; padding-bottom: 90dvh; }
+#cmdNums span,#cmdHighlight span { display: block; min-height: 19px; }
+#cmdHighlight,#cmdText { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 8px; white-space: pre; }
+#cmdHighlight { overflow: hidden; pointer-events: none; }
+#cmdHighlight span { width: max-content; min-width: 100%; }
+#cmdText { color: transparent; caret-color: #222; }
+#cmdText::selection { color: transparent; background: #4a89e149; }
+.cmd-error-line { background: #fae1e2; }
+.cmd-active-line { background: #e2ecfd; }
+.cmd-cat-output { color: #34576b; }
+.cmd-cat-create { color: #217342; }
+.cmd-cat-remove { color: #a32027; }
+.cmd-cat-style { color: #702879; }
+.cmd-cat-control { color: #5027a3; }
+.cmd-cat-comment { color: #526561; }
+.cmd-cat-action { color: #164e8a; }
+.cmd-btns { flex-wrap: wrap; }
+.cmd-btns button,.cmd-file-label { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 120px; min-height: 34px; padding: 5px 8px; border: 1px solid #bfc6ce; border-radius: 6px; background: #f5f7fa; font: 600 12px/1.3 system-ui,sans-serif; text-align: center; }
+.cmd-btns button:hover,.cmd-file-label:hover { filter: brightness(.92); cursor: pointer; }
+.cmd-btns button:active { transform: translateY(1px); }
+.cmd-btns button:disabled { opacity: .48; cursor: default; }
+.cmd-btns button:focus-visible,.cmd-file-label:focus-within,#cmdConsole button:focus-visible { outline: 2px solid #1565c0; outline-offset: -2px; }
+#cmdRun { background: #a94805; }
+#cmdApply { background: #22734b; }
+#cmdHelp { background: #f5f7fa; color: #263445; }
+.cmd-tools summary { font-size: 13px; font-weight: 650; color: #424751; cursor: pointer; padding: 3px 0; }
+.cmd-tools .cmd-btns { margin-top: 6px; }
+.cmd-safe { display: flex; align-items: center; gap: 6px; padding-top: 5px; font-size: 13px; }
+.cmd-file-label { position: relative; }
+.cmd-file-label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+#cmdConsole { flex: 0 0 auto; height: clamp(72px, 16dvh, 165px); }
+#cmdConsole button { display: block; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; overflow-wrap: anywhere; }
+#cmdConsole button:hover { text-decoration: underline; }
+#cmdMessage { z-index: 99; }
+#cmdReference { z-index: 97; }
+#cmdReference p { margin: 4px 0 8px; font-size: 13px; }
+#cmdExamples { max-height: 52dvh; overflow-y: auto; }
+#cmdMessageText { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 55dvh; overflow-y: auto; }
+.log-export { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+.log-export button,.log-export select { min-height: 30px; border: 1px solid #bfc6ce; border-radius: 6px; background: #f5f7fa; font: 600 12px system-ui,sans-serif; }
+#logReadModal { z-index: 98; }
+#logReadText { max-height: 56dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+.log-export .log-import { flex: 0 1 auto; min-height: 30px; }
+#cmdBox.minimized { width: min(280px, 94vw) !important; }
+#cmdBox { transition: none; }
+#cmdHighlight { padding-right: 28px; padding-bottom: 28px; }
+
+.cmd-cat-output { color: #075784; }
+.cmd-cat-create { color: #08733d; }
+.cmd-cat-remove { color: #ac1732; }
+.cmd-cat-style { color: #94146b; }
+.cmd-cat-control { color: #5720a6; }
+.cmd-cat-comment,.cmd-line-tail { color: #596774; }
+.cmd-cat-action { color: #844000; }
+#cmdHighlight > span { min-width: 100%; }
+#cmdHighlight > span span { display: inline; min-height: 0; min-width: 0; width: auto; }
+#cmdHighlight .cmd-keyword { font-weight: 750; }
+.cmd-token-string { color: #a12657; }
+.cmd-token-address { color: #075c7a; }
+.cmd-token-number { color: #93420d; }
+.cmd-token-param { color: #66348e; }
+.cmd-token-argument,.cmd-token-brace { color: #35485c; }
+.cmd-tool-label { margin: 8px 0 3px; font-size: 12px; color: #32465c; }
+.cmd-help-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.cmd-help-actions button {
+  padding: 5px 8px;
+  min-height: 34px;
+  border: 1px solid #bbc9d7;
+  border-radius: 6px;
+  color: #173a5d;
+  background: #f2f7fc;
+  font: 650 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+#cmdGuide { min-height: 0; overflow-y: auto; text-align: left; }
+#cmdGuide h3 { margin: 8px 0 3px; font-size: 13px; color: #173a5d; }
+#cmdGuide p { margin: 0 0 7px; line-height: 1.45; }
+#cmdExamples { max-height: 24dvh; flex-shrink: 0; }
+#cmdSuggestions[hidden] { display: none; }
+#cmdSuggestions {
+  position: fixed;
+  z-index: 105;
+  display: grid;
+  width: min(292px, 85vw);
+  max-height: min(300px, 48dvh);
+  overflow: auto;
+  padding: 5px;
+  gap: 2px;
+  border: 1px solid #aebed0;
+  border-radius: 8px;
+  box-shadow: 0 8px 18px #21334538;
+  background: #fff;
+}
+#cmdSuggestions strong { padding: 5px 7px; color: #405469; font: 700 12px system-ui, sans-serif; }
+#cmdSuggestions button { padding: 6px 7px; border: 0; border-radius: 4px; background: #fff; color: #173a5d; cursor: pointer; font: 13px ui-monospace, monospace; text-align: left; }
+#cmdSuggestions button:hover,#cmdSuggestions button:focus-visible { background: #e8f1fb; outline: 1px solid #3d74aa; }
 /* ===== ИМПОРТ ТЕКСТА ===== */
 #btnImport { margin-left: auto; align-self: center; padding: 6px 12px; border-radius: 8px; border: 1px solid #d0d0d0; background: #e0e0e0; color: #333; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
 #btnImport:active { background: #d0d0d0; }
 #exportModal { z-index: 92; }
 .export-box { width: 94vw; max-width: 640px; max-height: 86dvh; display: flex; flex-direction: column; padding: 12px 14px; }
 .export-box .title, .export-box .btn-row { flex-shrink: 0; }
-#exportText { flex: 1 1 auto; min-height: 0; height: 60dvh; overflow-y: scroll; white-space: pre-wrap; word-break: break-word; text-align: left; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #222; background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 8px; -webkit-user-select: text; user-select: text; }
-#exportText::-webkit-scrollbar { width: 8px; }
-#exportText::-webkit-scrollbar-track { background: transparent; }
-#exportText::-webkit-scrollbar-thumb { background: #bbb; border-radius: 4px; }
-#exportCopy { background: #4caf50; color: #fff; }
 #exportExit { background: #fff; color: #444; border: 1px solid #bbb; }
 
 /* Панели остаются доступными на узких и невысоких экранах. */
@@ -325,7 +423,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   grid-template-columns: repeat(8, minmax(0, 1fr));
   max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain;
 }
-#controls { bottom: calc(var(--bottom-bar-height) + 18px); }
 #selectActions, #pasteActions, #customPlacementActions, #instPickActions {
   bottom: calc(var(--bottom-bar-height) + 18px);
   max-height: calc(100dvh - 16px); overflow-y: auto;
@@ -336,9 +433,71 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .log-header, .inst-body > .inst-line { flex-shrink: 0; }
 #ctrlTooltip { max-width: min(240px, calc(100vw - 16px)); }
 @media (max-height: 700px) {
-  #controls { flex-direction: row; gap: 6px; }
-  #controls button { width: 40px; height: 40px; font-size: 23px; }
 }
+
+#invHead { align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 5px; background: #f7f8fa; }
+#invBody { grid-template-columns: repeat(auto-fill, minmax(94px, 118px)); justify-content: center; gap: 9px; scrollbar-gutter: stable; }
+.inv-actions { display: flex; gap: 6px; }
+#invCancel,#invApply { margin: 0; min-height: 36px; border: 1px solid #bec7d0; border-radius: 6px; padding: 5px 10px; font: 650 13px system-ui,sans-serif; }
+#invApply { background: #18684a; color: #fff; cursor: pointer; }
+#invApply:disabled { opacity: .5; cursor: default; }
+.inv-item { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 2.45em; place-items: center; min-width: 0; aspect-ratio: 1; padding: 6px; border: 1px solid #bfc9d3; border-radius: 8px; background: #fcfdff; color: #293747; font: 600 11px/1.2 system-ui,sans-serif; cursor: pointer; }
+.inv-item:hover { border-color: #527b9e; background: #f3f7fa; }
+.inv-item.selected { border-color: #18774c; box-shadow: inset 0 0 0 1px #18774c; background: #effaf2; }
+.inv-item.selected::after { content: '✓'; position: absolute; top: 4px; right: 4px; color: #15683c; background: #e5f7ea; border-radius: 50%; width: 16px; height: 16px; line-height: 16px; }
+.inv-preview { width: 100%; height: 100%; min-height: 0; padding: 5px; display: grid; place-items: center; }
+.inv-preview svg { width: 100%; height: 100%; max-width: 72px; max-height: 72px; display: block; }
+.inv-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+#invBody .inv-empty { grid-column: 1/-1; }
+#decoPanel,#triggersPanel,#customPanel { gap: 4px; }
+#decoPanel .deco-btn,#triggersPanel .deco-btn,#customPanel .deco-btn { min-width: 0; }
+#decoPanel .deco-btn.active,#triggersPanel .deco-btn.active,#customPanel .deco-btn.active { outline: 2px solid #165b93; outline-offset: -2px; }
+#decoPanel .deco-btn:focus-visible,#triggersPanel .deco-btn:focus-visible,#customPanel .deco-btn:focus-visible { outline: 2px solid #165b93; outline-offset: -2px; }
+.modal-box,.inst-box,#logBox { box-shadow: 0 8px 24px #17232c33; }
+@media (max-width: 400px) {
+  #invBody { grid-template-columns: repeat(auto-fill, minmax(82px, 100px)); gap: 5px; padding: 6px; }
+}
+#decoPanel .deco-btn[data-deco="square"],#decoPanel .deco-btn[data-deco="circle"],#decoPanel .deco-btn[data-deco="triangle"] { border-bottom-color: #7e9c82; }
+#decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
+#triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
+#triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }
+
+#controls {
+  --control-size: clamp(32px, 5.2dvh, 50px);
+  --control-gap: clamp(4px, 1dvh, 10px);
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: clamp(8px, calc(var(--bottom-bar-height) + 10px), calc(100dvh - 4 * var(--control-size) - 3 * var(--control-gap) - 6px));
+  flex-direction: column;
+  gap: var(--control-gap);
+}
+#controls button { width: var(--control-size); height: var(--control-size); font-size: clamp(19px, 3dvh, 26px); }
+#exportModal .export-box { gap: 10px; text-align: left; }
+#importText { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #aebccd; border-radius: 6px; resize: vertical; font: inherit; }
+#importTextStatus { color: #a1202d; margin: 0; }
+#importTextStatus:empty { display: none; }
+#fieldActionBar {
+  position: fixed;
+  z-index: 31;
+  left: 50%;
+  bottom: min(calc(var(--bottom-bar-height) + 10px), 55dvh);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(390px, 75vw);
+  padding: 7px 9px;
+  background: #fff;
+  color: #153655;
+  border: 1px solid #819fb9;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px #17232c22;
+  font: 650 12px system-ui, sans-serif;
+}
+#fieldActionBar[hidden] { display: none; }
+#fieldActionCancel { border: 1px solid #c5ced8; padding: 6px 9px; border-radius: 6px; background: #f3f6f9; color: #263648; cursor: pointer; }
+#aboutModal .modal-box { min-width: min(320px, 94vw) !important; }
+#infoText,#aboutText { overflow-wrap: anywhere; }
+#deleteActions .field-object-actions { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -402,7 +561,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 
   <div id="decoPanel" class="panel-content active">
-    <button class="deco-btn info-btn" data-info="tools" aria-label="Информация">i</button>
+    <button class="deco-btn info-btn" data-info="tools" aria-label="Об инструментах">i</button>
     <button class="deco-btn" data-deco="arrow-up" aria-label="Стрелка вверх"><svg viewBox="0 0 24 24"><path d="M12 20 V5 M6 11 L12 4 L18 11" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="arrow-down" aria-label="Стрелка вниз"><svg viewBox="0 0 24 24"><path d="M12 4 V19 M6 13 L12 20 L18 13" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="arrow-left" aria-label="Стрелка влево"><svg viewBox="0 0 24 24"><path d="M20 12 H5 M11 6 L4 12 L11 18" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -421,7 +580,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 
   <div id="triggersPanel" class="panel-content">
-    <button class="deco-btn info-btn" data-info="triggers">i</button>
+    <button class="deco-btn info-btn" data-info="triggers" aria-label="О триггерах">i</button>
     <button class="deco-btn" data-deco="button" aria-label="Кнопка"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="1" y="1" width="38" height="38" rx="4" fill="#333"/><circle cx="20" cy="20" r="14" fill="#f44336"/></svg></button>
     <button class="deco-btn" data-deco="wire" aria-label="Провод"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#2196f3" stroke="#0d47a1" stroke-width="4"/></svg></button>
     <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#000" stroke="#fff" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
@@ -430,7 +589,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 
   <div id="customPanel" class="panel-content">
-    <button class="deco-btn info-btn" data-info="custom">i</button>
+    <button class="deco-btn info-btn" data-info="custom" aria-label="О своих объектах">i</button>
   </div>
 </div>
 
@@ -460,7 +619,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 <div id="aboutModal" class="modal-overlay">
   <div class="modal-box" style="min-width:320px; width:88vw; max-width:640px; max-height:80dvh; display:flex; flex-direction:column;">
-    <div class="title">Документация · Сетка 5</div>
+    <div class="title">Редактор всего - v5</div>
     <div id="aboutText" style="flex:1; overflow-y:auto; max-height:55dvh; font-size:14px; color:#333; line-height:1.5; white-space:pre-line; text-align:left; border:1px solid #eee; border-radius:8px; padding:10px; background:#fafafa;"></div>
     <div class="btn-row"><button class="ok" id="aboutOk" style="background:#1a237e; color:#fff;">Ок</button></div>
   </div>
@@ -523,6 +682,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 </div>
 
 <div id="deleteLayer"><div id="deleteActions"></div></div>
+<div id="fieldActionBar" hidden>
+  <span id="fieldActionHint" role="status"></span>
+  <button id="fieldActionCancel">Отмена</button>
+</div>
 
 <div id="selectOverlay">
   <div id="selectActions">
@@ -607,6 +770,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         <div class="log-scroll-btns">
           <button id="logScrollTop" title="В самый верх">⇑</button>
           <button id="logScrollBottom" title="В самый низ">⇓</button>
+        </div>
+        <div class="log-export">
+          <select id="logExportFormat" aria-label="Формат истории"><option value="txt">TXT</option><option value="md">Markdown</option><option value="json">JSON</option></select>
+          <button id="logExport">Экспорт истории</button><label class="cmd-file-label log-import">Открыть файл<input id="logImport" type="file" accept=".txt,.md,.json,text/plain,application/json"></label>
         </div>
         <button class="cancel" id="logCloseBtnBottom">Выйти</button>
       </div>
@@ -696,12 +863,59 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       </div>
     </div>
     <div class="cmd-body">
-      <div class="cmd-code"><pre id="cmdNums">1</pre><textarea id="cmdText" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea></div>
-      <div class="cmd-btns"><button id="cmdApply">Применить</button><button id="cmdRun">Выполнить сейчас</button></div>
-      <div class="cmd-btns"><button id="cmdHelp">Инструкция</button></div>
+      <div class="cmd-code" id="cmdCode">
+        <pre id="cmdNums" aria-hidden="true"></pre>
+        <div class="cmd-input">
+          <pre id="cmdHighlight" aria-hidden="true"></pre>
+          <textarea id="cmdText" aria-label="Код командного блока" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+      <div class="cmd-btns">
+        <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
+      </div>
+      <details class="cmd-tools">
+        <summary>Инструменты кода</summary>
+        <p class="cmd-tool-label">Отладка и правка</p>
+        <div class="cmd-btns">
+          <button id="cmdStep">Выполнить строку</button><button id="cmdRunTo">Выполнить до строки</button><button id="cmdFormat">Форматировать</button><button id="cmdCoordinate">Вставить координату</button>
+        </div>
+        <p class="cmd-tool-label">Файлы и библиотека</p>
+        <div class="cmd-btns">
+          <button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button><button id="cmdSaveTemplate">В библиотеку</button>
+          <label class="cmd-file-label">Загрузить код<input type="file" id="cmdImport" accept=".txt,text/plain"></label>
+        </div>
+        <label class="cmd-safe"><input type="checkbox" id="cmdSafe"> Безопасный режим</label>
+      </details>
+      <div class="cmd-help-actions"><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button></div>
       <div class="cmd-conhead"><span>Консоль</span><button id="cmdClear">Очистить</button></div>
       <div id="cmdConsole"></div>
     </div>
+  </div>
+  <div id="cmdSuggestions" role="dialog" aria-label="Подсказки к коду" hidden></div>
+</div>
+
+<div id="logReadModal" class="modal-overlay">
+  <div class="modal-box print-box" role="dialog" aria-modal="true" aria-labelledby="logReadTitle">
+    <div class="title" id="logReadTitle">История из файла</div>
+    <pre id="logReadText"></pre>
+    <div class="btn-row"><button class="cancel" id="logReadClose">Закрыть</button></div>
+  </div>
+</div>
+
+<div id="cmdReference" class="modal-overlay">
+  <div class="modal-box print-box" role="dialog" aria-modal="true" aria-labelledby="cmdReferenceTitle">
+    <div class="title" id="cmdReferenceTitle">Команды и примеры</div>
+    <div id="cmdGuide"></div>
+    <h3 class="cmd-tool-label">Примеры для вставки</h3>
+    <div id="cmdExamples" class="cmd-btns"></div>
+    <div class="btn-row"><button class="cancel" id="cmdReferenceClose">Закрыть</button></div>
+  </div>
+</div>
+<div id="cmdMessage" class="modal-overlay">
+  <div class="modal-box print-box" role="dialog" aria-modal="true" aria-labelledby="cmdMessageTitle">
+    <div class="title" id="cmdMessageTitle">Сообщение</div>
+    <div id="cmdMessageText"></div>
+    <div class="btn-row"><button class="cancel" id="cmdMessageClose">Закрыть</button></div>
   </div>
 </div>
 
@@ -714,12 +928,15 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 </div>
 
 <div id="exportModal" class="modal-overlay">
-  <div class="modal-box export-box">
-    <div class="title">Импорт текста</div>
-    <div id="exportText"></div>
+  <div class="modal-box export-box" role="dialog" aria-modal="true" aria-labelledby="textImportTitle">
+    <div class="title" id="textImportTitle">Импорт текста</div>
+    <label for="importText">Вставьте текст или откройте файл TXT. Текст появится на поле одним объектом.</label>
+    <textarea id="importText" maxlength="16000" rows="8"></textarea>
+    <label class="cmd-file-label">Открыть TXT<input id="importTextFile" type="file" accept=".txt,text/plain"></label>
+    <p id="importTextStatus" role="status"></p>
     <div class="btn-row">
-      <button id="exportCopy">Копировать</button>
-      <button id="exportExit">Выйти</button>
+      <button id="importTextPlace" class="ok">Разместить на поле</button>
+      <button id="exportExit" class="cancel">Отмена</button>
     </div>
   </div>
 </div>
@@ -731,7 +948,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       <button class="inv-tab" data-t="triggers">🔩</button>
       <button class="inv-tab" data-t="custom">➕</button>
     </div>
-    <button id="invCancel">Отмена</button>
+    <div class="inv-actions"><button id="invCancel">Отмена</button><button id="invApply" disabled>Выбрать</button></div>
   </div>
   <div id="invBody"></div>
 </div>
@@ -968,6 +1185,7 @@ function describeAction(a) {
     c = '#d32f2f';
   }
   else if (T === 'MOVE') { m = 'Перемещение (dx:' + a.dx + ', dy:' + a.dy + ')'; c = '#2196f3'; }
+  else if (T === 'MOVE_OBJECT') { m = 'Перемещён объект'; c = '#2196f3'; }
   else if (T === 'EDIT_TEXT') { m = 'Изменение текста'; c = '#4caf50'; }
   else if (T === 'DEL_DOT') { m = 'Удалена точка (текст остался)'; c = '#d32f2f'; }
   else if (T === 'ADD_DOT') { m = 'Добавлена точка'; c = '#fbc02d'; }
@@ -1013,7 +1231,7 @@ function pushHistory(action) {
   var noPlace = (action.type === 'COPY_TEMPLATE' || action.type === 'CREATE_TEMPLATE' || action.type === 'DELETE_TEMPLATE' ||
     action.type === 'DELETE_ALL_TEMPLATES' || action.type === 'EDIT_TEMPLATE' || action.type === 'CLEAR' || !ctr);
   var d = describeAction(action), ts = makeTimeStamp();
-  var entry = { time: ts.time, timeOnly: ts.timeOnly, msg: d.msg, color: d.color, tx: ctr ? ctr.gx : 0, ty: ctr ? ctr.gy : 0, hasPlace: !noPlace };
+  var entry = { type: action.type, time: ts.time, timeOnly: ts.timeOnly, msg: d.msg, color: d.color, tx: ctr ? ctr.gx : 0, ty: ctr ? ctr.gy : 0, hasPlace: !noPlace };
   actionLogs.push(entry); action.logEntry = entry;
   journalFromAction(action, '');
   if (actionLogs.length > 1000) actionLogs.shift();
@@ -1208,7 +1426,7 @@ function applyAction(a, mode) {
   } else if (a.type === 'GROUPS') {
     a.obj.groups = (u ? a.o : a.n).slice();
     if (a.regO) regRestore(u ? a.regO : a.regN);
-  } else if (a.type === 'CMD') {
+  } else if (a.type === 'CMD' || a.type === 'MOVE_OBJECT') {
     if (u) { for (var ci = a.ops.length - 1; ci >= 0; ci--) a.ops[ci].u(); }
     else a.ops.forEach(function (o) { o.d(); });
   } else if (a.type === 'EDIT_CMD') {
@@ -1578,7 +1796,7 @@ function processInstallers() {
   list.forEach(function (d) {
     var act = !!d.isActive;
     if (d.type === 'command') {
-      if (act && !d._was && d.code) setTimeout(function () { runCommandBlock(d); }, 0);
+      if (act && !d._was && d.code) setTimeout(function () { runCommandBlock(d, { triggered: true }); }, 0);
       d._was = act; return;
     }
     if (d.type === 'group') {
@@ -1800,7 +2018,9 @@ function drawWireSeg(s, ax, ay, bx, by, sSel, fc, op, rv) {
 
 function drawPlainSeg(s, ax, ay, bx, by, color, width, op) {
   var g = mk('g'); if (op != null) g.setAttribute('opacity', op);
-  g.appendChild(mk('line', { x1: ax * CELL, y1: ay * CELL, x2: bx * CELL, y2: by * CELL, stroke: color, 'stroke-width': width, 'stroke-linecap': 'round' }));
+  const ends = { x1: ax * CELL, y1: ay * CELL, x2: bx * CELL, y2: by * CELL, 'stroke-linecap': 'round' };
+  if (s.strokeColor) g.appendChild(mk('line', { ...ends, stroke: s.strokeColor, 'stroke-width': width + 3 }));
+  g.appendChild(mk('line', { ...ends, stroke: color, 'stroke-width': width }));
   if (s.arrowA) {
     var aA = Math.atan2(ay - by, ax - bx) * 180 / Math.PI;
     g.appendChild(mk('path', { d: 'M 0 0 L -24 -10 L -24 10 Z', fill: color, transform: 'translate(' + (ax * CELL) + ',' + (ay * CELL) + ') rotate(' + aA + ') translate(' + PT_R + ', 0)' }));
@@ -2026,6 +2246,7 @@ function renderNow() {
       fill: SEL_FILL, stroke: SEL_STROKE, 'stroke-width': 2, 'pointer-events': 'none' }));
   }
   drawColorHighlights();
+  drawCommandGhosts();
   if (arrowSession) drawWireOutline(arrowSession.seg, '#4caf50');
 
   decorations.forEach(function (dec) {
@@ -2073,6 +2294,7 @@ function renderNow() {
   if (selectCorner2) drawMarker({ gx: selectCorner2.gx + off.dx, gy: selectCorner2.gy + off.dy }, SEL_COLOR, '#fff');
 
   drawLabels(activeRect, off, hideSel);
+  drawFieldObjectAction();
 
   if (pendingPaste) {
     var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy;
@@ -2221,7 +2443,8 @@ function snapDeco(d) {
     o.g2 = d.g2 ? { gx: d.g2.gx, gy: d.g2.gy } : null;
     o.gopt = safeClone(d.gopt || defaultGopt());
   }
-  if (d.type === 'command') o.code = d.code || '';
+  if (d.name) o.name = d.name;
+  if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -2235,7 +2458,8 @@ function makeDeco(s, x, y, dx, dy) {
     nd.g2 = s.g2 ? { gx: snap05(s.g2.gx + dx), gy: snap05(s.g2.gy + dy) } : null;
     nd.gopt = safeClone(s.gopt || defaultGopt());
   }
-  if (s.type === 'command') nd.code = s.code || '';
+  if (s.name) nd.name = s.name;
+  if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
   return nd;
 }
 function newDeco(type, gx, gy) {
@@ -2263,6 +2487,7 @@ function closeCustomPlacement() { pendingCustom = null; customOverlay.classList.
 function closePaste() { pendingPaste = null; pasteDrag = null; pasteOverlay.classList.remove('show'); resetFloatingPanel(pasteActionsPanel); }
 
 function setPlacementMode(mode) {
+  clearFieldAction();
   closePaste(); closeCustomPlacement();
   if (selectMode) setSelectMode(false);
   var same;
@@ -2274,6 +2499,7 @@ function setPlacementMode(mode) {
   updateButtonStates(); render();
 }
 function setSelectMode(on) {
+  clearFieldAction();
   closePaste(); closeCustomPlacement();
   selectMode = !!on;
   if (selectMode) { placementMode = null; firstPoint = null; secondPoint = null; selectedLabelKey = null; selectedDecoKey = null; }
@@ -2436,8 +2662,8 @@ function generateCustomIcon(tpl, opts) {
 function createCustomObject() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
-  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
+  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (selectedObjs().length < 2) { showInfo('Мало объектов', 'Для своего объекта выделите минимум 2 объекта.'); return; }
   var free = customSlots.indexOf(null);
@@ -2471,14 +2697,14 @@ function placeCustomCore(gx, gy, tpl) {
   });
   tpl.points.forEach(function (p) {
     var np = addPoint(snap05(p.gx + gx), snap05(p.gy + gy));
-    if (np) { np.label = p.label; np.fontSize = p.fontSize; np.color = p.color; np.strokeColor = p.strokeColor; np.labelColor = p.labelColor; np.labelStrokeColor = p.labelStrokeColor; np.textDir = p.textDir || 'up'; np.noDot = !!p.noDot; np.groups = knownGroups(p.groups); np.labelGroups = knownGroups(p.labelGroups); aP.push(np); }
+    if (np) { np.label = p.label; np.name = p.name; np.fontSize = p.fontSize; np.color = p.color; np.strokeColor = p.strokeColor; np.labelColor = p.labelColor; np.labelStrokeColor = p.labelStrokeColor; np.textDir = p.textDir || 'up'; np.noDot = !!p.noDot; np.groups = knownGroups(p.groups); np.labelGroups = knownGroups(p.labelGroups); aP.push(np); }
   });
   tpl.segments.forEach(function (s) {
     var ax = snap05(s.ax + gx), ay = snap05(s.ay + gy), bx = snap05(s.bx + gx), by = snap05(s.by + gy);
     if (s.isWire) {
       if (wireExists(ax, ay, bx, by)) return;
     } else if (segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
   return { aP: aP, aS: aS, aD: aD };
@@ -2539,7 +2765,13 @@ function renderCustomPanel() {
     btn.dataset.customIndex = slotIdx;
     btn.style.backgroundColor = tpl.groupColor || '#e0e0e0';
     btn.innerHTML = generateCustomIcon(tpl);
-    if (tpl.name) { var n = document.createElement('div'); n.className = 'custom-obj-name'; n.textContent = tpl.name; btn.appendChild(n); }
+    if (tpl.name) {
+      var n = document.createElement('div'); n.className = 'custom-obj-name';
+      var commandTemplate = tpl.decorations.length === 1 && tpl.decorations[0].type === 'command' && !tpl.points.length && !tpl.segments.length;
+      n.textContent = commandTemplate && tpl.name === 'Командный блок' ? 'Шаблон команды' : tpl.name;
+      if (commandTemplate) btn.title = 'Шаблон командного блока';
+      btn.appendChild(n);
+    }
     btn.addEventListener('contextmenu', function (e) {
       e.preventDefault(); e.stopPropagation(); cancel();
       if (e.pointerType === 'touch' || btn._lp) return;
@@ -2963,15 +3195,15 @@ baseFontOk.addEventListener('click', function () {
 });
 baseFontInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); baseFontOk.click(); } });
 /* ===== ПОДТВЕРЖДЕНИЕ, ШРИФТ И НАПРАВЛЕНИЕ "ВСЕМ" ===== */
-var confirmAction = null;
-function showConfirm(title, text, onOk, okText, noText) {
+var confirmAction = null, confirmCancelAction = null;
+function showConfirm(title, text, onOk, okText, noText, onCancel) {
   $('confirmTitle').textContent = title; $('confirmText').textContent = text;
   $('confirmYes').textContent = okText || 'Удалить';
   $('confirmNo').textContent = noText || 'Отмена';
-  confirmAction = onOk; confirmEl.classList.add('show');
+  confirmAction = onOk; confirmCancelAction = onCancel; confirmEl.classList.add('show');
 }
-$('confirmNo').addEventListener('click', function () { confirmEl.classList.remove('show'); confirmAction = null; });
-$('confirmYes').addEventListener('click', function () { var f = confirmAction; confirmEl.classList.remove('show'); confirmAction = null; if (f) f(); });
+$('confirmNo').addEventListener('click', function () { var f = confirmCancelAction; confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null; if (f) f(); });
+$('confirmYes').addEventListener('click', function () { var f = confirmAction; confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null; if (f) f(); });
 
 applyFontAllBtn.addEventListener('click', function () {
   var v = clamp(Math.round(parseFloat(baseFontInput.value) || TEXT_FONT_DEFAULT), 0, 100);
@@ -3024,8 +3256,8 @@ function selectedObjs() {
 function copySelected() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
-  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
+  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (!cP.length && !cS.length && !cD.length) return;
   var step = cD.some(function (d) { return CELL_TYPES.indexOf(d.type) !== -1; }) ? 1 : 0.5;
@@ -3150,6 +3382,7 @@ $('selectGrpDel').addEventListener('click', function (e) {
 pasteCancel.addEventListener('click', function (e) { e.stopPropagation(); closePaste(); render(); });
 pasteInsert.addEventListener('click', function (e) {
   e.stopPropagation(); if (!pendingPaste) return;
+  if (pendingPaste.singleObject && singlePasteBlocked(pendingPaste)) { fieldOccupied(); return; }
   var wg = $('pasteWithGroups').checked;
   var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy, aP = [], aS = [], aD = [];
   pendingPaste.decorations.forEach(function (d) {
@@ -3160,16 +3393,21 @@ pasteInsert.addEventListener('click', function (e) {
   });
   pendingPaste.points.forEach(function (pt) {
     var np = addPoint(pt.gx + pdx, pt.gy + pdy);
-    if (np) { np.label = pt.label; np.fontSize = pt.fontSize; np.color = pt.color; np.strokeColor = pt.strokeColor; np.labelColor = pt.labelColor; np.labelStrokeColor = pt.labelStrokeColor; np.textDir = pt.textDir || 'up'; np.noDot = !!pt.noDot; np.groups = wg ? knownGroups(pt.groups) : []; np.labelGroups = wg ? knownGroups(pt.labelGroups) : []; aP.push(np); }
+    if (np) { np.label = pt.label; np.name = pt.name; np.fontSize = pt.fontSize; np.color = pt.color; np.strokeColor = pt.strokeColor; np.labelColor = pt.labelColor; np.labelStrokeColor = pt.labelStrokeColor; np.textDir = pt.textDir || 'up'; np.noDot = !!pt.noDot; np.groups = wg ? knownGroups(pt.groups) : []; np.labelGroups = wg ? knownGroups(pt.labelGroups) : []; aP.push(np); }
   });
   pendingPaste.segments.forEach(function (s) {
     var ax = s.ax + pdx, ay = s.ay + pdy, bx = s.bx + pdx, by = s.by + pdy;
     if (s.isWire ? wireExists(ax, ay, bx, by) : segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: wg ? knownGroups(s.groups) : [] };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
   if (aP.length || aS.length || aD.length) {
     var ctr = aP.length ? objCenter(aP[0]) : (aD.length ? objCenter(aD[0]) : objCenter(aS[0]));
+    if (pendingPaste.singleObject) {
+      if (aP.length) lastPlaced = { kind: 'point', ...ctr, key: key(ctr.gx, ctr.gy) };
+      else if (aD.length) lastPlaced = { kind: 'deco', ...ctr, key: key(ctr.gx, ctr.gy) };
+      else lastPlaced = { kind: 'segment', ax: aS[0].ax, ay: aS[0].ay, bx: aS[0].bx, by: aS[0].by };
+    }
     pushHistory({ type: 'ADD', points: aP, segments: aS, decos: aD, target: ctr });
   }
   closePaste(); render();
@@ -3586,7 +3824,7 @@ function closeInstSession() {
   closeGrpDialog();
   instOverlay.classList.remove('show'); instOverlay.classList.remove('minimized'); instBox.classList.remove('minimized');
   instPickOverlay.classList.remove('show'); resetFloatingPanel(instPickActions);
-  invPicker.classList.remove('show');
+  closeInvPicker();
   resetInstBoxPos(); render();
 }
 function endInstPick() {
@@ -3707,9 +3945,19 @@ $('instGrpSubsBtn').addEventListener('click', function () {
     onDone: function (r) { s.gopt.subs = r.sel; updateInstUI(); }
   });
 });
-$('instExit').addEventListener('click', function () {
-  showConfirm('Выйти из настроек?', 'Если вы выйдете, изменения не сохранятся.', closeInstSession, 'Да', 'Нет');
-});
+function requestCloseInstSettings() {
+  const draft = instSession;
+  if (!draft) return;
+  const original = draft.dec;
+  const changed = draft.mode === 'group'
+    ? JSON.stringify([draft.g1, draft.g2, draft.targets, draft.gopt, Array.from(draft.reg)]) !==
+      JSON.stringify([original.g1 || null, original.g2 || null, original.targets || [], original.gopt || defaultGopt(), Array.from(groupReg)])
+    : JSON.stringify([draft.tg, draft.item]) !== JSON.stringify([original.tg || null, original.item || null]);
+  if (changed) showConfirm('Закрыть настройки?', 'Изменения будут сброшены.', closeInstSession, 'Закрыть', 'Продолжить правку');
+  else closeInstSession();
+}
+$('instExit').addEventListener('click', requestCloseInstSettings);
+$('instCloseBtn').addEventListener('click', requestCloseInstSettings);
 // «Готово» у группы: проверяет родителя и подчиняемых, применяет реестр групп, связи и удаление групп у объектов
 function finishGroup(s) {
   var dec = s.dec, g = s.gopt;
@@ -3811,44 +4059,79 @@ function showInstPreview(dec) {
 
 /* ===== УСТАНОВЩИК БЛОКОВ: ИНВЕНТАРЬ НА ВЕСЬ ЭКРАН ===== */
 var invTabBtns = document.querySelectorAll('.inv-tab');
-function openInvPicker() { invPicker.classList.add('show'); showInvTab('tools'); }
-function closeInvPicker() { invPicker.classList.remove('show'); }
-function pickItem(item) {
-  if (instSession) { instSession.item = item; updateInstUI(); }
-  closeInvPicker();
+var invDraft = null;
+function openInvPicker() {
+  invDraft = instSession.item ? safeClone(instSession.item) : null;
+  invPicker.classList.add('show');
+  const tab = invDraft?.kind === 'custom' ? 'custom'
+    : ['button', 'wire', 'installer', 'group', 'command'].includes(invDraft?.type) ? 'triggers' : 'tools';
+  showInvTab(tab);
 }
-function showInvTab(t) {
-  invTabBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.t === t); });
-  invBody.innerHTML = '';
-  if (t === 'custom') {
-    var any = false;
-    customSlots.forEach(function (tpl) {
-      if (!tpl) return;
-      any = true;
-      var b = document.createElement('button');
-      b.className = 'deco-btn custom-obj-btn';
-      b.style.backgroundColor = tpl.groupColor || '#e0e0e0';
-      b.innerHTML = generateCustomIcon(tpl);
-      if (tpl.name) { var n = document.createElement('div'); n.className = 'custom-obj-name'; n.textContent = tpl.name; b.appendChild(n); }
-      b.addEventListener('click', function () { pickItem({ kind: 'custom', tpl: safeClone(tpl) }); });
-      invBody.appendChild(b);
-    });
-    if (!any) { var m = document.createElement('div'); m.className = 'inv-empty'; m.textContent = 'У вас пока нет своих объектов.'; invBody.appendChild(m); }
-    return;
-  }
-  // кнопки информации, выделения, цвета и «стрелка для отрезка» не берутся
-  $(t === 'tools' ? 'decoPanel' : 'triggersPanel').querySelectorAll('.deco-btn[data-deco]').forEach(function (btn) {
-    var ty = btn.dataset.deco;
-    if (ty === 'arrow-diag') return;
-    var c = btn.cloneNode(true);
-    c.classList.remove('active');
-    c.addEventListener('click', function () { pickItem(ty === 'point' ? { kind: 'point', connect: false, text: null } : { kind: 'deco', type: ty, text: null }); });
-    invBody.appendChild(c);
+function closeInvPicker() { invPicker.classList.remove('show'); invDraft = null; }
+function invItemKey(item) {
+  if (!item) return '';
+  if (item.kind === 'custom') return 'custom:' + (item.tpl.uid || JSON.stringify(item.tpl));
+  return item.kind + ':' + (item.type || '');
+}
+function updateInvSelection() {
+  const active = invItemKey(invDraft);
+  invBody.querySelectorAll('.inv-item').forEach(button => {
+    const selected = button.dataset.item === active;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
   });
+  $('invApply').disabled = !invDraft;
 }
-invTabBtns.forEach(function (b) { b.addEventListener('click', function () { showInvTab(b.dataset.t); }); });
+function renderInvItem(item) {
+  const card = document.createElement('button');
+  card.className = 'inv-item';
+  card.type = 'button';
+  card.dataset.item = invItemKey(item);
+  const title = itemText(item);
+  card.title = title;
+  const preview = document.createElement('span');
+  preview.className = 'inv-preview';
+  preview.innerHTML = generateCustomIcon(itemTpl(item), item.kind === 'custom' ? { minSide: 1.15 } : { fixed: 1.15 });
+  const label = document.createElement('span');
+  label.className = 'inv-name'; label.textContent = title;
+  card.appendChild(preview); card.appendChild(label);
+  card.addEventListener('click', () => {
+    if (invItemKey(invDraft) !== card.dataset.item) invDraft = safeClone(item);
+    updateInvSelection();
+  });
+  invBody.appendChild(card);
+}
+function showInvTab(tab) {
+  invTabBtns.forEach(button => {
+    const active = button.dataset.t === tab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  invBody.textContent = '';
+  if (tab === 'custom') {
+    const templates = customSlots.filter(Boolean);
+    for (const tpl of templates) renderInvItem({ kind: 'custom', tpl });
+    if (!templates.length) {
+      const empty = document.createElement('div');
+      empty.className = 'inv-empty'; empty.textContent = 'У вас пока нет своих объектов.';
+      invBody.appendChild(empty);
+    }
+  } else {
+    $(tab === 'tools' ? 'decoPanel' : 'triggersPanel').querySelectorAll('.deco-btn[data-deco]').forEach(button => {
+      const type = button.dataset.deco;
+      if (type !== 'arrow-diag') renderInvItem(type === 'point' ? { kind: 'point', connect: false, text: null } : { kind: 'deco', type, text: null });
+    });
+  }
+  updateInvSelection();
+}
+invTabBtns.forEach(button => button.addEventListener('click', () => showInvTab(button.dataset.t)));
 $('invCancel').addEventListener('click', closeInvPicker);
-
+$('invApply').addEventListener('click', () => {
+  if (!instSession || !invDraft) return;
+  instSession.item = invDraft;
+  closeInvPicker();
+  updateInstUI();
+});
 /* ===== КЛИК ПО ПОЛЮ ===== */
 function handleTap(cx, cy) {
   if (editorTarget) { closeEditor(true); return; }
@@ -3862,6 +4145,7 @@ function handleTap(cx, cy) {
     render(); return;
   }
 
+  if (placeImportedText(cx, cy)) return;
   if (selectMode) { handleSelectionTap(cx, cy); return; }
 
   if (placementMode === 'arrow-diag') {
@@ -3988,6 +4272,14 @@ function showDeleteFor(hit, cx, cy) {
       hideDeleteLayer(); if (wireStartDeco) connectWires(wireStartDeco, command); else startWireTo(command);
     }));
     wrapper.appendChild(commandRow);
+    var previewRow = mkRow('4px');
+    var previewOn = commandPreviewTarget === command;
+    previewRow.appendChild(mkBtn(previewOn ? 'Скрыть предпросмотр' : 'Предварительное действие', '#007a8c', '#fff', function () {
+      hideDeleteLayer();
+      if (previewOn) { clearCommandPreview(); render(); }
+      else runCommandBlock(command, { preview: true });
+    }));
+    wrapper.appendChild(previewRow);
   }
   if (target.kind === 'decoration' && target.deco.type === 'button') {
     var d = target.deco, rb = mkRow('4px');
@@ -4086,6 +4378,13 @@ function showDeleteFor(hit, cx, cy) {
     lb.style.flex = '1'; rl.appendChild(lb); wrapper.appendChild(rl);
   }
 
+  var objectRow = mkRow('4px');
+  objectRow.classList.add('field-object-actions');
+  objectRow.appendChild(mkBtn('Переместить', '#135b91', '#fff', () => { hideDeleteLayer(); startMovingFieldObject(target); }));
+  objectRow.appendChild(mkBtn('+ Новый объект', '#e7f3ee', '#13513d', () => { hideDeleteLayer(); saveFieldObjectTemplate(target); }));
+  objectRow.appendChild(mkBtn('Копировать', '#e8f1fb', '#174878', () => { hideDeleteLayer(); copyFieldObject(target); }));
+  wrapper.appendChild(objectRow);
+
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
   addGroupRows(wrapper, gObj);
@@ -4144,7 +4443,20 @@ function uiBlocked() {
 }
 
 board.addEventListener('pointerdown', function (e) {
+  if (commandPicking && e.button === 0) {
+    e.preventDefault();
+    const worldPoint = screenToWorld(e.clientX, e.clientY);
+    const cell = worldToGrid(worldPoint.wx, worldPoint.wy);
+    commandPicking = false;
+    $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
+    cmdInsert(cell.gx + ';' + cell.gy);
+    return;
+  }
   if (e.button !== 0) return;
+  if (fieldAction?.kind === 'move') {
+    if (!uiBlocked()) fieldMovePointerStart(e);
+    return;
+  }
   if (pendingPaste) {
     pasteDrag = { startX: e.clientX, startY: e.clientY, origGx: pendingPaste.offsetGx, origGy: pendingPaste.offsetGy };
     try { board.setPointerCapture(e.pointerId); } catch (_) {}
@@ -4164,7 +4476,7 @@ board.addEventListener('pointerdown', function (e) {
   if (pointers.size === 1) {
     tapCandidate = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), moved: false };
     longPressFired = false; cancelLongPress();
-    if (!pendingCustom && !instPick && !uiBlocked()) {
+    if (!fieldAction && !pendingCustom && !instPick && !uiBlocked()) {
       var px = e.clientX, py = e.clientY;
       longPressTimer = setTimeout(function () {
         longPressTimer = null;
@@ -4177,6 +4489,7 @@ board.addEventListener('pointerdown', function (e) {
 });
 
 board.addEventListener('pointermove', function (e) {
+  if (fieldAction?.kind === 'move') { fieldMovePointerUpdate(e); return; }
   if (pendingPaste) {
     if (!pasteDrag) return;
     var st = pendingPaste.step || 0.5;
@@ -4203,6 +4516,7 @@ board.addEventListener('pointermove', function (e) {
 
 function endPointer(e) {
   if (e.button !== 0) return;
+  if (fieldAction?.kind === 'move') { fieldMovePointerEnd(e, false); return; }
   if (pendingPaste) { pasteDrag = null; releasePtr(e.pointerId); return; }
   if (moveDrag) {
     var gdx = moveDrag.gdx, gdy = moveDrag.gdy; moveDrag = null;
@@ -4221,14 +4535,14 @@ board.addEventListener('pointerup', endPointer);
 // ПКМ открывает то же меню, что и удержание; не создаёт точку и не начинает перемещение.
 board.addEventListener('contextmenu', function (e) {
   e.preventDefault(); cancelLongPress();
-  if (e.pointerType === 'touch' || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
+  if (fieldAction || e.pointerType === 'touch' || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
   tapCandidate = null;
   var hit = hitTestAll(e.clientX, e.clientY);
   if (hit) showDeleteFor(hit, e.clientX, e.clientY);
 });
 board.addEventListener('wheel', function (e) {
   e.preventDefault();
-  if (uiBlocked() || pointers.size || moveDrag || pasteDrag) return;
+  if (uiBlocked() || pointers.size || moveDrag || pasteDrag || fieldAction?.drag) return;
   var delta = e.deltaY || e.deltaX;
   if (!delta || !Number.isFinite(delta)) return;
   if (e.deltaMode === 1) delta *= 16;
@@ -4237,6 +4551,7 @@ board.addEventListener('wheel', function (e) {
   zoomAt(e.clientX, e.clientY, Math.exp(-clamp(delta, -240, 240) * 0.002));
 }, { passive: false });
 board.addEventListener('pointercancel', function (e) {
+  if (fieldAction?.kind === 'move') { fieldMovePointerEnd(e, true); return; }
   if (pendingPaste) { pasteDrag = null; releasePtr(e.pointerId); return; }
   if (moveDrag) { moveDrag = null; releasePtr(e.pointerId); render(); return; }
   cancelLongPress(); releasePtr(e.pointerId);
@@ -4328,6 +4643,7 @@ $('btnClear').addEventListener('click', function () {
     firstPoint = null; secondPoint = null; selectedLabelKey = null; selectedDecoKey = null;
     selectMode = false; selectCorner1 = null; selectCorner2 = null; moveMode = false; moveDrag = null;
     placementMode = null; activeArrowSeg = null; wireStartDeco = null; wireEndDeco = null;
+    clearFieldAction();
     lastPlaced = null; lastPlacedTxtKey = null; pendingPaste = null; pasteDrag = null; pendingCustom = null;
     previewSet.clear(); allPreview = false;
     pushHistory({ type: 'CLEAR', points: op, segments: os, decos: od, target: null });
@@ -4337,11 +4653,42 @@ $('btnClear').addEventListener('click', function () {
 });
 
 /* ===== ИНФОРМАЦИЯ ===== */
-var INFO_TEXTS = {
-  tools: { t: 'Инструменты', x: 'Стрелки, точка, троеточие, фигуры, палки, текст, выделение, цвета. Сетка 0,5.\n\n«Стрелка для отрезка»: тап по отрезку или по стрелке между блоками, затем по её концу: наконечник добавится или уберётся.\n\nУдержание объекта на поле: меню (удалить, текст у точки, «Удалить все связи» у точки, «Добавить в группу», «Убрать из групп»).\n\nТриггеры и стрелки между блоками перекрасить нельзя.' },
-  triggers: { t: 'Триггеры', x: 'Кнопка: удержание → «Нажать», «Зажать»/«Отжать», «Выйти из цикла».\n\nБлок провода: тап ставит или убирает. Удержание → «Протянуть провод». Стрелку можно сделать и отрезком, поставленным точками на два блока.\n\nСигнал идёт по стрелкам, а также мгновенно передаётся соседям рядом (радиус 1 клетка) от кнопки и от блоков провода. Стрелка между блоками, стоящими рядом, цикл не создаёт.\n\nУстановщик: срабатывает от стрелки, от блока провода или кнопки рядом и ставит выбранный предмет в выбранную клетку. Удержание → «Настройки», «Соединить провод», «Предварительное действие», «Все действия триггеров».\n\nГруппы блоков: в «Настройках» есть «Добавить группу», «Удалить группу», «Всего создано групп», галочки «Создать следующую доступную группу» и «Назначить группу родительской для других». Номера групп идут через хэштег: #15.\n\nПредварительное действие не отключается само: уберите его кнопкой «Отключить действие».\n\nУдержание стрелки: скорость сигнала.' },
-  custom: { t: 'Свои объекты', x: 'Создать: выделите 2+ объекта → «Новый объект».\n\nУстановить: тап по иконке, тап по полю («1/2»), второй тап туда же («2/2»), «Установить».\n\nУдержание иконки: копия, удаление, имя, фон ячейки (добавить, сменить, убрать).' }
+const INFO_TEXTS = {
+  tools: {
+    t: 'Инструменты',
+    x: [
+      'Размещение. Выберите точку, фигуру, стрелку или текст и нажмите на поле. Точки и текст ставятся с шагом в половину клетки.',
+      'Отрезок. Когда инструмент размещения не выбран, укажите два конца и нажмите на один из них ещё раз. Чтобы добавить наконечник, выберите «Стрелка для отрезка», нажмите на отрезок, затем на нужный конец.',
+      'Один объект. ПКМ на компьютере или удержание на телефоне открывает меню. «Переместить» включает перетаскивание одного объекта, «Копировать» показывает копию перед вставкой, «+ Новый объект» сохраняет шаблон в третью вкладку. Ниже находятся действия с группами.',
+      'Область. Инструмент «Выделение» позволяет указать два угла и работать сразу с несколькими объектами. Кнопки справа меняют масштаб, возвращают вид к началу координат или к последнему созданному объекту.'
+    ].join('\n\n')
+  },
+  triggers: {
+    t: 'Триггеры и действия',
+    x: [
+      'Кнопка отправляет сигнал. Откройте её меню, чтобы нажать, зажать или отжать. Сигнал передаётся по проводам и соседним узлам.',
+      'Провод соединяет узлы. Через меню блока начните провод или соедините его с выбранным узлом. В меню стрелки можно изменить скорость сигнала.',
+      'Установщик при сигнале ставит предмет в заданную клетку. В «Настройках» выберите клетку и предмет. «Предварительное действие» показывает результат на поле.',
+      'Группы блоков управляют группами и родительскими связями. Номер группы начинается с #. В настройках можно выбрать родительскую и подчинённые группы.',
+      'Командный блок выполняет сохранённый код при сигнале. Откройте «Настройки», чтобы проверить черновик, посмотреть результат или выполнить код вручную. Инструкция с примерами находится под полем кода.'
+    ].join('\n\n')
+  },
+  custom: {
+    t: 'Свои объекты',
+    x: [
+      'Здесь находятся ваши шаблоны. Чтобы добавить один объект, откройте его меню на поле и нажмите «+ Новый объект». Чтобы сохранить композицию, выделите несколько объектов и нажмите «Новый объект».',
+      'Установка. Выберите шаблон, дважды нажмите в одну клетку и нажмите «Установить». В меню ячейки можно переименовать шаблон, изменить фон, создать его копию или удалить.',
+      'Шаблон командного блока появляется здесь после сохранения в библиотеку из редактора кода. Чтобы добавить обычный командный блок, откройте вкладку триггеров.'
+    ].join('\n\n')
+  }
 };
+const EDITOR_GUIDE = [
+  'Редактор поля. Создавайте фигуры, надписи и связи, объединяйте объекты в группы и управляйте сигналами. Работа на поле сохраняется в этом браузере.',
+  'Начало работы. На первой вкладке выберите инструмент и нажмите на поле. На второй находятся кнопки, провода, установщик, группы и командный блок. На третьей хранятся ваши шаблоны. Кнопка i в каждой вкладке открывает её справку.',
+  'Правка. Откройте меню объекта ПКМ или удержанием. Оттуда можно переместить объект, подготовить копию, сохранить шаблон или изменить группы. Для нескольких объектов используйте выделение.',
+  'Импорт текста. Вставьте текст или откройте TXT, нажмите «Разместить на поле» и выберите свободное место. Для кода командного блока используйте «Загрузить код» в его редакторе.',
+  'Что добавилось в v5. Командные блоки поддерживают условия, циклы, ожидание, переменные и шаблоны. В редакторе кода можно посмотреть примеры, заменить команду или аргумент через ПКМ и увидеть результат до запуска. В истории действий доступны экспорт и просмотр файла.'
+];
 document.querySelectorAll('.info-btn').forEach(function (btn) {
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -4350,7 +4697,11 @@ document.querySelectorAll('.info-btn').forEach(function (btn) {
 });
 infoOk.addEventListener('click', function () { infoModal.classList.remove('show'); });
 infoModal.addEventListener('pointerdown', function (e) { if (e.target === infoModal) infoModal.classList.remove('show'); });
-btnAbout.addEventListener('click', function () { aboutModal.classList.add('show'); });
+btnAbout.addEventListener('click', function () {
+  $('aboutText').textContent = EDITOR_GUIDE.join('\n\n');
+  $('aboutText').scrollTop = 0;
+  aboutModal.classList.add('show');
+});
 aboutOk.addEventListener('click', function () { aboutModal.classList.remove('show'); });
 aboutModal.addEventListener('pointerdown', function (e) { if (e.target === aboutModal) aboutModal.classList.remove('show'); });
 
@@ -4420,6 +4771,1801 @@ function stopLogDrag(e) {
 logDragHeader.addEventListener('pointerup', stopLogDrag);
 logDragHeader.addEventListener('pointercancel', stopLogDrag);
 
+function cmdStripComment(line) {
+  var out = '', quote = null, esc = false;
+  for (var i = 0; i < line.length; i++) {
+    var ch = line.charAt(i), next = line.charAt(i + 1);
+    if (esc) { out += ch; esc = false; continue; }
+    if (ch === '\\') { out += ch; esc = true; continue; }
+    if (quote) {
+      out += ch;
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; out += ch; continue; }
+    if (ch === '/' && next === '/') break;
+    out += ch;
+  }
+  return out.trim();
+}
+function cmdTokenize(line, lineNo) {
+  var tokens = [], quoted = new Set(), cur = '', quote = null, esc = false;
+  function push() { if (cur.length) { tokens.push(cur); cur = ''; } }
+  for (var i = 0; i < line.length; i++) {
+    var ch = line.charAt(i);
+    if (quote) {
+      if (esc) {
+        if (ch === 'n') cur += '\n';
+        else if (ch === '"' || ch === "'" || ch === '\\') cur += ch;
+        else cur += ch;
+        esc = false;
+      } else if (ch === '\\') esc = true;
+      else if (ch === quote) { quoted.add(tokens.length); tokens.push(cur); cur = ''; quote = null; }
+      else cur += ch;
+      continue;
+    }
+    if (/\s/.test(ch)) { push(); continue; }
+    if (ch === '"' || ch === "'") { if (cur && cur.charAt(cur.length - 1) !== '=') push(); quote = ch; continue; }
+    cur += ch;
+  }
+  if (quote) throw new Error('Строка ' + lineNo + ': не закрыта кавычка.');
+  if (esc) cur += '\\';
+  push();
+  tokens.quoted = quoted;
+  return tokens;
+}
+function cmdParseNum(v) {
+  if (!/^-?\d+(?:\.\d+)?$/.test(v)) return null;
+  const number = Number(v);
+  return Number.isFinite(number) ? number : null;
+}
+function cmdParseCoord(v) {
+  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/);
+  if (!m || m.slice(1).some(n => !Number.isFinite(Number(n)) || Math.abs(Number(n)) > 1e7)) return null;
+  return { gx: snap05(Number(m[1])), gy: snap05(Number(m[2])) };
+}
+function cmdParseRange(v) {
+  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)\.\.\.(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/);
+  if (!m || m.slice(1).some(n => !Number.isFinite(Number(n)) || Math.abs(Number(n)) > 1e7)) return null;
+  var x1 = snap05(Number(m[1])), y1 = snap05(Number(m[2])), x2 = snap05(Number(m[3])), y2 = snap05(Number(m[4]));
+  return { x1: Math.min(x1, x2), y1: Math.min(y1, y2), x2: Math.max(x1, x2), y2: Math.max(y1, y2) };
+}
+function cmdParseGroup(v) {
+  var m = String(v || '').match(/^#(\d+)$/);
+  return m && Number.isSafeInteger(Number(m[1])) ? Number(m[1]) : null;
+}
+function cmdSelector(v) {
+  var r = cmdParseRange(v), c = cmdParseCoord(v), g = cmdParseGroup(v);
+  if (r) return { kind: 'range', range: r };
+  if (c) return { kind: 'coord', coord: c };
+  if (g != null) return { kind: 'group', group: g };
+  return null;
+}
+
+const CMD_TYPES = new Map([
+  ['точка', 'point'], ['линия', 'segment'], ['текст', 'text'], ['кнопка', 'button'],
+  ['провод', 'wire'], ['команда', 'command'], ['командный-блок', 'command'],
+  ['группа', 'group'], ['установщик', 'installer']
+]);
+Object.entries(DECO_NAMES).forEach(([type, label]) => {
+  CMD_TYPES.set(type, type);
+  CMD_TYPES.set(label.toLowerCase().replace(/\s+/g, '-'), type);
+});
+
+function cmdAddress(value) {
+  return cmdParseCoord(value) || (value === 'здесь' || /^~/.test(value) && cmdParseCoord(value.slice(1)) ? value : null)
+    || (/^\$[\p{L}_][\p{L}\p{N}_]*$/u.test(value) ? value : null);
+}
+
+function cmdReadSelector(tokens) {
+  const value = tokens.shift();
+  if (value === 'рядом') {
+    const center = cmdAddress(tokens.shift());
+    const radius = tokens[0]?.match(/^радиус=(.+)$/i);
+    if (radius) tokens.shift();
+    const distance = radius ? cmdParseNum(radius[1]) : 1;
+    if (!center || distance === null || distance < 0) throw Error('пример: рядом здесь радиус=2.');
+    return { kind: 'near', center, distance };
+  }
+  if (value === 'выделение' || value === 'последнее') return { kind: value };
+  if (value?.startsWith('имя=') && value.length > 4) return { kind: 'name', name: value.slice(4) };
+  if (value?.startsWith('тип=')) {
+    const type = CMD_TYPES.get(value.slice(4).toLowerCase());
+    if (type) return { kind: 'type', type };
+    throw Error('неизвестный тип объекта.');
+  }
+  const address = cmdAddress(value);
+  if (typeof address === 'string') return { kind: 'dynamic', address };
+  const selector = cmdSelector(value);
+  if (!selector) throw Error('неверный адрес объекта.');
+  return selector;
+}
+
+function cmdExpression(tokens, quoted = new Set(), offset = 0) {
+  const operand = (token, index) => {
+    if (quoted.has(index + offset)) return { value: token };
+    const number = cmdParseNum(token);
+    if (number !== null) return { value: number };
+    const range = cmdParseRange(token);
+    if (range) return { value: { kind: 'range', range } };
+    const coordinate = cmdAddress(token);
+    if (coordinate && !String(coordinate).startsWith('$')) return { coordinate };
+    if (/^\$?[\p{L}_][\p{L}\p{N}_]*$/u.test(token || '')) return { variable: token.replace(/^\$/, '') };
+    throw Error('неверное выражение.');
+  };
+  if (tokens.length === 1) return operand(tokens[0], 0);
+  if (tokens.length === 3 && ['+', '-', '*', '/'].includes(tokens[1])) {
+    return { left: operand(tokens[0], 0), operator: tokens[1], right: operand(tokens[2], 2) };
+  }
+  throw Error('пример выражения: очки + 1.');
+}
+
+function cmdValidate(code) {
+  const commands = [], errors = [], warnings = [], templates = new Map();
+  if (code.length > 200000) return { ok: false, commands, errors: ['Максимальный размер кода — 200 000 символов.'], warnings, templates };
+  const stack = [{ body: commands }], lines = code.split(/\r?\n/);
+  let count = 0;
+  let previousBranch = null;
+  const fail = (message) => { throw Error(message); };
+  lines.forEach((raw, index) => {
+    const line = index + 1;
+    const source = cmdStripComment(raw);
+    if (!source) return;
+    try {
+      if (++count > CMD_LIMIT) {
+        if (count === CMD_LIMIT + 1) fail('слишком много строк программы.');
+        return;
+      }
+      const closing = source.startsWith('}');
+      const opening = source.endsWith('{');
+      const body = source.slice(closing ? 1 : 0, opening ? -1 : undefined).trim();
+      const tokens = cmdTokenize(body, line);
+      const quoted = tokens.quoted;
+      const name = tokens.shift()?.toLowerCase();
+      if (closing) {
+        if (stack.length === 1) fail('лишняя закрывающая скобка.');
+        previousBranch = stack.pop().node;
+      }
+      if (!name) {
+        if (!closing) fail('ожидалась команда.');
+        return;
+      }
+      if (name === 'иначе') {
+        if (!opening || tokens.length || previousBranch?.cmd !== 'если' || previousBranch.alternate) fail('ожидалось «иначе {» после блока «если».');
+        previousBranch.alternate = [];
+        stack.push({ body: previousBranch.alternate, node: { line, cmd: 'иначе' } });
+        previousBranch = null;
+        return;
+      }
+      if (closing) fail('после закрывающей скобки допускается «иначе {».');
+      previousBranch = null;
+      const c = { line, cmd: name };
+      const address = () => cmdAddress(tokens.shift()) || fail('неверная координата.');
+      const selector = () => cmdReadSelector(tokens);
+      const word = (expected) => { if (tokens.shift()?.toLowerCase() !== expected) fail('ожидалось «' + expected + '».'); };
+      const text = () => tokens.length ? tokens.shift() : fail('нужен текст.');
+      const params = (allowed) => {
+        c.args = [];
+        c.params = {};
+        for (const token of tokens.splice(0)) {
+          const match = token.match(/^([^=]+)=([\s\S]*)$/);
+          if (!match) fail('ожидался параметр ключ=значение.');
+          const [, rawKey, val] = match;
+          const key = rawKey.toLowerCase();
+          if (!allowed.includes(key)) {
+            warnings.push({ line, cls: 'warn', text: 'Неизвестный параметр «' + key + '». Допустимы: ' + allowed.join(', ') + '.' });
+            continue;
+          }
+          if (['размер', 'масштаб'].includes(key) && (!(cmdParseNum(val) > 0) || Number(val) > 500)) fail('параметр «' + key + '» должен быть числом от 0 до 500.');
+          if (['заливка', 'контур', 'цвет', 'обводка'].includes(key)) cmdCheckColor(val);
+          if (key === 'поверх' && !['true', 'false', 'да', 'нет'].includes(val)) fail('поверх: true, false, да или нет.');
+          if (key === 'выравнивание' && !['слева', 'центр'].includes(val)) fail('выравнивание: слева или центр.');
+          if (key === 'стрелка' && !['начало', 'конец', 'обе', 'нет'].includes(val)) fail('стрелка: начало, конец, обе или нет.');
+          c.params[key] = val; c.args.push(token);
+        }
+      };
+      if (opening && !['если', 'повторить', 'шаблон'].includes(name)) fail('у этой команды нет блока.');
+      switch (name) {
+        case 'сообщить':
+          c.mode = !quoted.has(1) && ['окно', 'консоль', 'оба'].includes(tokens[0]?.toLowerCase()) ? tokens.shift().toLowerCase() : 'консоль';
+          // Accept the original free-form message as well as a quoted string.
+          if (!tokens.length) fail('нужен текст.');
+          if (/^режим=(окно|консоль|оба)$/i.test(tokens.at(-1)) && tokens.length > 1) c.mode = tokens.pop().split('=')[1].toLowerCase();
+          c.text = tokens.splice(0).join(' ');
+          break;
+        case 'печать': case 'лог': case 'ошибка': case 'предупредить':
+          if (!tokens.length) fail('нужен текст.');
+          c.text = tokens.splice(0).join(' ');
+          break;
+        case 'поставить': case 'создать': case 'добавить': case 'заменить':
+          if (name === 'заменить') { c.sel = selector(); word('на'); }
+          c.type = CMD_TYPES.get(tokens.shift()?.toLowerCase());
+          if (!c.type || c.type === 'segment') fail('неизвестный тип. Для отрезка используйте «линия».');
+          if (name !== 'заменить') c.coord = address();
+          params(['текст', 'размер', 'цвет', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание']);
+          break;
+        case 'линия':
+          c.a = address(); c.b = address();
+          params(['стрелка', 'цвет', 'заливка', 'контур']);
+          break;
+        case 'удалить': case 'очистить':
+          c.sel = selector();
+          break;
+        case 'копировать': case 'дублировать': case 'переместить':
+          c.sel = selector(); word(name === 'копировать' ? 'в' : 'на'); c.dest = address();
+          break;
+        case 'цвет':
+          c.sel = selector(); params(['заливка', 'контур', 'цвет', 'обводка']);
+          break;
+        case 'контур': case 'заливка':
+          c.sel = selector(); c.params = { [name]: cmdCheckColor(text()) };
+          break;
+        case 'текст':
+          c.coord = address(); c.text = text(); params(['размер', 'выравнивание']);
+          break;
+        case 'шрифт':
+          c.sel = selector(); params(['размер']);
+          if (!c.params.размер) fail('пример: шрифт здесь размер=24.');
+          break;
+        case 'имя':
+          c.sel = selector(); c.text = text();
+          break;
+        case 'слой':
+          c.sel = selector(); c.direction = text();
+          if (!['вверх', 'вниз'].includes(c.direction)) fail('укажите «вверх» или «вниз».');
+          break;
+        case 'группа':
+          c.action = text().toLowerCase();
+          if (!['добавить', 'убрать', 'создать'].includes(c.action)) fail('группа: добавить, убрать или создать.');
+          if (c.action !== 'создать') c.sel = selector();
+          c.group = cmdParseGroup(tokens.shift());
+          if (c.group == null) fail('нужен номер группы #N.');
+          break;
+        case 'масштаб':
+          if (tokens[0] === 'камеры') {
+            tokens.shift(); c.cmd = 'масштаб камеры'; c.scale = cmdParseNum(tokens.shift());
+          } else {
+            c.sel = selector(); c.scale = cmdParseNum(tokens.shift());
+          }
+          if (!(c.scale > 0 && c.scale <= 20)) fail('масштаб должен быть больше 0 и не больше 20.');
+          break;
+        case 'повернуть':
+          c.sel = selector(); c.angle = cmdParseNum(tokens.shift());
+          if (c.angle === null) fail('нужен угол в градусах.');
+          break;
+        case 'камера': case 'нажать': case 'зажать': case 'отжать': case 'сигнал':
+          c.coord = address();
+          break;
+        case 'пусть':
+          c.variable = cmdReadVariable(tokens.shift()); word('=');
+          c.expression = cmdExpression(tokens.splice(0), quoted, 3);
+          break;
+        case 'найти':
+          c.sel = selector();
+          if (tokens[0] === 'в' && (tokens[1]?.includes('...') || tokens[1] === 'выделение')) { tokens.shift(); c.area = selector(); }
+          if (tokens.length) { word('в'); c.variable = cmdReadVariable(tokens.shift()); }
+          else c.variable = 'найдено';
+          break;
+        case 'ждать': case 'повторить':
+          c.expression = cmdExpression(tokens.splice(0), quoted, 1);
+          if (name === 'повторить' && !opening) fail('ожидалась «{».');
+          if (Object.hasOwn(c.expression, 'value')) {
+            const n = c.expression.value;
+            if (name === 'повторить' && (!Number.isInteger(n) || n < 0 || n > CMD_LIMIT)) fail('нужно целое число повторов от 0 до ' + CMD_LIMIT + '.');
+            if (name === 'ждать' && (!Number.isFinite(n) || n < 0 || n > 30)) fail('время ожидания должно быть от 0 до 30 секунд.');
+          }
+          break;
+        case 'если':
+          if (!opening) fail('ожидалась «{».');
+          if (['занято', 'пусто', 'нажата', 'есть'].includes(tokens[0])) {
+            c.test = tokens.shift();
+            if (c.test === 'есть') {
+              c.sel = selector();
+              if (tokens.length) { word('в'); c.area = selector(); }
+            } else c.coord = address();
+          } else {
+            const comparison = tokens.findIndex((t, i) => !quoted.has(i + 1) && ['==', '!=', '>', '<', '>=', '<='].includes(t));
+            if (comparison < 1) fail('неверное условие.');
+            c.left = cmdExpression(tokens.slice(0, comparison), quoted, 1);
+            c.operator = tokens[comparison];
+            c.right = cmdExpression(tokens.slice(comparison + 1), quoted, comparison + 2);
+            tokens.length = 0;
+          }
+          break;
+        case 'шаблон':
+          if (!opening) fail('ожидалась «{».');
+          c.name = text();
+          if (templates.has(c.name)) fail('шаблон с таким именем уже есть.');
+          templates.set(c.name, c);
+          break;
+        case 'вызвать':
+          c.name = text();
+          break;
+        default: fail('нет команды «' + name + '».' + (name === 'постваить' ? ' Может быть, «поставить»?' : ''));
+      }
+      if (tokens.length) fail('лишние аргументы: ' + tokens.join(' ') + '.');
+      stack.at(-1).body.push(c);
+      if (stack.length >= 40 && opening) fail('слишком глубокая вложенность.');
+      if (opening) { c.body = []; stack.push({ body: c.body, node: c }); }
+    } catch (error) {
+      errors.push(error.message.startsWith('Строка ') ? error.message : 'Строка ' + line + ': ' + error.message);
+    }
+  });
+  stack.slice(1).forEach(({ node }) => errors.push('Строка ' + node.line + ': блок не закрыт.'));
+  function checkCalls(list) {
+    for (const c of list) {
+      if (c.cmd === 'вызвать' && !templates.has(c.name)) errors.push('Строка ' + c.line + ': неизвестный шаблон «' + c.name + '».');
+      if (c.body) checkCalls(c.body);
+      if (c.alternate) checkCalls(c.alternate);
+    }
+  }
+  checkCalls(commands);
+  return { ok: !errors.length, commands, errors, warnings, templates };
+}
+
+function cmdReadVariable(name) {
+  if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(name || '')) throw Error('неверное имя переменной.');
+  return name;
+}
+
+function cmdCheckColor(value) {
+  if (!/^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)
+      && !(typeof CSS !== 'undefined' && /^[a-z]+$/i.test(value) && CSS.supports('color', value))) throw Error('неверный цвет: «' + value + '».');
+  return value;
+}
+function cmdClonePoint(pt, dx, dy) {
+  var n = safeClone(pt);
+  n.gx = snap05(n.gx + dx); n.gy = snap05(n.gy + dy);
+  delete n._tx;
+  return n;
+}
+function cmdCloneDeco(dec, dx, dy) { return makeDeco(snapDeco(dec), snap05(dec.gx + dx), snap05(dec.gy + dy), dx, dy); }
+function cmdCloneSegment(seg, dx, dy) {
+  var n = safeClone(seg);
+  n.ax = snap05(n.ax + dx); n.ay = snap05(n.ay + dy); n.bx = snap05(n.bx + dx); n.by = snap05(n.by + dy);
+  delete n.active; delete n.full; delete n.lit; delete n.pk;
+  return n;
+}
+function cmdBoxForItems(items) {
+  var r = { x1: INF, y1: INF, x2: -INF, y2: -INF };
+  items.forEach(function (it) {
+    var o = it.obj;
+    if (it.kind === 'segment') {
+      r.x1 = Math.min(r.x1, o.ax, o.bx); r.y1 = Math.min(r.y1, o.ay, o.by); r.x2 = Math.max(r.x2, o.ax, o.bx); r.y2 = Math.max(r.y2, o.ay, o.by);
+    } else {
+      r.x1 = Math.min(r.x1, o.gx); r.y1 = Math.min(r.y1, o.gy); r.x2 = Math.max(r.x2, o.gx); r.y2 = Math.max(r.y2, o.gy);
+    }
+  });
+  return r;
+}
+function cmdSetText(c, text, size) {
+  var k = key(c.gx, c.gy), pt = points.get(k), dec = decorations.get(k);
+  if (pt) { pt.label = text; if (size) pt.fontSize = size; return true; }
+  if (dec && dec.type === 'text') { dec.text = text; if (size) dec.fontSize = size; return true; }
+  var n = newDeco('text', c.gx, c.gy);
+  n.text = text; if (size) n.fontSize = size;
+  decorations.set(k, n);
+  return true;
+}
+
+const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse']);
+const CMD_COLLECTIONS = ['p', 's', 'd'];
+let commandRunning = false;
+let commandGhosts = [];
+
+function cmdBoard() {
+  return { p: points, s: segments, d: decorations, groups: groupReg, view, previews: previewSet };
+}
+
+function cmdUseBoard(boardState) {
+  points = boardState.p;
+  segments = boardState.s;
+  decorations = boardState.d;
+  groupReg = boardState.groups;
+  view = boardState.view;
+  previewSet = boardState.previews;
+}
+
+function cmdState(object) {
+  return safeClone(Object.fromEntries(Object.entries(object).filter(([name]) => !CMD_TRANSIENT.has(name))));
+}
+
+function cmdCapture(state, originals = new Map()) {
+  const snapshot = { groups: Array.from(state.groups, ([id, group]) => [id, group.parent ?? null]).sort((a, b) => a[0] - b[0]), view: { ...state.view } };
+  for (const kind of CMD_COLLECTIONS) {
+    snapshot[kind] = Array.from(state[kind].values(), item => ({ ref: originals.get(item) || item, data: cmdState(item) }));
+  }
+  return snapshot;
+}
+
+function cmdSignature(snapshot) {
+  return JSON.stringify([snapshot.groups, snapshot.view, ...CMD_COLLECTIONS.map(kind => snapshot[kind].map(item => item.data))]);
+}
+
+function cmdRestore(snapshot) {
+  const materialize = ({ ref, data }) => {
+    if (JSON.stringify(cmdState(ref)) === JSON.stringify(data)) return ref;
+    for (const prop of Object.keys(ref)) if (!CMD_TRANSIENT.has(prop) && !Object.hasOwn(data, prop)) delete ref[prop];
+    return Object.assign(ref, safeClone(data));
+  };
+  points = new Map(snapshot.p.map(item => [key(item.data.gx, item.data.gy), materialize(item)]));
+  segments = snapshot.s.map(materialize);
+  decorations = new Map(snapshot.d.map(item => [key(item.data.gx, item.data.gy), materialize(item)]));
+  regRestore(snapshot.groups);
+  Object.assign(view, snapshot.view);
+  sanitizeGroups();
+  applyView();
+}
+
+function cmdDiff(before, after) {
+  const result = { created: 0, modified: 0, deleted: 0, ghosts: [] };
+  for (const kind of CMD_COLLECTIONS) {
+    const prior = new Map(before[kind].map(({ ref, data }) => [ref, data]));
+    for (const { ref, data } of after[kind]) {
+      if (!prior.has(ref)) { result.created++; result.ghosts.push({ data, kind, color: '#087f5b' }); }
+      else if (JSON.stringify(prior.get(ref)) !== JSON.stringify(data)) { result.modified++; result.ghosts.push({ data, kind, color: '#1565c0' }); }
+      prior.delete(ref);
+    }
+    for (const data of prior.values()) { result.deleted++; result.ghosts.push({ data, kind, color: '#c92a2a' }); }
+  }
+  return result;
+}
+
+function cmdCoord(value, ctx) {
+  if (typeof value === 'object' && value?.gx != null) return { gx: value.gx, gy: value.gy };
+  if (value === 'здесь') return { gx: ctx.block.gx, gy: ctx.block.gy };
+  if (value?.startsWith?.('~')) {
+    const offset = cmdParseCoord(value.slice(1));
+    return { gx: ctx.block.gx + offset.gx, gy: ctx.block.gy + offset.gy };
+  }
+  if (value?.startsWith?.('$')) {
+    const variable = cmdVariable(value.slice(1), ctx);
+    if (variable?.gx != null) return cmdCoord(variable, ctx);
+  }
+  throw Error('ожидалась координата.');
+}
+
+function cmdVariable(name, ctx) {
+  if (!ctx.vars.has(name)) throw Error('переменная «' + name + '» не задана.');
+  return ctx.vars.get(name);
+}
+
+function cmdValue(expression, ctx) {
+  if (expression.variable) return cmdVariable(expression.variable, ctx);
+  if (expression.coordinate) return cmdCoord(expression.coordinate, ctx);
+  if (!expression.operator) return expression.value;
+  const a = cmdValue(expression.left, ctx), b = cmdValue(expression.right, ctx);
+  if (expression.operator === '+' && (typeof a === 'string' || typeof b === 'string')) return cmdDisplay(a) + cmdDisplay(b);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw Error('для арифметики нужны числа.');
+  const result = { '+': () => a + b, '-': () => a - b, '*': () => a * b, '/': () => a / b }[expression.operator]();
+  if (!Number.isFinite(result)) throw Error('арифметическая операция не дала конечного числа.');
+  return result;
+}
+
+function cmdDisplay(value) {
+  if (Array.isArray(value)) return String(value.length);
+  if (value?.gx != null) return value.gx + ';' + value.gy;
+  if (value?.kind === 'range') {
+    const r = value.range;
+    return r.x1 + ';' + r.y1 + '...' + r.x2 + ';' + r.y2;
+  }
+  return String(value);
+}
+
+function cmdInterpolate(text, ctx) {
+  return text.replace(/\{([\p{L}_][\p{L}\p{N}_]*)\}/gu, (match, name) =>
+    ctx.vars.has(name) ? cmdDisplay(ctx.vars.get(name)) : match);
+}
+
+function cmdItems(selector, ctx) {
+  if (!selector) return [];
+  let sel = selector;
+  if (sel.kind === 'dynamic') {
+    const value = sel.address.startsWith('$') ? cmdVariable(sel.address.slice(1), ctx) : cmdCoord(sel.address, ctx);
+    if (Array.isArray(value)) {
+      const current = new Set(cmdItems({ kind: 'all' }, ctx).map(item => item.obj));
+      return value.filter(item => current.has(item.obj));
+    }
+    sel = value?.kind === 'range' ? value : { kind: 'coord', coord: cmdCoord(value, ctx) };
+  }
+  if (sel.kind === 'выделение') {
+    if (!ctx.selection) return [];
+    sel = { kind: 'range', range: ctx.selection };
+  }
+  const items = [];
+  const inRange = (x, y) => isInRect(x, y, sel.range);
+  const center = sel.kind === 'near' ? cmdCoord(sel.center, ctx) : null;
+  const near = (x, y) => Math.hypot(x - center.gx, y - center.gy) <= sel.distance;
+  function collect(kind, obj) {
+    const line = kind === 'segment';
+    const match = (fn) => line ? fn(obj.ax, obj.ay) || fn(obj.bx, obj.by) : fn(obj.gx, obj.gy);
+    let include;
+    switch (sel.kind) {
+      case 'coord': include = match((x, y) => x === sel.coord.gx && y === sel.coord.gy); break;
+      case 'range': include = line ? segSel(obj, sel.range) : inRange(obj.gx, obj.gy); break;
+      case 'group': include = (obj.groups || []).includes(sel.group); break;
+      case 'near':
+        if (line) {
+          const dx = obj.bx - obj.ax, dy = obj.by - obj.ay;
+          const t = clamp(((center.gx - obj.ax) * dx + (center.gy - obj.ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+          include = near(obj.ax + t * dx, obj.ay + t * dy);
+        } else include = near(obj.gx, obj.gy);
+        break;
+      case 'type': include = sel.type === (line ? (obj.isWire ? 'wire' : 'segment') : obj.type || 'point') || sel.type === 'text' && kind === 'point' && !!obj.label; break;
+      case 'name': include = obj.name === cmdInterpolate(sel.name, ctx); break;
+      case 'последнее': include = obj === ctx.last; break;
+      case 'all': include = true; break;
+    }
+    if (include) items.push({ kind, obj });
+  }
+  if (sel.kind === 'coord') {
+    const id = key(sel.coord.gx, sel.coord.gy);
+    if (points.has(id)) collect('point', points.get(id));
+    if (decorations.has(id)) collect('deco', decorations.get(id));
+  } else {
+    points.forEach(obj => collect('point', obj));
+    decorations.forEach(obj => collect('deco', obj));
+  }
+  segments.forEach(obj => collect('segment', obj));
+  return items;
+}
+
+function cmdRestrict(items, area, ctx) {
+  if (!area) return items;
+  const inside = new Set(cmdItems(area, ctx).map(({ obj }) => obj));
+  return items.filter(({ obj }) => inside.has(obj));
+}
+
+function cmdRemove(items) {
+  const removedSegments = new Set();
+  for (const { kind, obj } of items) {
+    if (kind === 'segment') removedSegments.add(obj);
+    else (kind === 'point' ? points : decorations).delete(key(obj.gx, obj.gy));
+  }
+  if (removedSegments.size) segments = segments.filter(segment => !removedSegments.has(segment));
+}
+
+function cmdTransform(items, origin, transform, copy, ctx) {
+  const translated = items.map(({ kind, obj }) => {
+    const line = kind === 'segment';
+    const from = line ? { gx: obj.ax, gy: obj.ay } : obj;
+    const dest = transform(from.gx - origin.gx, from.gy - origin.gy);
+    const dx = dest.gx - from.gx, dy = dest.gy - from.gy;
+    const clone = (kind === 'point' ? cmdClonePoint : kind === 'deco' ? cmdCloneDeco : cmdCloneSegment)(obj, dx, dy);
+    if (obj.name) clone.name = obj.name;
+    if (copy) { delete clone.oid; delete clone.textId; }
+    if (line) {
+      const end = transform(obj.bx - origin.gx, obj.by - origin.gy);
+      clone.bx = end.gx; clone.by = end.gy;
+    }
+    return { kind, obj, clone };
+  });
+  if (!copy) cmdRemove(items);
+  for (const { kind, obj, clone } of translated) {
+    let item = clone;
+    if (!copy) {
+      item = obj;
+      if (kind === 'segment') Object.assign(item, { ax: clone.ax, ay: clone.ay, bx: clone.bx, by: clone.by });
+      else {
+        item.gx = clone.gx; item.gy = clone.gy;
+        for (const prop of ['tg', 'g1', 'g2']) if (clone[prop]) item[prop] = clone[prop];
+      }
+    }
+    if (kind === 'segment') {
+      if (copy) segments = segments.filter(s => !(s.ax === item.ax && s.ay === item.ay && s.bx === item.bx && s.by === item.by && !!s.isWire === !!item.isWire));
+      segments.push(item);
+    } else (kind === 'point' ? points : decorations).set(key(item.gx, item.gy), item);
+    if (copy) ctx.last = item;
+  }
+}
+
+function cmdOrigin(selector, items, ctx) {
+  if (selector.kind === 'coord') return selector.coord;
+  if (selector.kind === 'dynamic' && !selector.address.startsWith('$')) return cmdCoord(selector.address, ctx);
+  const bounds = selector.kind === 'range' ? selector.range : cmdBoxForItems(items);
+  return { gx: bounds.x1, gy: bounds.y1 };
+}
+
+function cmdPlace(type, coord, params, ctx) {
+  const { gx, gy } = coord;
+  const collection = type === 'point' ? points : decorations;
+  if (['false', 'нет'].includes(params.поверх) && collection.has(key(gx, gy))) return;
+  const item = type === 'point'
+    ? { gx, gy, label: '1', fontSize: textBaseFont, color: '#000', strokeColor: null, labelColor: '#fff', labelStrokeColor: '#000', textDir: defaultTextDir, groups: [] }
+    : newDeco(type, gx, gy);
+  if (params.текст != null) item[type === 'point' ? 'label' : 'text'] = cmdInterpolate(params.текст, ctx);
+  if (params.размер) item.fontSize = +params.размер;
+  if (params.заливка || params.цвет) item.color = params.заливка || params.цвет;
+  if (params.контур) item.strokeColor = params.контур;
+  if (params.имя) item.name = cmdInterpolate(params.имя, ctx);
+  if (type === 'text' && params.выравнивание) item.align = params.выравнивание === 'слева' ? 'left' : 'center';
+  collection.set(key(gx, gy), item);
+  ctx.last = item;
+}
+
+function cmdEmit(ctx, c, cls, text) {
+  ctx.out.push({ line: c.line, cls, text });
+}
+
+function cmdCondition(c, ctx) {
+  if (c.test === 'есть') return cmdRestrict(cmdItems(c.sel, ctx), c.area, ctx).length > 0;
+  if (c.test) {
+    const coord = cmdCoord(c.coord, ctx);
+    if (c.test === 'нажата') {
+      const button = decorations.get(key(coord.gx, coord.gy));
+      return button?.type === 'button' && !!(button.toggleState || button.pulse);
+    }
+    const occupied = cmdItems({ kind: 'coord', coord }, ctx).length > 0;
+    return c.test === 'занято' ? occupied : !occupied;
+  }
+  const a = cmdValue(c.left, ctx), b = cmdValue(c.right, ctx);
+  const equal = typeof a === typeof b && (a === b || typeof a === 'object' && !Array.isArray(a) && !Array.isArray(b) && cmdDisplay(a) === cmdDisplay(b));
+  if (c.operator === '==') return equal;
+  if (c.operator === '!=') return !equal;
+  if (typeof a !== typeof b || !['number', 'string'].includes(typeof a)) throw Error('для сравнения порядка нужны два числа или две строки.');
+  return { '>': () => a > b, '<': () => a < b, '>=': () => a >= b, '<=': () => a <= b }[c.operator]();
+}
+
+function cmdApplyOperation(c, ctx) {
+  const items = c.sel ? cmdItems(c.sel, ctx) : [];
+  const emit = (cls, message) => cmdEmit(ctx, c, cls, message);
+  const text = () => cmdInterpolate(c.text, ctx);
+  const coord = () => cmdCoord(c.coord, ctx);
+  const mutating = ['удалить', 'очистить', 'копировать', 'дублировать', 'переместить', 'заменить', 'цвет', 'заливка', 'контур', 'шрифт', 'имя', 'группа', 'слой', 'повернуть', 'масштаб'];
+  if (mutating.includes(c.cmd)) {
+    if (ctx.safe && ['удалить', 'очистить', 'заменить'].includes(c.cmd) && items.some(item => item.obj === ctx.block)) {
+      throw Error('безопасный режим запрещает удаление или замену выполняемого блока.');
+    }
+    if (ctx.safe && items.length > 50) {
+      if (!ctx.canConfirm && !ctx.preview) throw Error('для изменения более 50 объектов запустите блок вручную.');
+      ctx.confirmCount = Math.max(ctx.confirmCount || 0, items.length);
+    }
+    cmdCountObjects(ctx, items.length);
+  }
+  switch (c.cmd) {
+    case 'сообщить':
+      if (c.mode !== 'окно') emit('msg', text());
+      if (c.mode !== 'консоль') ctx.dialogs.push(text());
+      break;
+    case 'лог': emit('msg', text()); ctx.logs.push(text()); break;
+    case 'предупредить': emit('warn', text()); break;
+    case 'ошибка': throw Error(text());
+    case 'печать': ctx.prints.push(text()); break;
+    case 'поставить': case 'создать': case 'добавить':
+      cmdCountObjects(ctx, 1); cmdPlace(c.type, coord(), c.params, ctx);
+      break;
+    case 'линия': {
+      cmdCountObjects(ctx, 1);
+      const a = cmdCoord(c.a, ctx), b = cmdCoord(c.b, ctx), arrow = c.params.стрелка;
+      const s = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, color: c.params.заливка || c.params.цвет || null, strokeColor: c.params.контур || null, arrowA: ['начало', 'обе'].includes(arrow), arrowB: ['конец', 'обе'].includes(arrow), isWire: false, speedInf: false, groups: [] };
+      segments.push(s); ctx.last = s;
+      break;
+    }
+    case 'заменить': {
+      const locations = new Map();
+      for (const { obj } of items) {
+        const gx = obj.gx ?? obj.ax, gy = obj.gy ?? obj.ay;
+        locations.set(key(gx, gy), { gx, gy });
+      }
+      cmdCountObjects(ctx, locations.size);
+      cmdRemove(items);
+      locations.forEach(at => cmdPlace(c.type, at, c.params, ctx));
+      break;
+    }
+    case 'удалить': case 'очистить': cmdRemove(items); break;
+    case 'копировать': case 'дублировать': case 'переместить': case 'масштаб': case 'повернуть': {
+      if (!items.length) break;
+      const origin = cmdOrigin(c.sel, items, ctx);
+      let dest = c.dest ? cmdCoord(c.dest, ctx) : origin;
+      if (c.cmd === 'переместить' && c.sel.kind === 'group') dest = { gx: origin.gx + dest.gx, gy: origin.gy + dest.gy };
+      const scale = c.scale || 1, angle = (c.angle || 0) * Math.PI / 180;
+      const cos = Math.cos(angle) * scale, sin = Math.sin(angle) * scale;
+      const transform = (x, y) => ({ gx: snap05(dest.gx + x * cos - y * sin), gy: snap05(dest.gy + x * sin + y * cos) });
+      cmdTransform(items, origin, transform, c.cmd === 'копировать' || c.cmd === 'дублировать', ctx);
+      break;
+    }
+    case 'цвет': case 'заливка': case 'контур':
+      for (const { obj } of items) {
+        if (isNode(obj.type) || obj.type === 'button') { emit('warn', 'Технический объект пропущен: ' + (DECO_NAMES[obj.type] || obj.type)); continue; }
+        const fill = c.params.заливка || c.params.цвет, stroke = c.params.контур || c.params.обводка;
+        if (fill) obj.color = fill;
+        if (stroke) obj.strokeColor = stroke;
+      }
+      break;
+    case 'текст': {
+      const at = coord();
+      cmdCountObjects(ctx, 1);
+      const existing = points.get(key(at.gx, at.gy)) || decorations.get(key(at.gx, at.gy));
+      cmdSetText(at, text(), +c.params.размер);
+      const label = decorations.get(key(at.gx, at.gy));
+      if (!points.has(key(at.gx, at.gy)) && label?.type === 'text' && c.params.выравнивание) {
+        label.align = c.params.выравнивание === 'слева' ? 'left' : 'center';
+      }
+      if (!existing || (existing.type && existing.type !== 'text')) ctx.last = decorations.get(key(at.gx, at.gy));
+      break;
+    }
+    case 'шрифт': items.filter(({ obj }) => 'label' in obj || obj.type === 'text').forEach(({ obj }) => { obj.fontSize = +c.params.размер; }); break;
+    case 'имя': items.forEach(({ obj }) => { obj.name = text(); }); break;
+    case 'слой': {
+      for (const kind of ['point', 'deco', 'segment']) {
+        const selected = new Set(items.filter(item => item.kind === kind).map(item => item.obj));
+        if (!selected.size) continue;
+        const collection = kind === 'point' ? points : kind === 'deco' ? decorations : segments;
+        const order = Array.from(collection.values());
+        const a = order.filter(item => selected.has(item)), b = order.filter(item => !selected.has(item));
+        const combined = c.direction === 'вверх' ? b.concat(a) : a.concat(b);
+        if (kind === 'segment') segments = combined;
+        else {
+          collection.clear();
+          combined.forEach(item => collection.set(key(item.gx, item.gy), item));
+        }
+      }
+      break;
+    }
+    case 'группа':
+      if (c.action !== 'убрать' && !groupReg.has(c.group)) groupReg.set(c.group, { parent: null });
+      for (const { obj } of items) {
+        const list = (obj.groups || []).filter(group => group !== c.group);
+        if (c.action === 'добавить') list.push(c.group);
+        obj.groups = list;
+      }
+      break;
+    case 'камера': {
+      const at = coord();
+      view.x = window.innerWidth / 2 - at.gx * CELL * view.k;
+      view.y = window.innerHeight / 2 - at.gy * CELL * view.k;
+      break;
+    }
+    case 'масштаб камеры': {
+      const center = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
+      view.k = clamp(c.scale, MIN_K, MAX_K);
+      view.x = window.innerWidth / 2 - center.wx * view.k;
+      view.y = window.innerHeight / 2 - center.wy * view.k;
+      break;
+    }
+    case 'нажать': case 'зажать': case 'отжать': case 'сигнал': {
+      const at = coord(), button = decorations.get(key(at.gx, at.gy));
+      if (button?.type !== 'button') { emit('warn', 'В этой координате нет кнопки.'); break; }
+      cmdCountObjects(ctx, 1);
+      if (c.cmd === 'нажать' || c.cmd === 'сигнал') { button.pulse = true; ctx.pulses.add(button); }
+      else { button.toggleState = c.cmd === 'зажать'; if (!button.toggleState) { button.pulse = false; ctx.pulses.delete(button); } }
+      break;
+    }
+    case 'найти': {
+      const matches = cmdRestrict(items, c.area, ctx);
+      ctx.vars.set(c.variable, matches);
+      emit('ok', 'Найдено объектов: ' + matches.length + '.');
+      break;
+    }
+    case 'пусть': ctx.vars.set(c.variable, cmdValue(c.expression, ctx)); break;
+  }
+}
+
+function cmdCountObjects(ctx, count) {
+  if (ctx.touched + count > CMD_OBJECT_LIMIT) throw Error('превышен лимит изменений объектов.');
+  ctx.touched += count;
+}
+
+function* cmdSteps(commands, ctx, depth = 0) {
+  if (depth > 40) throw Error('превышена глубина вызовов.');
+  for (const c of commands) {
+    if (ctx.stop) return;
+    if (ctx.until != null && c.line > ctx.until) continue;
+    if (decorations.get(key(ctx.block.gx, ctx.block.gy)) !== ctx.block) {
+      cmdEmit(ctx, c, 'warn', 'Командный блок удалён, выполнение остановлено.');
+      ctx.stop = true;
+      return;
+    }
+    ctx.line = c.line;
+    if (++ctx.steps > CMD_LIMIT) throw Error('превышен лимит шагов.');
+    if (performance.now() > ctx.deadline) throw Error('превышен лимит времени выполнения.');
+    if (c.cmd === 'шаблон') continue;
+    if (c.cmd === 'если') yield* cmdSteps(cmdCondition(c, ctx) ? c.body : c.alternate || [], ctx, depth + 1);
+    else if (c.cmd === 'повторить') {
+      const count = cmdValue(c.expression, ctx);
+      if (!Number.isInteger(count) || count < 0 || count > CMD_LIMIT) throw Error('число повторов должно быть целым от 0 до ' + CMD_LIMIT + '.');
+      const hadIndex = ctx.vars.has('i'), previous = ctx.vars.get('i');
+      for (let i = 1; i <= count && !ctx.stop; i++) {
+        ctx.vars.set('i', i);
+        yield* cmdSteps(c.body, ctx, depth + 1);
+      }
+      if (hadIndex) ctx.vars.set('i', previous);
+      else ctx.vars.delete('i');
+    } else if (c.cmd === 'вызвать') yield* cmdSteps(ctx.templates.get(c.name).body, ctx, depth + 1);
+    else if (c.cmd === 'ждать') {
+      const seconds = cmdValue(c.expression, ctx);
+      if (!Number.isFinite(seconds) || seconds < 0 || ctx.delay + seconds > 30) throw Error('суммарное ожидание должно быть от 0 до 30 секунд.');
+      ctx.delay += seconds;
+      if (!ctx.preview && seconds) yield seconds * 1000;
+    } else cmdApplyOperation(c, ctx);
+    if (ctx.safe && decorations.get(key(ctx.block.gx, ctx.block.gy)) !== ctx.block) {
+      ctx.aborted = true;
+      throw Error('безопасный режим запрещает перезапись выполняемого блока.');
+    }
+  }
+}
+
+function cmdSimulate(program, block, options, complete) {
+  const live = cmdBoard(), snapshot = cmdCapture(live), source = cmdSignature(snapshot);
+  const originals = new Map(), copies = new Map();
+  function clone(item) {
+    const duplicate = { ...cmdState(item), pulse: item.pulse };
+    copies.set(item, duplicate); originals.set(duplicate, item);
+    return duplicate;
+  }
+  let stage = {
+    p: new Map(Array.from(live.p, ([k, v]) => [k, clone(v)])),
+    s: live.s.map(clone), d: new Map(Array.from(live.d, ([k, v]) => [k, clone(v)])),
+    view: { ...live.view }, groups: cloneReg(live.groups), previews: new Set()
+  };
+  const ctx = {
+    block: copies.get(block), vars: new Map(), last: null, selection: getSelectionRect(),
+    templates: program.templates, line: 0, steps: 0, touched: 0, delay: 0, deadline: performance.now() + 35000,
+    out: program.warnings.slice(), dialogs: [], prints: [], logs: [], pulses: new Set(), ...options
+  };
+  const iterator = cmdSteps(program.commands, ctx);
+  function advance() {
+    const current = cmdBoard();
+    let next;
+    cmdUseBoard(stage);
+    try { next = iterator.next(); }
+    catch (error) {
+      ctx.failed = true;
+      ctx.out.push({ cls: 'err', line: ctx.line, text: error.message });
+      next = { done: true };
+    } finally { stage = cmdBoard(); cmdUseBoard(current); }
+    if (!next.done) {
+      if (options.progress) options.progress(ctx.line);
+      setTimeout(advance, next.value);
+      return;
+    }
+    const after = cmdCapture(stage, originals);
+    if (!options.preview && cmdSignature(cmdCapture(current)) !== source) {
+      ctx.failed = true;
+      ctx.conflict = true;
+      ctx.out.push({ cls: 'err', text: 'Поле изменилось во время ожидания. Запустите блок снова.' });
+    }
+    complete(ctx, snapshot, after, originals);
+  }
+  advance();
+}
+const CMD_LIMIT = 500, CMD_OBJECT_LIMIT = 2000;
+let commandTarget = null;
+let commandPreviewTarget = null;
+function clearCommandPreview() { commandGhosts = []; commandPreviewTarget = null; }
+let commandErrors = new Set();
+let commandFocusLine = null;
+let commandPicking = false;
+let commandLayoutObserver;
+const commandResults = new WeakMap();
+const CMD_EXAMPLES = [
+  ['Сообщение', 'сообщить оба "Готово"'],
+  ['Копирование', 'копировать 0;0...10;5 в 5;7'],
+  ['Условие', 'если занято здесь {\n  сообщить "Занято"\n} иначе {\n  поставить точка здесь\n}'],
+  ['Цикл', 'повторить 3 {\n  сообщить "Шаг {i}"\n  ждать 0.2\n}'],
+  ['Текст', 'текст ~1;0 "Привет" размер=20'],
+  ['Поиск', 'найти тип=кнопка в 0;0...10;10 в кнопки\nсообщить "Кнопок: {кнопки}"'],
+  ['Шаблон в коде', 'шаблон "метка" {\n  поставить точка ~1;0 текст="A"\n}\nвызвать "метка"'],
+  ['Оформление', 'имя выделение "место"\nцвет имя="место" заливка=#00aa55\nслой имя="место" вверх'],
+  ['Группы и сигнал', 'группа добавить 0;0...5;3 #7\nсигнал 2;2'],
+  ['Камера', 'камера здесь\nмасштаб камеры 1.5']
+];
+
+function cmdCategory(source) {
+  const name = source.trim().split(/\s+/)[0].toLowerCase();
+  if (['сообщить', 'печать', 'лог'].includes(name)) return 'output';
+  if (['поставить', 'создать', 'добавить', 'линия', 'заменить'].includes(name)) return 'create';
+  if (['удалить', 'очистить', 'ошибка'].includes(name)) return 'remove';
+  if (['цвет', 'заливка', 'контур', 'шрифт', 'текст', 'имя', 'слой'].includes(name)) return 'style';
+  if (['если', 'иначе', 'повторить', 'ждать', 'пусть', 'шаблон', 'вызвать', '}'].includes(name)) return 'control';
+  if (name.startsWith('//')) return 'comment';
+  return 'action';
+}
+
+function syncCommandLines() {
+  $('cmdNums').scrollTop = $('cmdText').scrollTop;
+  $('cmdHighlight').scrollTop = $('cmdText').scrollTop;
+  $('cmdHighlight').scrollLeft = $('cmdText').scrollLeft;
+}
+
+function refreshCommandLines() {
+  const numbers = document.createDocumentFragment(), highlighted = document.createDocumentFragment();
+  $('cmdText').value.split('\n').forEach((source, i) => {
+    const row = i + 1, num = document.createElement('span'), ink = document.createElement('span');
+    const error = commandErrors.has(row), focus = commandFocusLine === row;
+    num.textContent = String(row);
+    renderCommandTokens(ink, source, row);
+    num.className = ink.className = error ? 'cmd-error-line' : focus ? 'cmd-active-line' : '';
+    ink.classList.add('cmd-cat-' + cmdCategory(source));
+    numbers.appendChild(num); highlighted.appendChild(ink);
+  });
+  $('cmdNums').textContent = ''; $('cmdHighlight').textContent = '';
+  $('cmdNums').appendChild(numbers); $('cmdHighlight').appendChild(highlighted);
+  syncCommandLines();
+}
+
+function cmdConsoleClear() {
+  $('cmdConsole').textContent = '';
+  commandErrors.clear();
+  commandFocusLine = null;
+  refreshCommandLines();
+}
+
+function cmdGotoLine(line) {
+  const input = $('cmdText'), rows = input.value.split('\n');
+  if (line < 1 || line > rows.length) return;
+  const start = rows.slice(0, line - 1).reduce((sum, part) => sum + part.length + 1, 0);
+  commandFocusLine = line;
+  input.focus();
+  input.setSelectionRange(start, start + rows[line - 1].length);
+  input.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(input).lineHeight));
+  input.scrollLeft = 0;
+  refreshCommandLines();
+}
+
+function cmdConsoleLines(lines) {
+  $('cmdConsole').textContent = '';
+  commandErrors = new Set();
+  for (const item of lines) {
+    const row = item.line || Number(item.text.match(/^Строка (\d+):/)?.[1]);
+    const entry = document.createElement(row ? 'button' : 'div');
+    entry.className = item.cls || 'msg';
+    if (item.cls === 'err' && row) commandErrors.add(row);
+    entry.textContent = row && !item.text.startsWith('Строка ') ? 'Строка ' + row + ': ' + item.text : item.text;
+    if (row) entry.addEventListener('click', () => cmdGotoLine(row));
+    $('cmdConsole').appendChild(entry);
+  }
+  $('cmdConsole').scrollTop = 0;
+  refreshCommandLines();
+}
+
+function openCommandSettings(dec) {
+  commandTarget = dec;
+  $('cmdText').value = dec.code || '';
+  $('cmdSafe').checked = !!dec.commandSafe;
+  $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
+  $('cmdOverlay').classList.add('show');
+  if (commandLayoutObserver) commandLayoutObserver.disconnect();
+  try {
+    const saved = JSON.parse(localStorage.getItem('editorCommandWindow'));
+    if (saved) {
+      $('cmdBox').style.width = saved.width + 'px';
+      $('cmdCode').style.height = saved.height + 'px';
+      $('cmdBox').style.transform = 'none';
+      placePanelInViewport($('cmdBox'), saved.left, saved.top);
+    }
+  } catch (_) {}
+  const saveLayout = () => {
+    if (!$('cmdOverlay').classList.contains('show') || $('cmdBox').classList.contains('minimized')) return;
+    const rect = $('cmdBox').getBoundingClientRect();
+    try { localStorage.setItem('editorCommandWindow', JSON.stringify({ width: rect.width, left: rect.left, top: rect.top, height: $('cmdCode').offsetHeight })); } catch (_) {}
+  };
+  if (typeof ResizeObserver !== 'undefined') {
+    commandLayoutObserver = new ResizeObserver(saveLayout);
+    commandLayoutObserver.observe($('cmdBox'));
+    commandLayoutObserver.observe($('cmdCode'));
+  }
+  $('cmdDragHeader').onpointerup = saveLayout;
+  cmdConsoleLines(commandResults.get(dec) || []);
+}
+
+function cmdCheckEditor() {
+  const parsed = cmdValidate($('cmdText').value);
+  cmdConsoleLines(parsed.ok
+    ? [{ cls: 'ok', text: 'Синтаксис проверен.' }, ...parsed.warnings]
+    : parsed.errors.map(text => ({ cls: 'err', text })).concat(parsed.warnings));
+  return parsed;
+}
+
+function applyCommandCode() {
+  if (!commandTarget || decorations.get(key(commandTarget.gx, commandTarget.gy)) !== commandTarget) return;
+  const parsed = cmdCheckEditor();
+  if (!parsed.ok) return;
+  const block = commandTarget, code = $('cmdText').value, safe = $('cmdSafe').checked;
+  const previous = { code: block.code || '', commandSafe: !!block.commandSafe };
+  const next = { code, commandSafe: safe };
+  if (previous.code !== code || previous.commandSafe !== safe) {
+    Object.assign(block, next);
+    pushHistory({ type: 'CMD', msg: 'Настроен командный блок', target: objCenter(block), ops: [
+      { u: () => Object.assign(block, previous), d: () => Object.assign(block, next) }
+    ] });
+  }
+  cmdConsoleLines([{ cls: 'ok', text: 'Код сохранён.' }, ...parsed.warnings]);
+}
+
+function cmdSetBusy(busy) {
+  commandRunning = busy;
+  ['cmdRun', 'cmdStep', 'cmdRunTo', 'cmdPreview', 'cmdApply'].forEach(id => { $(id).disabled = busy; });
+}
+
+function cmdPulse(button) {
+  if (button._pt) clearTimeout(button._pt);
+  button.pulse = true;
+  button._pt = setTimeout(() => { button.pulse = false; button._pt = null; render(); }, 500);
+}
+
+function runCommandBlock(block, options = {}) {
+  if (!block || decorations.get(key(block.gx, block.gy)) !== block || commandRunning) return;
+  const editing = !options.triggered && commandTarget === block && $('cmdOverlay').classList.contains('show');
+  const program = cmdValidate(editing ? $('cmdText').value : block.code || '');
+  if (!program.ok) {
+    const lines = program.errors.map(text => ({ cls: 'err', text })).concat(program.warnings);
+    commandResults.set(block, lines);
+    if (editing) cmdConsoleLines(lines);
+    else logOnly(lines[0].text, '#d32f2f', block.gx, block.gy);
+    return;
+  }
+  if (options.single) {
+    const line = cmdCursorLine();
+    function findStatement(commands) {
+      for (const command of commands) {
+        if (command.line === line && command.cmd !== 'шаблон') return command;
+        const nested = findStatement(command.body || []) || findStatement(command.alternate || []);
+        if (nested) return nested;
+      }
+    }
+    const selected = findStatement(program.commands);
+    if (!selected) { cmdConsoleLines([{ cls: 'warn', line, text: 'На этой строке нет исполняемой команды.' }]); return; }
+    program.commands = [selected];
+    options = { ...options, single: false };
+  }
+  cmdSetBusy(true);
+  clearCommandPreview();
+  const settings = { safe: editing ? $('cmdSafe').checked : block.commandSafe, canConfirm: editing, ...options };
+  settings.progress = (line) => {
+    if (commandTarget === block) { commandFocusLine = line; refreshCommandLines(); }
+  };
+  function finish(context, before, after, originals) {
+    if (context.confirmCount && !settings.preview && !context.conflict && !context.aborted && !context.confirmed) {
+      showConfirm('Применить изменения?', 'Одна команда затрагивает ' + context.confirmCount + ' объектов.', () => {
+        context.confirmed = true;
+        if (cmdSignature(cmdCapture(cmdBoard())) !== cmdSignature(before)) {
+          context.conflict = context.failed = true;
+          context.out.push({ cls: 'err', text: 'Поле изменилось перед подтверждением. Запустите блок снова.' });
+        }
+        finish(context, before, after, originals);
+      }, 'Применить', 'Отмена', () => {
+        cmdSetBusy(false);
+        if (commandTarget === block) cmdConsoleLines([{ cls: 'warn', text: 'Изменения отменены.' }]);
+      });
+      return;
+    }
+    try {
+      const diff = cmdDiff(before, after);
+      const lines = context.out;
+      const warningCount = lines.filter(item => item.cls === 'warn').length;
+      const counts = 'Создано: ' + diff.created + ' · Изменено: ' + diff.modified + ' · Удалено: ' + diff.deleted + ' · Предупреждений: ' + warningCount;
+      const status = context.conflict || context.aborted ? 'Изменения не применены.' : context.failed ? 'Выполнение остановлено.' : settings.preview ? 'Предпросмотр.' : 'Выполнено команд: ' + context.steps + '.';
+      lines.unshift({ cls: context.failed ? 'warn' : 'ok', text: status + (context.conflict || context.aborted ? '' : ' ' + counts) });
+      if (settings.preview && !context.aborted) {
+        commandGhosts = diff.ghosts; commandPreviewTarget = block;
+        if (editing && commandTarget === block) {
+          $('cmdBox').classList.add('minimized'); $('cmdOverlay').classList.add('minimized');
+        }
+      } else if (!context.conflict && !context.aborted) {
+        if (cmdSignature(before) !== cmdSignature(after)) {
+          cmdRestore(after);
+          pushHistory({ type: 'CMD', msg: 'Командный блок: выполнено команд ' + context.steps, target: objCenter(block), ops: [
+            { u: () => cmdRestore(before), d: () => cmdRestore(after) }
+          ] });
+        }
+        for (const staged of context.pulses) {
+          const actual = originals.get(staged) || staged;
+          if (decorations.get(key(actual.gx, actual.gy)) === actual) cmdPulse(actual);
+        }
+        context.logs.forEach(message => logOnly(message, '#607d8b', block.gx, block.gy));
+        if (context.prints.length) {
+          const existing = $('printModal').classList.contains('show') ? $('printText').textContent : '';
+          $('printText').textContent = (existing ? [existing] : []).concat(context.prints).join('\n');
+          $('printModal').classList.add('show');
+        }
+        if (context.dialogs.length) {
+          $('cmdMessageText').textContent = context.dialogs.join('\n\n');
+          $('cmdMessage').classList.add('show');
+        }
+      }
+      commandResults.set(block, lines);
+      if (commandTarget === block) {
+        commandFocusLine = context.line;
+        cmdConsoleLines(lines);
+      } else if (context.failed || context.conflict) {
+        const problem = lines.find(item => item.cls === 'err');
+        logOnly(problem?.text || status, '#d32f2f', block.gx, block.gy);
+      }
+      render();
+    } finally { cmdSetBusy(false); }
+  }
+  cmdSimulate(program, block, settings, finish);
+}
+
+function drawCommandGhosts() {
+  for (const { data, kind, color } of commandGhosts) {
+    if (kind === 's') {
+      selectionG.appendChild(mk('line', { x1: data.ax * CELL, y1: data.ay * CELL, x2: data.bx * CELL, y2: data.by * CELL,
+        stroke: color, 'stroke-width': 5, 'stroke-dasharray': '7 5', 'pointer-events': 'none' }));
+    } else {
+      selectionG.appendChild(mk('circle', { cx: data.gx * CELL, cy: data.gy * CELL, r: kind === 'p' ? 13 : 26,
+        fill: color, 'fill-opacity': 0.24, stroke: color, 'stroke-width': 2, 'stroke-dasharray': '5 3', 'pointer-events': 'none' }));
+    }
+  }
+}
+
+function cmdCursorLine() {
+  const input = $('cmdText');
+  return input.value.slice(0, input.selectionStart).split('\n').length;
+}
+
+function cmdInsert(value) {
+  const input = $('cmdText');
+  input.setRangeText(value, input.selectionStart, input.selectionEnd, 'end');
+  input.focus();
+  refreshCommandLines();
+}
+
+function cmdFormatCode() {
+  let indent = 0;
+  $('cmdText').value = $('cmdText').value.split('\n').map(raw => {
+    const text = raw.trim();
+    if (!text) return '';
+    if (text.startsWith('}')) indent = Math.max(0, indent - 1);
+    const line = '  '.repeat(indent) + text;
+    if (cmdStripComment(text).endsWith('{')) indent++;
+    return line;
+  }).join('\n');
+  refreshCommandLines();
+}
+
+function downloadEditorFile(name, text, mime = 'text/plain') {
+  const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url; link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('cmdText').addEventListener('input', () => { $('cmdSuggestions').hidden = true; commandErrors.clear(); commandFocusLine = null; refreshCommandLines(); });
+$('cmdText').addEventListener('scroll', () => { $('cmdSuggestions').hidden = true; syncCommandLines(); });
+$('cmdCheck').addEventListener('click', cmdCheckEditor);
+$('cmdApply').addEventListener('click', applyCommandCode);
+$('cmdRun').addEventListener('click', () => runCommandBlock(commandTarget));
+$('cmdStep').addEventListener('click', () => runCommandBlock(commandTarget, { single: true }));
+$('cmdRunTo').addEventListener('click', () => runCommandBlock(commandTarget, { until: cmdCursorLine() }));
+$('cmdPreview').addEventListener('click', () => runCommandBlock(commandTarget, { preview: true }));
+$('cmdFormat').addEventListener('click', cmdFormatCode);
+$('cmdClear').addEventListener('click', cmdConsoleClear);
+$('cmdMessageClose').addEventListener('click', () => $('cmdMessage').classList.remove('show'));
+$('cmdExport').addEventListener('click', () => downloadEditorFile('command-block.txt', $('cmdText').value));
+$('cmdImport').addEventListener('change', async (event) => {
+  const file = event.target.files[0], target = commandTarget, original = $('cmdText').value;
+  event.target.value = '';
+  if (!file) return;
+  if (file.size > 200000) { cmdConsoleLines([{ cls: 'err', text: 'Файл кода слишком большой.' }]); return; }
+  try {
+    const code = await file.text();
+    if (commandTarget !== target || $('cmdText').value !== original) return;
+    const replace = () => { $('cmdText').value = code; cmdCheckEditor(); };
+    if (original && original !== (target?.code || '')) showConfirm('Заменить черновик?', 'Текущий черновик будет заменён содержимым файла.', replace);
+    else replace();
+  } catch (_) { cmdConsoleLines([{ cls: 'err', text: 'Не удалось прочитать файл.' }]); }
+});
+$('cmdCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('cmdText').value); }
+  catch (_) { $('cmdText').select(); cmdConsoleLines([{ cls: 'warn', text: 'Код выделен. Скопируйте его с клавиатуры.' }]); }
+});
+$('cmdHelp').addEventListener('click', () => $('cmdReference').classList.add('show'));
+$('cmdReferenceClose').addEventListener('click', () => $('cmdReference').classList.remove('show'));
+for (const [label, code] of CMD_EXAMPLES) {
+  const example = document.createElement('button');
+  example.type = 'button'; example.className = 'cmd-cat-' + cmdCategory(code); example.textContent = label;
+  example.title = code;
+  example.addEventListener('click', () => {
+    $('cmdReference').classList.remove('show');
+    const input = $('cmdText');
+    const prefix = input.selectionStart > 0 && input.value[input.selectionStart - 1] !== '\n' ? '\n' : '';
+    const suffix = input.selectionEnd < input.value.length && input.value[input.selectionEnd] !== '\n' ? '\n' : '';
+    cmdInsert(prefix + code + suffix);
+  });
+  $('cmdExamples').appendChild(example);
+}
+$('cmdCoordinate').addEventListener('click', () => {
+  commandPicking = true;
+  $('cmdBox').classList.add('minimized'); $('cmdOverlay').classList.add('minimized');
+});
+$('cmdToggleBtn').addEventListener('click', () => {
+  commandPicking = false;
+  const minimized = $('cmdBox').classList.toggle('minimized');
+  $('cmdOverlay').classList.toggle('minimized', minimized);
+  if (!minimized && commandPreviewTarget) { clearCommandPreview(); render(); }
+});
+$('cmdCloseBtn').addEventListener('click', () => {
+  const close = () => {
+    $('cmdOverlay').classList.remove('show'); $('cmdSuggestions').hidden = true; commandTarget = null;
+    commandPicking = false; clearCommandPreview(); render();
+  };
+  if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {
+    showConfirm('Закрыть без сохранения?', 'Черновик кода и настройки будут сброшены.', close);
+  } else close();
+});
+makeDraggablePanel($('cmdBox'), $('cmdDragHeader'));
+
+$('logExport').addEventListener('click', () => {
+  const format = $('logExportFormat').value;
+  const stamp = new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '-');
+  const rows = actionLogs.map(item => ({ time: item.time, type: item.type || 'EVENT', message: item.msg, ...(item.hasPlace === false ? {} : { x: item.tx, y: item.ty }) }));
+  const lines = rows.map(row => row.time + ' — ' + row.message + (row.x == null ? '' : ' (' + row.x + ';' + row.y + ')'));
+  const markdown = lines.map(line => '- ' + line.replace(/\n/g, ' '));
+  const content = format === 'json' ? JSON.stringify(rows, null, 2) + '\n' : format === 'md' ? '# История действий\n\n' + markdown.join('\n') + '\n' : lines.join('\n') + '\n';
+  downloadEditorFile('hierarchy-editor-history-' + stamp + '.' + format, content, format === 'json' ? 'application/json' : 'text/plain');
+});
+
+$('cmdSaveTemplate').addEventListener('click', () => {
+  if (!commandTarget || !cmdCheckEditor().ok) return;
+  const slot = customSlots.indexOf(null);
+  if (slot < 0) { showInfo('Нет места', 'Освободите ячейку в пользовательских объектах.'); return; }
+  const dec = snapDeco(commandTarget);
+  Object.assign(dec, { gx: 0, gy: 0, code: $('cmdText').value, commandSafe: $('cmdSafe').checked });
+  const template = {
+    points: [], segments: [], decorations: [dec], name: dec.name || 'Шаблон команды',
+    groupColor: null, uid: newUid()
+  };
+  customSlots[slot] = template;
+  renderCustomPanel();
+  pushHistory({ type: 'CREATE_TEMPLATE', uid: template.uid, template, slot, target: null });
+  cmdConsoleLines([{ cls: 'ok', text: 'Шаблон добавлен в пользовательские объекты.' }]);
+});
+
+$('logReadClose').addEventListener('click', () => $('logReadModal').classList.remove('show'));
+$('logImport').addEventListener('change', async (event) => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  if (file.size > 2000000) { showInfo('История действий', 'Размер файла превышает 2 МБ.'); return; }
+  try {
+    $('logReadText').textContent = await file.text();
+    $('logReadModal').classList.add('show');
+  } catch (_) { showInfo('История действий', 'Не удалось прочитать файл.'); }
+});
+const CMD_GUIDE = [
+  ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Выполнить сейчас» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
+  ['Подсказки к коду', 'Нажмите ПКМ по слову в коде. Например, в «поставить точка 1;-4» нажмите по слову «точка», чтобы выбрать круг, квадрат или другой объект. В параметре «стрелка=конец» нажмите по слову «конец», чтобы поменять наконечник. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
+  ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать» выравнивает отступы. «Вставить координату» сворачивает окно до нажатия на поле.'],
+  ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В библиотеку» добавляет шаблон в третью вкладку. «Загрузить код» читает файл TXT в черновик.'],
+  ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Примеры ниже вставляются у курсора.']
+];
+for (const [title, description] of CMD_GUIDE) {
+  const section = document.createElement('section');
+  const heading = document.createElement('h3'), text = document.createElement('p');
+  heading.textContent = title; text.textContent = description;
+  section.appendChild(heading); section.appendChild(text);
+  $('cmdGuide').appendChild(section);
+}
+
+const CMD_LINE_SAMPLES = `
+сообщить "Готово"
+печать "Результат"
+лог "Запись"
+предупредить "Проверьте поле"
+ошибка "Остановка"
+поставить точка здесь
+создать круг здесь
+добавить квадрат здесь
+заменить здесь на точка
+линия здесь ~2;0 стрелка=конец
+удалить последнее
+очистить выделение
+копировать 0;0...2;2 в ~3;0
+дублировать последнее на ~1;0
+переместить выделение на ~1;0
+повернуть выделение 90
+масштаб выделение 2
+камера здесь
+цвет последнее заливка=#1768b5
+контур последнее #172b4d
+заливка последнее #1768b5
+текст ~1;0 "Надпись"
+шрифт последнее размер=24
+имя последнее "объект"
+слой последнее вверх
+группа добавить выделение #1
+нажать здесь
+зажать здесь
+отжать здесь
+сигнал здесь
+пусть значение = 0
+найти тип=кнопка
+ждать 0.5
+если пусто здесь {
+повторить 3 {
+шаблон "имя" {
+вызвать "имя"
+`.trim().split('\n');
+
+const CMD_HINT_TYPES = Array.from(new Map(
+  [...CMD_TYPES].filter(([alias, type]) => type !== 'segment' && /[а-яё]/i.test(alias)).map(([alias, type]) => [type, alias])
+).values());
+const CMD_HINT_VALUES = {
+  стрелка: ['начало', 'конец', 'обе', 'нет'],
+  поверх: ['true', 'false'],
+  выравнивание: ['слева', 'центр'],
+  режим: ['консоль', 'окно', 'оба'],
+  размер: ['12', '18', '24', '36'],
+  радиус: ['1', '2', '3', '5'],
+  текст: ['"Надпись"', '""'],
+  имя: ['"имя"', '""'],
+  тип: CMD_HINT_TYPES,
+  заливка: ['#1768b5', '#08794e', '#e9b229', '#ad2839', '#172b4d', '#ffffff']
+};
+for (const key of ['цвет', 'контур', 'обводка']) CMD_HINT_VALUES[key] = CMD_HINT_VALUES.заливка;
+const CMD_HINT_PARAMS = {
+  поставить: ['текст', 'размер', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'],
+  линия: ['стрелка', 'заливка', 'контур'],
+  цвет: ['заливка', 'контур'],
+  текст: ['размер', 'выравнивание'],
+  шрифт: ['размер'],
+  сообщить: ['режим']
+};
+for (const key of ['создать', 'добавить', 'заменить']) CMD_HINT_PARAMS[key] = CMD_HINT_PARAMS.поставить;
+const CMD_HINT_COORDS = ['здесь', '~1;0', '~0;1', '0;0'];
+const CMD_HINT_SELECTORS = [...CMD_HINT_COORDS, 'выделение', 'последнее', '0;0...2;2', '#1', 'тип=кнопка', 'имя="имя"', 'рядом здесь радиус=2'];
+
+function commandLineTokens(source) {
+  const content = cmdStripComment(source);
+  if (!content) return [];
+  const start = source.search(/\S/);
+  const pattern = /(?:"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?|[^\s"'{ }])+|[{}]/g;
+  return Array.from(content.matchAll(pattern), match => ({
+    text: match[0],
+    start: start + match.index,
+    end: start + match.index + match[0].length
+  }));
+}
+
+function commandTokenStyle(text) {
+  if (/^["']/.test(text)) return 'string';
+  if (/^(~?-?\d+(?:\.\d+)?;|здесь$|выделение$|последнее$|\$|#\d+$)/i.test(text)) return 'address';
+  if (/^-?\d/.test(text)) return 'number';
+  return 'argument';
+}
+
+function renderCommandTokens(row, source, line) {
+  const tokens = commandLineTokens(source);
+  row.dataset.line = line;
+  if (!tokens.length) {
+    row.textContent = source || '\u00a0';
+    return;
+  }
+  let end = 0;
+  let foundCommand = false;
+  tokens.forEach((token, index) => {
+    row.appendChild(document.createTextNode(source.slice(end, token.start)));
+    const part = document.createElement('span');
+    part.className = 'cmd-token';
+    part.dataset.token = index;
+    if (['{', '}'].includes(token.text)) {
+      part.classList.add('cmd-token-brace');
+      part.textContent = token.text;
+    } else if (!foundCommand) {
+      foundCommand = true;
+      part.classList.add('cmd-keyword');
+      part.textContent = token.text;
+    } else {
+      const match = token.text.match(/^([\p{L}_-]+)=(.*)$/u);
+      if (match) {
+        const name = document.createElement('span'), val = document.createElement('span');
+        name.className = 'cmd-token-param'; name.textContent = match[1];
+        val.className = 'cmd-token-' + commandTokenStyle(match[2]); val.textContent = match[2];
+        val.dataset.value = 'true';
+        part.appendChild(name); part.appendChild(document.createTextNode('=')); part.appendChild(val);
+      } else {
+        part.classList.add('cmd-token-' + commandTokenStyle(token.text));
+        part.textContent = token.text;
+      }
+    }
+    row.appendChild(part);
+    end = token.end;
+  });
+  const tail = document.createElement('span');
+  tail.className = 'cmd-line-tail';
+  tail.textContent = source.slice(end);
+  row.appendChild(tail);
+}
+
+function cmdCheckConditionSelector(value) {
+  try { return !!cmdReadSelector([value]); } catch (_) { return false; }
+}
+
+function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
+  const tokens = commandLineTokens(source);
+  const head = tokens[0]?.text === '}' ? 1 : 0;
+  const token = tokens[tokenIndex];
+  const command = tokens[head]?.text.toLowerCase();
+  const index = tokenIndex - head;
+  const text = token?.text || '';
+  const position = token?.start ?? tokens.at(-1)?.end ?? source.trimEnd().length;
+  const end = token?.end ?? position;
+  const make = (label, values, start = position, stop = end) => ({ label, values, start, end: stop });
+  if (!command || index === 0) {
+    if (!command && (source.trimStart().startsWith('//') || source.trim() === '}')) return null;
+    if (command === 'иначе') return null;
+    const indent = source.match(/^\s*/)[0];
+    const opens = tokens.at(-1)?.text === '{';
+    const samples = opens
+      ? CMD_LINE_SAMPLES.filter(sample => sample.endsWith('{'))
+      : CMD_LINE_SAMPLES.map(sample => sample.endsWith('{') ? sample + '\n' + indent + '  \n' + indent + '}' : sample);
+    const start = tokens[head]?.start ?? source.length;
+    return make('Команда', samples, start, tokens.at(-1)?.end ?? start);
+  }
+  if (text === '{' || text === '}' || index < 0) return null;
+  const param = text.match(/^([\p{L}_-]+)=(.*)$/u);
+  const parameterCandidates = CMD_HINT_PARAMS[command] || [];
+  const replaceParam = parameterCandidates.map(key => key + '=' + CMD_HINT_VALUES[key][0]);
+  if (param) {
+    const key = param[1].toLowerCase();
+    if (valueOnly || ['тип', 'имя', 'радиус'].includes(key) || !replaceParam.length) {
+      const options = CMD_HINT_VALUES[key];
+      return options ? make('Значение · ' + key, options, position + key.length + 1, end) : null;
+    }
+    return make('Параметр', [...new Set([key, ...parameterCandidates])].filter(key => CMD_HINT_VALUES[key]).map(key => key + '=' + CMD_HINT_VALUES[key][0]));
+  }
+  if (!token && replaceParam.length && tokens.at(-1)?.text !== '{') return make('Добавить параметр', replaceParam.map(value => ' ' + value));
+  const previous = tokens[tokenIndex - 1]?.text;
+  if (['поставить', 'создать', 'добавить'].includes(command) && index === 1 ||
+      command === 'заменить' && previous === 'на') return make('Тип объекта', CMD_HINT_TYPES);
+  if (command === 'сообщить' && index === 1) {
+    if (/^["']/.test(text)) return make('Куда вывести сообщение', CMD_HINT_VALUES.режим.map(mode => mode + ' ' + text));
+    return make('Куда вывести сообщение', CMD_HINT_VALUES.режим);
+  }
+  if (command === 'если' && index === 1) {
+    const operand = tokens[tokenIndex + 1]?.text || 'здесь';
+    const coord = cmdAddress(operand) ? operand : 'здесь';
+    const selector = cmdCheckConditionSelector(operand) ? operand : 'тип=кнопка';
+    const stop = tokens.at(-1)?.text === '{' ? tokens.at(-2).end : tokens.at(-1).end;
+    return make('Условие', ['занято ' + coord, 'пусто ' + coord, 'нажата ' + coord, 'есть ' + selector, '1 == 1'], position, stop);
+  }
+  if (command === 'группа' && index === 1) {
+    const rest = tokens.slice(tokenIndex + 1).map(token => token.text);
+    const group = rest.at(-1) || '#1';
+    const selector = rest.slice(0, -1).join(' ') || 'выделение';
+    return make('Действие с группой', ['добавить ' + selector + ' ' + group, 'убрать ' + selector + ' ' + group, 'создать ' + group], position, tokens.at(-1).end);
+  }
+  if (command === 'слой' && ['вверх', 'вниз'].includes(text)) return make('Порядок слоя', ['вверх', 'вниз']);
+  if (['==', '!=', '>', '<', '>=', '<='].includes(text)) return make('Сравнение', ['==', '!=', '>', '<', '>=', '<=']);
+  if (['+', '-', '*', '/'].includes(text)) return make('Операция', ['+', '-', '*', '/']);
+  if (/^#[\da-f]{3,8}$/i.test(text) && ['контур', 'заливка'].includes(command)) return make('Цвет', CMD_HINT_VALUES.заливка);
+  if (/^#\d+$/.test(text)) return make('Номер группы', [...new Set([text, ...Array.from(groupReg.keys(), n => '#' + n), '#1', '#2', '#3'])]);
+  if (['ждать', 'повторить', 'повернуть', 'масштаб'].includes(command) && /^-?\d/.test(text) && !text.includes(';')) {
+    const values = { ждать: ['0.1', '0.5', '1', '2'], повторить: ['2', '3', '5', '10'], повернуть: ['45', '90', '180'], масштаб: ['0.5', '1', '2'] };
+    return make('Число', values[command]);
+  }
+  if (['камера', 'линия', 'текст', 'нажать', 'зажать', 'отжать', 'сигнал'].includes(command) && /;|^здесь$|^\$/.test(text) ||
+      ['поставить', 'создать', 'добавить'].includes(command) && index === 2 ||
+      ['на', 'в'].includes(previous) && ['копировать', 'переместить', 'дублировать'].includes(command)) return make('Координата', CMD_HINT_COORDS);
+  if (/;|^(здесь|выделение|последнее)$|^\$/.test(text)) return make('Адрес объекта', CMD_HINT_SELECTORS);
+  if (/^["']/.test(text)) return make('Текст', ['"Надпись"', '"Готово"', '""']);
+  if (/^-?\d+(?:\.\d+)?$/.test(text)) return make('Число', ['0', '1', '2', '5', '10']);
+  return null;
+}
+
+function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y) {
+  const input = $('cmdText'), menu = $('cmdSuggestions');
+  const rows = input.value.split('\n'), source = rows[line];
+  if (source === undefined) return;
+  const suggestions = cmdSuggestionsFor(source, tokenIndex, valueOnly);
+  if (!suggestions?.values.length) { menu.hidden = true; return; }
+  const lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);
+  const original = input.value;
+  menu.textContent = '';
+  const title = document.createElement('strong');
+  title.textContent = suggestions.label;
+  menu.appendChild(title);
+  for (const value of suggestions.values) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = value.split('\n')[0];
+    button.addEventListener('click', () => {
+      menu.hidden = true;
+      if (input.value !== original) return;
+      input.setRangeText(value, lineStart + suggestions.start, lineStart + suggestions.end, 'end');
+      input.focus();
+      input.dispatchEvent(new Event('input'));
+    });
+    menu.appendChild(button);
+  }
+  menu.hidden = false;
+  placePanelInViewport(menu, x, y);
+  menu.querySelector('button').focus({ preventScroll: true });
+}
+
+function cmdSuggestionsAtCursor() {
+  const input = $('cmdText'), before = input.value.slice(0, input.selectionStart);
+  const line = before.split('\n').length - 1, offset = before.length - (before.lastIndexOf('\n') + 1);
+  const source = input.value.split('\n')[line], tokens = commandLineTokens(source);
+  const token = tokens.findIndex(item => offset >= item.start && offset <= item.end);
+  const box = input.getBoundingClientRect();
+  const equal = tokens[token]?.text.indexOf('=') ?? -1;
+  cmdOpenSuggestions(line, token < 0 ? tokens.length : token, equal > 0 && offset > tokens[token].start + equal, box.left + 12, box.top + 26);
+}
+$('cmdText').addEventListener('contextmenu', event => {
+  const highlighted = $('cmdHighlight');
+  const rect = highlighted.getBoundingClientRect();
+  const line = Math.floor((event.clientY - rect.top + highlighted.scrollTop - 8) / parseFloat(getComputedStyle(highlighted).lineHeight));
+  const row = highlighted.children[line];
+  if (!row) return;
+  const atX = element => {
+    const box = element.getBoundingClientRect();
+    return event.clientX >= box.left && event.clientX <= box.right;
+  };
+  const tokens = Array.from(row.querySelectorAll('.cmd-token'));
+  const index = tokens.findIndex(atX);
+  const value = tokens[index]?.querySelector('[data-value]');
+  if (!cmdSuggestionsFor($('cmdText').value.split('\n')[line], index < 0 ? tokens.length : index, value && atX(value))) return;
+  event.preventDefault();
+  cmdOpenSuggestions(line, index < 0 ? tokens.length : index, value && atX(value), event.clientX, event.clientY);
+});
+$('cmdHint').addEventListener('click', cmdSuggestionsAtCursor);
+$('cmdText').addEventListener('keydown', event => {
+  if (event.ctrlKey && event.code === 'Space') { event.preventDefault(); cmdSuggestionsAtCursor(); }
+});
+$('cmdSuggestions').addEventListener('keydown', event => {
+  if (event.key === 'Escape') { $('cmdSuggestions').hidden = true; $('cmdText').focus(); }
+  if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    event.preventDefault();
+    const buttons = Array.from($('cmdSuggestions').querySelectorAll('button'));
+    const offset = event.key === 'ArrowDown' ? 1 : -1;
+    buttons[(buttons.indexOf(document.activeElement) + offset + buttons.length) % buttons.length]?.focus();
+  }
+});
+document.addEventListener('pointerdown', event => {
+  if (!$('cmdSuggestions').contains(event.target) && event.target !== $('cmdHint')) $('cmdSuggestions').hidden = true;
+});
+let fieldAction = null;
+
+function clearFieldAction() {
+  const pointer = fieldAction?.drag?.id;
+  fieldAction = null;
+  if (pointer != null) {
+    try { board.releasePointerCapture(pointer); } catch (_) {}
+  }
+  $('fieldActionBar').hidden = true;
+}
+
+function beginFieldAction(action, hint) {
+  setPlacementMode(null);
+  fieldAction = action;
+  $('fieldActionHint').textContent = hint;
+  $('fieldActionBar').hidden = false;
+  render();
+}
+
+function fieldTargetObject(target) {
+  return target.point || target.deco || target.segment;
+}
+
+function fieldTargetExists(target) {
+  const obj = fieldTargetObject(target);
+  if (target.kind === 'segment') return segments.includes(obj);
+  const at = key(obj.gx, obj.gy);
+  if (target.deco) return decorations.get(at) === obj;
+  if (points.get(at) !== obj) return false;
+  return target.kind === 'label' ? !!obj.label : !obj.noDot;
+}
+
+function fieldObjectSnapshot(target) {
+  const obj = fieldTargetObject(target);
+  const result = { points: [], segments: [], decorations: [] };
+  if (target.deco) result.decorations.push(snapDeco(obj));
+  else if (target.segment) {
+    const line = cmdCloneSegment(obj, 0, 0);
+    delete line.oid;
+    result.segments.push(line);
+  } else {
+    const point = cmdClonePoint(obj, 0, 0);
+    delete point.oid; delete point.textId;
+    if (target.kind === 'label') {
+      point.noDot = true;
+      point.groups = [];
+    } else {
+      point.label = '';
+      point.labelGroups = [];
+    }
+    result.points.push(point);
+  }
+  return result;
+}
+
+function copyFieldObject(target) {
+  if (!fieldTargetExists(target)) return;
+  setPlacementMode(null);
+  const step = target.deco && CELL_TYPES.includes(target.deco.type) ? 1 : 0.5;
+  pendingPaste = { ...fieldObjectSnapshot(target), step, offsetGx: 1, offsetGy: 0, singleObject: true };
+  resetFloatingPanel(pasteActionsPanel);
+  pasteOverlay.classList.add('show');
+  render();
+}
+
+function singlePasteBlocked(paste) {
+  const x = paste.offsetGx, y = paste.offsetGy;
+  const point = paste.points[0], dec = paste.decorations[0], line = paste.segments[0];
+  if (point) return points.has(key(point.gx + x, point.gy + y));
+  if (dec) return decorations.has(key(dec.gx + x, dec.gy + y));
+  if (!line) return false;
+  const a = { gx: line.ax + x, gy: line.ay + y }, b = { gx: line.bx + x, gy: line.by + y };
+  return line.isWire ? wireExists(a.gx, a.gy, b.gx, b.gy) : segmentExists(a, b);
+}
+
+function saveFieldObjectTemplate(target) {
+  if (!fieldTargetExists(target)) return;
+  const slot = customSlots.indexOf(null);
+  if (slot < 0) { showInfo('Нет свободных ячеек', 'Освободите место в разделе «Свои объекты».'); return; }
+  const obj = fieldTargetObject(target);
+  const origin = obj.ax == null ? obj : { gx: obj.ax, gy: obj.ay };
+  const doc = fieldObjectSnapshot(target);
+  const gx = origin.gx, gy = origin.gy;
+  const template = {
+    points: doc.points.map(pt => cmdClonePoint(pt, -gx, -gy)),
+    segments: doc.segments.map(seg => cmdCloneSegment(seg, -gx, -gy)),
+    decorations: doc.decorations.map(dec => snapDeco(makeDeco(dec, 0, 0, -gx, -gy))),
+    name: obj.name || (target.kind === 'label' ? 'Текст точки' : target.kind === 'point' ? 'Точка' :
+      target.segment ? (target.segment.isWire ? 'Провод' : 'Отрезок') : DECO_NAMES[obj.type]),
+    groupColor: null,
+    uid: newUid()
+  };
+  customSlots[slot] = template;
+  renderCustomPanel();
+  document.querySelector('.tab-btn[data-tab="custom"]').click();
+  pushHistory({ type: 'CREATE_TEMPLATE', uid: template.uid, template, slot, target: null });
+}
+
+function startMovingFieldObject(target) {
+  if (!fieldTargetExists(target)) return;
+  beginFieldAction({ kind: 'move', target }, 'Перетащите выбранный объект');
+}
+
+function fieldMovePointerStart(event) {
+  if (fieldAction?.kind !== 'move' || fieldAction.drag) return;
+  const target = fieldAction.target;
+  const world = screenToWorld(event.clientX, event.clientY);
+  fieldAction.drag = { id: event.pointerId, wx: world.wx, wy: world.wy, dx: 0, dy: 0,
+    step: target.deco && CELL_TYPES.includes(target.deco.type) ? 1 : 0.5 };
+  try { board.setPointerCapture(event.pointerId); } catch (_) {}
+}
+
+function fieldMovePointerUpdate(event) {
+  const drag = fieldAction?.drag;
+  if (!drag || drag.id !== event.pointerId) return;
+  const world = screenToWorld(event.clientX, event.clientY);
+  drag.dx = Math.round((world.wx - drag.wx) / (CELL * drag.step)) * drag.step;
+  drag.dy = Math.round((world.wy - drag.wy) / (CELL * drag.step)) * drag.step;
+  render();
+}
+
+function fieldMovePointerEnd(event, canceled) {
+  const drag = fieldAction?.drag;
+  if (!drag || drag.id !== event.pointerId) return;
+  fieldAction.drag = null;
+  try { board.releasePointerCapture(event.pointerId); } catch (_) {}
+  if (!canceled && (drag.dx || drag.dy) && moveFieldObject(fieldAction.target, drag.dx, drag.dy)) clearFieldAction();
+  render();
+}
+
+function fieldOccupied() {
+  showInfo('Место занято', 'Выберите другое место на поле.');
+  return false;
+}
+
+function moveFieldObject(target, dx, dy) {
+  if (!fieldTargetExists(target)) { clearFieldAction(); return false; }
+  const obj = fieldTargetObject(target);
+  const before = cmdCapture(cmdBoard());
+  const oldLast = lastPlaced;
+  const wasLast = target.segment
+    ? oldLast?.kind === 'segment' && ['ax', 'ay', 'bx', 'by'].every(prop => oldLast[prop] === obj[prop])
+    : oldLast?.kind === (target.deco ? 'deco' : 'point') && target.kind !== 'label' && oldLast.key === key(obj.gx, obj.gy);
+  const tracksPoint = target.kind === 'point';
+  if (target.segment) {
+    const ax = obj.ax + dx, ay = obj.ay + dy, bx = obj.bx + dx, by = obj.by + dy;
+    const duplicate = obj.isWire ? wireExists(ax, ay, bx, by) : segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by });
+    if (duplicate) return fieldOccupied();
+    Object.assign(obj, { ax, ay, bx, by });
+  } else {
+    const oldKey = key(obj.gx, obj.gy), gx = obj.gx + dx, gy = obj.gy + dy, newKey = key(gx, gy);
+    const collection = target.deco ? decorations : points;
+    if (collection.has(newKey)) return fieldOccupied();
+    let moved = obj;
+    if (target.kind === 'label' && !obj.noDot) {
+      moved = { ...obj, noDot: true, groups: [] };
+      delete moved.oid;
+      obj.label = ''; obj.labelGroups = []; delete obj.textId;
+    } else if (tracksPoint && obj.label) {
+      const remainingLabel = { ...obj, noDot: true, groups: [] };
+      delete remainingLabel.oid;
+      collection.set(oldKey, remainingLabel);
+      obj.label = ''; obj.labelGroups = []; delete obj.textId;
+    } else collection.delete(oldKey);
+    for (const segment of segments) {
+      if (!(tracksPoint && !segment.isWire || target.deco && isNode(obj.type) && segment.isWire)) continue;
+      if (segment.ax === obj.gx && segment.ay === obj.gy) { segment.ax = gx; segment.ay = gy; }
+      if (segment.bx === obj.gx && segment.by === obj.gy) { segment.bx = gx; segment.by = gy; }
+    }
+    Object.assign(moved, { gx, gy });
+    collection.set(newKey, moved);
+    selectedLabelKey = selectedDecoKey = null;
+  }
+  const after = cmdCapture(cmdBoard());
+  const moveCenter = objCenter(target.kind === 'label' && !obj.noDot ? { gx: obj.gx + dx, gy: obj.gy + dy } : obj);
+  const latest = target.segment ? { kind: 'segment', ax: obj.ax, ay: obj.ay, bx: obj.bx, by: obj.by }
+    : target.kind === 'label' ? { kind: 'custom', ...moveCenter }
+    : { kind: target.deco ? 'deco' : 'point', ...moveCenter, key: key(moveCenter.gx, moveCenter.gy) };
+  if (wasLast) lastPlaced = latest;
+  pushHistory({ type: 'MOVE_OBJECT', target: moveCenter, ops: [
+    { u() { cmdRestore(before); if (wasLast) lastPlaced = oldLast; }, d() { cmdRestore(after); if (wasLast) lastPlaced = latest; } }
+  ] });
+  return true;
+}
+
+function drawFieldObjectAction() {
+  if (fieldAction?.kind !== 'move' || !fieldTargetExists(fieldAction.target)) return;
+  const { target, drag } = fieldAction, obj = fieldTargetObject(target);
+  const dx = drag?.dx || 0, dy = drag?.dy || 0;
+  if (!dx && !dy) {
+    outlineObj(target.kind === 'label' ? textObj(obj) : obj);
+    return;
+  }
+  if (target.kind === 'label') drawLabelAt(obj, obj.gx + dx, obj.gy + dy, 0.65, '#0f6cb1');
+  else if (target.deco) drawDecoration(obj, false, dx, dy, { opacity: 0.65, forceColor: '#0f6cb1' });
+  else if (target.segment) drawPlainSeg(obj, obj.ax + dx, obj.ay + dy, obj.bx + dx, obj.by + dy, '#0f6cb1', LINE_W + 1, 0.7);
+  else ptsG.appendChild(mk('circle', { cx: (obj.gx + dx) * CELL, cy: (obj.gy + dy) * CELL, r: PT_R + 1,
+    fill: '#0f6cb1', opacity: .7, 'pointer-events': 'none' }));
+}
+
+function placeImportedText(cx, cy) {
+  if (fieldAction?.kind !== 'text') return false;
+  const world = screenToWorld(cx, cy), { gx, gy } = worldToGrid(world.wx, world.wy);
+  const cellKey = key(gx, gy);
+  if (decorations.has(cellKey)) { fieldOccupied(); return true; }
+  const dec = newDeco('text', gx, gy);
+  dec.text = fieldAction.text;
+  decorations.set(cellKey, dec);
+  lastPlaced = { kind: 'deco', key: cellKey, gx, gy };
+  lastPlacedTxtKey = cellKey;
+  pushHistory({ type: 'ADD', points: [], segments: [], decos: [dec], target: { gx, gy } });
+  clearFieldAction();
+  render();
+  return true;
+}
+
+$('fieldActionCancel').addEventListener('click', () => { clearFieldAction(); render(); });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && fieldAction && !uiBlocked()) { clearFieldAction(); render(); }
+});
+$('btnImport').addEventListener('click', () => {
+  $('importTextStatus').textContent = '';
+  $('exportModal').classList.add('show');
+  $('importText').focus();
+});
+$('exportExit').addEventListener('click', () => $('exportModal').classList.remove('show'));
+$('importTextPlace').addEventListener('click', () => {
+  const text = $('importText').value.trim();
+  if (!text || text.length > 16000) { $('importTextStatus').textContent = 'Введите от 1 до 16 000 символов.'; return; }
+  $('exportModal').classList.remove('show');
+  beginFieldAction({ kind: 'text', text }, 'Укажите свободное место для текста');
+});
+$('importTextFile').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const priorText = $('importText').value;
+  try {
+    if (file.size > 64000) throw Error('Размер файла превышает 64 КБ.');
+    const text = await file.text();
+    if (!$('exportModal').classList.contains('show') || $('importText').value !== priorText) return;
+    if (text.length > 16000) throw Error('Файл содержит более 16 000 символов.');
+    $('importText').value = text;
+    $('importTextStatus').textContent = '';
+  } catch (error) {
+    $('importTextStatus').textContent = error.message || 'Не удалось прочитать файл.';
+  }
+});
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
 function saveState() {
@@ -4483,437 +6629,14 @@ function journalFromAction(action, mode) {
   var c = actionCenter(action);
   journalAdd(mode === 'undo' ? 'Отмена' : mode === 'redo' ? 'Повтор' : 'Действие', describeAction(action).msg + (c ? ' ' + fmtXY(c.gx, c.gy) : ''), []);
 }
-$('btnImport').addEventListener('click', function () {
-  showInfo('Импорт текста', 'Эта новая функция 5_2 пока не восстановлена.');
-});
-$('exportExit').addEventListener('click', function () { $('exportModal').classList.remove('show'); });
 function copyOutput(id) {
   var value = $(id).textContent;
   if (window.navigator.clipboard && window.navigator.clipboard.writeText) {
     window.navigator.clipboard.writeText(value).catch(function () { showInfo('Копирование', 'Выделите текст и скопируйте его вручную.'); });
   } else showInfo('Копирование', 'Выделите текст и скопируйте его вручную.');
 }
-$('exportCopy').addEventListener('click', function () { copyOutput('exportText'); });
 $('printCopy').addEventListener('click', function () { copyOutput('printText'); });
 $('printClose').addEventListener('click', function () { $('printModal').classList.remove('show'); });
-
-/* ===== КОМАНДНЫЙ БЛОК: РЕДАКТОР КОДА ===== */
-/* План расширения языка и подсветки: docs/command-block-roadmap.md */
-var commandTarget = null;
-var commandPrintBuffer = '';
-var CMD_LIMIT = 500, CMD_OBJECT_LIMIT = 2000;
-function syncCommandLines() {
-  $('cmdNums').textContent = $('cmdText').value.split('\n').map(function (_, i) { return i + 1; }).join('\n');
-  $('cmdNums').scrollTop = $('cmdText').scrollTop;
-}
-function openCommandSettings(dec) {
-  commandTarget = dec; $('cmdText').value = dec.code || ''; syncCommandLines();
-  $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
-  $('cmdOverlay').classList.add('show');
-}
-function cmdConsoleClear() { $('cmdConsole').textContent = ''; }
-function cmdConsoleLine(cls, text) {
-  var line = document.createElement('div');
-  line.className = cls || 'msg';
-  line.textContent = text;
-  $('cmdConsole').appendChild(line);
-  $('cmdConsole').scrollTop = $('cmdConsole').scrollHeight;
-}
-function cmdConsoleLines(lines) {
-  cmdConsoleClear();
-  lines.forEach(function (x) { cmdConsoleLine(x.cls, x.text); });
-}
-function cmdStripComment(line) {
-  var out = '', quote = null, esc = false;
-  for (var i = 0; i < line.length; i++) {
-    var ch = line.charAt(i), next = line.charAt(i + 1);
-    if (esc) { out += ch; esc = false; continue; }
-    if (ch === '\\') { out += ch; esc = true; continue; }
-    if (quote) {
-      out += ch;
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'") { quote = ch; out += ch; continue; }
-    if (ch === '/' && next === '/') break;
-    out += ch;
-  }
-  return out.trim();
-}
-function cmdTokenize(line, lineNo) {
-  var tokens = [], cur = '', quote = null, esc = false;
-  function push() { if (cur.length) { tokens.push(cur); cur = ''; } }
-  for (var i = 0; i < line.length; i++) {
-    var ch = line.charAt(i);
-    if (quote) {
-      if (esc) {
-        if (ch === 'n') cur += '\n';
-        else if (ch === '"' || ch === "'" || ch === '\\') cur += ch;
-        else cur += ch;
-        esc = false;
-      } else if (ch === '\\') esc = true;
-      else if (ch === quote) { tokens.push(cur); cur = ''; quote = null; }
-      else cur += ch;
-      continue;
-    }
-    if (/\s/.test(ch)) { push(); continue; }
-    if (ch === '"' || ch === "'") { if (cur && cur.charAt(cur.length - 1) !== '=') push(); quote = ch; continue; }
-    cur += ch;
-  }
-  if (quote) throw new Error('Строка ' + lineNo + ': не закрыта кавычка.');
-  if (esc) cur += '\\';
-  push();
-  return tokens;
-}
-function cmdParseNum(v) {
-  if (!/^-?\d+(?:\.\d+)?$/.test(v)) return null;
-  return Number(v);
-}
-function cmdParseCoord(v) {
-  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/);
-  if (!m) return null;
-  return { gx: snap05(Number(m[1])), gy: snap05(Number(m[2])) };
-}
-function cmdParseRange(v) {
-  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)\.\.\.(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/);
-  if (!m) return null;
-  var x1 = snap05(Number(m[1])), y1 = snap05(Number(m[2])), x2 = snap05(Number(m[3])), y2 = snap05(Number(m[4]));
-  return { x1: Math.min(x1, x2), y1: Math.min(y1, y2), x2: Math.max(x1, x2), y2: Math.max(y1, y2) };
-}
-function cmdParseGroup(v) {
-  var m = String(v || '').match(/^#(\d+)$/);
-  return m ? Number(m[1]) : null;
-}
-function cmdSelector(v) {
-  var r = cmdParseRange(v), c = cmdParseCoord(v), g = cmdParseGroup(v);
-  if (r) return { kind: 'range', range: r };
-  if (c) return { kind: 'coord', coord: c };
-  if (g != null) return { kind: 'group', group: g };
-  return null;
-}
-function cmdObjectsBySelector(sel) {
-  var out = [];
-  if (!sel) return out;
-  if (sel.kind === 'coord') {
-    var k = key(sel.coord.gx, sel.coord.gy), p = points.get(k), d = decorations.get(k);
-    if (p) out.push({ kind: 'point', obj: p });
-    if (d) out.push({ kind: 'deco', obj: d });
-    segments.forEach(function (s) {
-      if ((s.ax === sel.coord.gx && s.ay === sel.coord.gy) || (s.bx === sel.coord.gx && s.by === sel.coord.gy)) out.push({ kind: 'segment', obj: s });
-    });
-    return out;
-  }
-  if (sel.kind === 'range') {
-    var r = sel.range;
-    points.forEach(function (p) { if (isInRect(p.gx, p.gy, r)) out.push({ kind: 'point', obj: p }); });
-    decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, r)) out.push({ kind: 'deco', obj: d }); });
-    segments.forEach(function (s) { if (segSel(s, r)) out.push({ kind: 'segment', obj: s }); });
-    return out;
-  }
-  allObjs().forEach(function (o) {
-    if ((o.groups || []).indexOf(sel.group) === -1) return;
-    if (o.isLabel) return;
-    out.push({ kind: o.ax != null ? 'segment' : (o.type ? 'deco' : 'point'), obj: o });
-  });
-  return out;
-}
-function cmdSnapshotBoard() {
-  var p = [], s = [], d = [];
-  points.forEach(function (pt) { p.push(safeClone(pt)); });
-  segments.forEach(function (seg) { s.push(safeClone(seg)); });
-  decorations.forEach(function (dec) { d.push(safeClone(dec)); });
-  return { p: p, s: s, d: d, g: regSnap(), v: { x: view.x, y: view.y, k: view.k } };
-}
-function cmdRestoreBoard(snap) {
-  var np = new Map(), nd = new Map();
-  snap.p.forEach(function (pt) { np.set(key(pt.gx, pt.gy), pt); });
-  snap.d.forEach(function (dec) { dec.isActive = false; nd.set(key(dec.gx, dec.gy), dec); });
-  points = np;
-  segments = snap.s.map(function (seg) { seg.active = false; return seg; });
-  decorations = nd;
-  regRestore(snap.g || []);
-  view.x = snap.v.x; view.y = snap.v.y; view.k = snap.v.k; applyView();
-  sanitizeGroups();
-}
-function cmdWritePrint(text) {
-  commandPrintBuffer += (commandPrintBuffer ? '\n' : '') + text;
-  $('printText').textContent = commandPrintBuffer;
-  $('printModal').classList.add('show');
-}
-function cmdClonePoint(pt, dx, dy) {
-  var n = safeClone(pt);
-  n.gx = snap05(n.gx + dx); n.gy = snap05(n.gy + dy);
-  delete n._tx;
-  return n;
-}
-function cmdCloneDeco(dec, dx, dy) { return makeDeco(snapDeco(dec), snap05(dec.gx + dx), snap05(dec.gy + dy), dx, dy); }
-function cmdCloneSegment(seg, dx, dy) {
-  var n = safeClone(seg);
-  n.ax = snap05(n.ax + dx); n.ay = snap05(n.ay + dy); n.bx = snap05(n.bx + dx); n.by = snap05(n.by + dy);
-  delete n.active; delete n.full; delete n.lit; delete n.pk;
-  return n;
-}
-function cmdDeleteAtCoord(c) {
-  var k = key(c.gx, c.gy), d = decorations.get(k);
-  points.delete(k);
-  if (d) { decorations.delete(k); previewSet.delete(d); }
-  segments = segments.filter(function (s) {
-    return !((s.ax === c.gx && s.ay === c.gy) || (s.bx === c.gx && s.by === c.gy));
-  });
-}
-function cmdDeleteSelector(sel) {
-  cmdObjectsBySelector(sel).forEach(function (it) {
-    if (it.kind === 'point') points.delete(key(it.obj.gx, it.obj.gy));
-    else if (it.kind === 'deco') { decorations.delete(key(it.obj.gx, it.obj.gy)); previewSet.delete(it.obj); }
-    else if (it.kind === 'segment') segments = segments.filter(function (s) { return s !== it.obj; });
-  });
-}
-function cmdCopyRange(r, dest) {
-  var dx = dest.gx - r.x1, dy = dest.gy - r.y1, made = 0, addSegs = [];
-  var srcPoints = [], srcDecos = [], srcSegs = [];
-  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, r)) srcPoints.push(pt); });
-  decorations.forEach(function (dec) { if (isInRect(dec.gx, dec.gy, r)) srcDecos.push(dec); });
-  segments.forEach(function (seg) { if (segSel(seg, r)) srcSegs.push(seg); });
-  srcPoints.forEach(function (pt) {
-    var n = cmdClonePoint(pt, dx, dy);
-    points.set(key(n.gx, n.gy), n); made++;
-  });
-  srcDecos.forEach(function (dec) {
-    var n = cmdCloneDeco(dec, dx, dy), k = key(n.gx, n.gy), old = decorations.get(k);
-    if (old) previewSet.delete(old);
-    decorations.set(k, n); made++;
-  });
-  srcSegs.forEach(function (seg) { addSegs.push(cmdCloneSegment(seg, dx, dy)); });
-  addSegs.forEach(function (n) {
-    segments = segments.filter(function (s) { return !(s.ax === n.ax && s.ay === n.ay && s.bx === n.bx && s.by === n.by && !!s.isWire === !!n.isWire); });
-    segments.push(n); made++;
-  });
-  return made;
-}
-function cmdMoveSelector(sel, dest, groupOffset) {
-  var items = cmdObjectsBySelector(sel), dx = 0, dy = 0, moved = 0;
-  if (!items.length) return 0;
-  if (groupOffset) { dx = dest.gx; dy = dest.gy; }
-  else if (sel.kind === 'coord') { dx = dest.gx - sel.coord.gx; dy = dest.gy - sel.coord.gy; }
-  else if (sel.kind === 'range') { dx = dest.gx - sel.range.x1; dy = dest.gy - sel.range.y1; }
-  else {
-    var box = cmdBoxForItems(items);
-    dx = dest.gx - box.x1; dy = dest.gy - box.y1;
-  }
-  items.forEach(function (it) {
-    if (it.kind === 'point' || it.kind === 'deco') { it.obj.gx = snap05(it.obj.gx + dx); it.obj.gy = snap05(it.obj.gy + dy); moved++; }
-    else { it.obj.ax = snap05(it.obj.ax + dx); it.obj.ay = snap05(it.obj.ay + dy); it.obj.bx = snap05(it.obj.bx + dx); it.obj.by = snap05(it.obj.by + dy); moved++; }
-  });
-  var np = new Map(); points.forEach(function (v) { np.set(key(v.gx, v.gy), v); }); points = np;
-  var nd = new Map(); decorations.forEach(function (v) { nd.set(key(v.gx, v.gy), v); }); decorations = nd;
-  return moved;
-}
-function cmdBoxForItems(items) {
-  var r = { x1: INF, y1: INF, x2: -INF, y2: -INF };
-  items.forEach(function (it) {
-    var o = it.obj;
-    if (it.kind === 'segment') {
-      r.x1 = Math.min(r.x1, o.ax, o.bx); r.y1 = Math.min(r.y1, o.ay, o.by); r.x2 = Math.max(r.x2, o.ax, o.bx); r.y2 = Math.max(r.y2, o.ay, o.by);
-    } else {
-      r.x1 = Math.min(r.x1, o.gx); r.y1 = Math.min(r.y1, o.gy); r.x2 = Math.max(r.x2, o.gx); r.y2 = Math.max(r.y2, o.gy);
-    }
-  });
-  return r;
-}
-function cmdSetColor(sel, args, out) {
-  var fill = null, stroke = null;
-  args.forEach(function (a) {
-    var p = a.split('='), k = (p[0] || '').toLowerCase(), v = p.slice(1).join('=');
-    if (k === 'заливка' || k === 'цвет') fill = v;
-    if (k === 'контур' || k === 'обводка') stroke = v;
-  });
-  cmdObjectsBySelector(sel).forEach(function (it) {
-    var o = it.obj;
-    if (it.kind === 'segment') { if (fill) o.color = fill; if (stroke) o.strokeColor = stroke; return; }
-    if (o.type === 'installer' || o.type === 'group' || o.type === 'command' || o.type === 'wire' || o.type === 'button') {
-      out.push({ cls: 'warn', text: 'Технический объект ' + (DECO_NAMES[o.type] || o.type) + ' пропущен командой цвет.' });
-      return;
-    }
-    if (fill) o.color = fill;
-    if (stroke) o.strokeColor = stroke;
-  });
-}
-function cmdSetText(c, text, size) {
-  var k = key(c.gx, c.gy), pt = points.get(k), dec = decorations.get(k);
-  if (pt) { pt.label = text; if (size) pt.fontSize = size; return true; }
-  if (dec && dec.type === 'text') { dec.text = text; if (size) dec.fontSize = size; return true; }
-  var n = newDeco('text', c.gx, c.gy);
-  n.text = text; if (size) n.fontSize = size;
-  decorations.set(k, n);
-  return true;
-}
-function cmdValidate(code) {
-  var lines = code.split(/\r?\n/), commands = [], errors = [];
-  lines.forEach(function (raw, idx) {
-    var lineNo = idx + 1, line = cmdStripComment(raw);
-    if (!line) return;
-    var tokens;
-    try { tokens = cmdTokenize(line, lineNo); } catch (e) { errors.push(e.message); return; }
-    if (!tokens.length) return;
-    var name = tokens[0].toLowerCase();
-    function err(msg) { errors.push('Строка ' + lineNo + ': ' + msg); }
-    function need(n, hint) { if (tokens.length < n) { err(hint); return false; } return true; }
-    if (name === 'сообщить' || name === 'печать') { if (need(2, 'нужен текст в кавычках.')) commands.push({ line: lineNo, cmd: name, text: tokens.slice(1).join(' ') }); }
-    else if (name === 'поставить') {
-      if (!need(3, 'пример: поставить точка 3;4 текст=\"A\".')) return;
-      if (tokens[1].toLowerCase() !== 'точка') { err('пока можно поставить только точку.'); return; }
-      var pc = cmdParseCoord(tokens[2]); if (!pc) { err('неверная координата.'); return; }
-      commands.push({ line: lineNo, cmd: 'поставить', coord: pc, args: tokens.slice(3) });
-    } else if (name === 'линия') {
-      if (!need(3, 'пример: линия 0;0 3;0 стрелка=конец.')) return;
-      var a = cmdParseCoord(tokens[1]), b = cmdParseCoord(tokens[2]); if (!a || !b) { err('нужны две координаты.'); return; }
-      commands.push({ line: lineNo, cmd: 'линия', a: a, b: b, args: tokens.slice(3) });
-    } else if (name === 'удалить') {
-      if (!need(2, 'нужна координата, диапазон или группа #N.')) return;
-      var ds = cmdSelector(tokens[1]); if (!ds) { err('не понял адрес объекта.'); return; }
-      commands.push({ line: lineNo, cmd: 'удалить', sel: ds });
-    } else if (name === 'копировать') {
-      if (!need(4, 'пример: копировать 0;0...10;5 в 5;7.')) return;
-      var cr = cmdParseRange(tokens[1]), cc = cmdParseCoord(tokens[3]); if (!cr || tokens[2].toLowerCase() !== 'в' || !cc) { err('пример: копировать 0;0...10;5 в 5;7.'); return; }
-      commands.push({ line: lineNo, cmd: 'копировать', range: cr, dest: cc });
-    } else if (name === 'переместить') {
-      if (!need(4, 'пример: переместить 0;0...3;3 на 5;7.')) return;
-      var ms = cmdSelector(tokens[1]), mc = cmdParseCoord(tokens[3]); if (!ms || tokens[2].toLowerCase() !== 'на' || !mc) { err('пример: переместить #1 на 2;0.'); return; }
-      commands.push({ line: lineNo, cmd: 'переместить', sel: ms, dest: mc });
-    } else if (name === 'цвет') {
-      if (!need(3, 'пример: цвет 3;4 заливка=#ff0000 контур=#000.')) return;
-      var cs = cmdSelector(tokens[1]); if (!cs) { err('не понял адрес для цвета.'); return; }
-      commands.push({ line: lineNo, cmd: 'цвет', sel: cs, args: tokens.slice(2) });
-    } else if (name === 'текст') {
-      if (!need(3, 'пример: текст 3;4 \"Привет\" размер=20.')) return;
-      var tc = cmdParseCoord(tokens[1]); if (!tc) { err('неверная координата текста.'); return; }
-      var sz = null;
-      tokens.slice(3).forEach(function (a) { var p = a.split('='); if (p[0].toLowerCase() === 'размер') sz = cmdParseNum(p[1]); });
-      commands.push({ line: lineNo, cmd: 'текст', coord: tc, text: tokens[2], size: sz });
-    } else if (name === 'группа') {
-      if (!need(4, 'пример: группа добавить 0;0...5;3 #7.')) return;
-      var gr = cmdParseRange(tokens[2]), gn = cmdParseGroup(tokens[3]); if (tokens[1].toLowerCase() !== 'добавить' || !gr || gn == null) { err('пример: группа добавить 0;0...5;3 #7.'); return; }
-      commands.push({ line: lineNo, cmd: 'группа', range: gr, group: gn });
-    } else if (name === 'камера') {
-      if (!need(2, 'нужна координата камеры.')) return;
-      var vc = cmdParseCoord(tokens[1]); if (!vc) { err('неверная координата камеры.'); return; }
-      commands.push({ line: lineNo, cmd: 'камера', coord: vc });
-    } else if (name === 'нажать' || name === 'зажать' || name === 'отжать') {
-      if (!need(2, 'нужна координата кнопки.')) return;
-      var bc = cmdParseCoord(tokens[1]); if (!bc) { err('неверная координата кнопки.'); return; }
-      commands.push({ line: lineNo, cmd: name, coord: bc });
-    } else if (name === 'ждать' || name === 'повторить' || name === 'если') {
-      err('эта сложная команда заложена на следующий этап и пока не выполняется.');
-    } else {
-      var hint = name === 'постваить' ? ' Может быть, \"поставить\"?' : '';
-      err('нет команды \"' + tokens[0] + '\".' + hint);
-    }
-  });
-  if (commands.length > CMD_LIMIT) errors.push('Слишком много команд: максимум ' + CMD_LIMIT + '.');
-  return { ok: !errors.length, commands: commands, errors: errors };
-}
-function cmdExecute(commands, dec) {
-  var out = [], changed = 0;
-  commandPrintBuffer = $('printModal').classList.contains('show') ? $('printText').textContent : '';
-  for (var i = 0; i < commands.length; i++) {
-    var c = commands[i], stillHere = decorations.get(key(dec.gx, dec.gy)) === dec;
-    if (!stillHere) { out.push({ cls: 'warn', text: 'Строка ' + c.line + ': командный блок удалён, выполнение остановлено.' }); break; }
-    if (changed > CMD_OBJECT_LIMIT) { out.push({ cls: 'err', text: 'Лимит изменений превышен, выполнение остановлено.' }); break; }
-    if (c.cmd === 'сообщить') out.push({ cls: 'msg', text: c.text });
-    else if (c.cmd === 'печать') cmdWritePrint(c.text);
-    else if (c.cmd === 'поставить') {
-      var text = null;
-      c.args.forEach(function (a) { var p = a.split('='); if (p[0].toLowerCase() === 'текст') text = p.slice(1).join('='); });
-      var pt = { gx: c.coord.gx, gy: c.coord.gy, label: text == null ? '1' : text, fontSize: textBaseFont, color: '#000', strokeColor: null, labelColor: '#fff', labelStrokeColor: '#000', textDir: defaultTextDir, groups: [] };
-      points.set(key(pt.gx, pt.gy), pt); changed++;
-    } else if (c.cmd === 'линия') {
-      var seg = { ax: c.a.gx, ay: c.a.gy, bx: c.b.gx, by: c.b.gy, color: null, strokeColor: null, arrowA: false, arrowB: false, isWire: false, speedInf: false, groups: [] };
-      c.args.forEach(function (a) { var p = a.split('='); if (p[0].toLowerCase() === 'стрелка' && p[1] === 'конец') seg.arrowB = true; });
-      segments.push(seg); changed++;
-    } else if (c.cmd === 'удалить') { cmdDeleteSelector(c.sel); changed++; }
-    else if (c.cmd === 'копировать') changed += cmdCopyRange(c.range, c.dest);
-    else if (c.cmd === 'переместить') changed += cmdMoveSelector(c.sel, c.dest, c.sel.kind === 'group');
-    else if (c.cmd === 'цвет') { cmdSetColor(c.sel, c.args, out); changed++; }
-    else if (c.cmd === 'текст') { cmdSetText(c.coord, c.text, c.size); changed++; }
-    else if (c.cmd === 'группа') {
-      if (!groupReg.has(c.group)) groupReg.set(c.group, { parent: null });
-      cmdObjectsBySelector({ kind: 'range', range: c.range }).forEach(function (it) {
-        var o = it.obj, arr = (o.groups || []).slice();
-        if (arr.indexOf(c.group) === -1) { arr.push(c.group); o.groups = arr; changed++; }
-      });
-    } else if (c.cmd === 'камера') {
-      view.x = window.innerWidth / 2 - c.coord.gx * CELL * view.k;
-      view.y = window.innerHeight / 2 - c.coord.gy * CELL * view.k;
-      applyView();
-    } else if (c.cmd === 'нажать' || c.cmd === 'зажать' || c.cmd === 'отжать') {
-      var d = decorations.get(key(c.coord.gx, c.coord.gy));
-      if (!d || d.type !== 'button') out.push({ cls: 'warn', text: 'Строка ' + c.line + ': в этой координате нет кнопки.' });
-      else if (c.cmd === 'нажать') {
-        if (d._pt) clearTimeout(d._pt);
-        d.pulse = true;
-        d._pt = setTimeout(function (btn) { return function () { btn.pulse = false; btn._pt = null; render(); }; }(d), 500);
-        changed++;
-      }
-      else { d.toggleState = c.cmd === 'зажать'; changed++; }
-    }
-  }
-  return { changed: changed, out: out };
-}
-function commandValidateAndMaybeSave(showOk) {
-  if (!commandTarget || decorations.get(key(commandTarget.gx, commandTarget.gy)) !== commandTarget) return;
-  var parsed = cmdValidate($('cmdText').value);
-  if (!parsed.ok) {
-    cmdConsoleLines(parsed.errors.map(function (e) { return { cls: 'err', text: e }; }));
-    return null;
-  }
-  var before = commandTarget.code || '', after = $('cmdText').value;
-  if (before !== after) {
-    commandTarget.code = after;
-    pushHistory({ type: 'EDIT_CMD', dec: commandTarget, o: before, n: after, target: objCenter(commandTarget) });
-  }
-  if (showOk) cmdConsoleLines([{ cls: 'ok', text: 'Код проверен и сохранён. Команд: ' + parsed.commands.length + '.' }]);
-  return parsed;
-}
-function applyCommandCode() {
-  commandValidateAndMaybeSave(true);
-}
-function runCommandBlock(dec) {
-  if (!dec || decorations.get(key(dec.gx, dec.gy)) !== dec) return;
-  var code = ($('cmdOverlay').classList.contains('show') && commandTarget === dec) ? $('cmdText').value : (dec.code || '');
-  var parsed = cmdValidate(code);
-  if (!parsed.ok) {
-    var errs = parsed.errors.map(function (e) { return { cls: 'err', text: e }; });
-    if ($('cmdOverlay').classList.contains('show') && commandTarget === dec) cmdConsoleLines(errs);
-    else logOnly('Командный блок: ошибка проверки кода', '#d32f2f', dec.gx, dec.gy);
-    return;
-  }
-  if ($('cmdOverlay').classList.contains('show') && commandTarget === dec && dec.code !== code) dec.code = code;
-  var before = cmdSnapshotBoard(), result = cmdExecute(parsed.commands, dec), after = cmdSnapshotBoard();
-  var lines = result.out.slice();
-  lines.unshift({ cls: 'ok', text: 'Выполнено команд: ' + parsed.commands.length + '. Изменений: ' + result.changed + '.' });
-  if ($('cmdOverlay').classList.contains('show') && commandTarget === dec) cmdConsoleLines(lines);
-  if (JSON.stringify(before) !== JSON.stringify(after)) {
-    pushHistory({ type: 'CMD', msg: 'Командный блок: выполнено команд ' + parsed.commands.length, ops: [
-      { u: function () { cmdRestoreBoard(before); }, d: function () { cmdRestoreBoard(after); } }
-    ], target: { gx: dec.gx, gy: dec.gy } });
-  } else if (!$('cmdOverlay').classList.contains('show')) logOnly('Командный блок: выполнено без изменений', '#d9692f', dec.gx, dec.gy);
-  render();
-}
-$('cmdText').addEventListener('input', syncCommandLines);
-$('cmdText').addEventListener('scroll', syncCommandLines);
-$('cmdApply').addEventListener('click', applyCommandCode);
-$('cmdRun').addEventListener('click', function () { if (commandTarget) runCommandBlock(commandTarget); });
-$('cmdHelp').addEventListener('click', function () { showInfo('Командный блок', 'Команды пишутся по одной на строку. Комментарии начинаются с //.\n\nПримеры:\nсообщить \"Готово\"\nПечать \"Готово!\\nСкопировано\"\nпоставить точка 3;4 текст=\"A\"\nлиния 0;0 3;0 стрелка=конец\nудалить 3;4\nкопировать 0;0...10;5 в 5;7\nпереместить #1 на 2;0\nцвет 3;4 заливка=#ff0000 контур=#000\nтекст 3;4 \"Привет\" размер=20\nгруппа добавить 0;0...5;3 #7\nнажать 2;2\nзажать 2;2\nотжать 2;2\nкамера 10;5\n\nСложные команды ждать/повторить/если зарезервированы для следующего этапа.'); });
-$('cmdClear').addEventListener('click', cmdConsoleClear);
-$('cmdCloseBtn').addEventListener('click', function () {
-  function close() { $('cmdOverlay').classList.remove('show'); commandTarget = null; }
-  if (commandTarget && $('cmdText').value !== (commandTarget.code || '')) showConfirm('Закрыть без сохранения?', 'Изменения кода не сохранятся.', close);
-  else close();
-});
-$('cmdToggleBtn').addEventListener('click', function () {
-  var minimized = $('cmdBox').classList.toggle('minimized'); $('cmdOverlay').classList.toggle('minimized', minimized);
-});
-makeDraggablePanel($('cmdBox'), $('cmdDragHeader'));
 
 /* ===== ЗАПУСК ===== */
 function updatePanelLayout() {
@@ -4927,7 +6650,7 @@ window.addEventListener('resize', function () { applyView(); positionEditor(); u
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updatePanelLayout).observe($('bottomBar'));
 // Вне полей ввода браузерное меню не перекрывает меню и подсказки редактора.
 document.addEventListener('contextmenu', function (e) {
-  if (!e.target.closest('input, textarea, [contenteditable="true"], #printText, #exportText, #cmdConsole')) e.preventDefault();
+  if (!e.target.closest('input, textarea, [contenteditable="true"], #printText, #cmdConsole')) e.preventDefault();
 });
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', positionEditor);

@@ -39,7 +39,8 @@ function snapDeco(d) {
     o.g2 = d.g2 ? { gx: d.g2.gx, gy: d.g2.gy } : null;
     o.gopt = safeClone(d.gopt || defaultGopt());
   }
-  if (d.type === 'command') o.code = d.code || '';
+  if (d.name) o.name = d.name;
+  if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -53,7 +54,8 @@ function makeDeco(s, x, y, dx, dy) {
     nd.g2 = s.g2 ? { gx: snap05(s.g2.gx + dx), gy: snap05(s.g2.gy + dy) } : null;
     nd.gopt = safeClone(s.gopt || defaultGopt());
   }
-  if (s.type === 'command') nd.code = s.code || '';
+  if (s.name) nd.name = s.name;
+  if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
   return nd;
 }
 function newDeco(type, gx, gy) {
@@ -81,6 +83,7 @@ function closeCustomPlacement() { pendingCustom = null; customOverlay.classList.
 function closePaste() { pendingPaste = null; pasteDrag = null; pasteOverlay.classList.remove('show'); resetFloatingPanel(pasteActionsPanel); }
 
 function setPlacementMode(mode) {
+  clearFieldAction();
   closePaste(); closeCustomPlacement();
   if (selectMode) setSelectMode(false);
   var same;
@@ -92,6 +95,7 @@ function setPlacementMode(mode) {
   updateButtonStates(); render();
 }
 function setSelectMode(on) {
+  clearFieldAction();
   closePaste(); closeCustomPlacement();
   selectMode = !!on;
   if (selectMode) { placementMode = null; firstPoint = null; secondPoint = null; selectedLabelKey = null; selectedDecoKey = null; }
@@ -254,8 +258,8 @@ function generateCustomIcon(tpl, opts) {
 function createCustomObject() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
-  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
+  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (selectedObjs().length < 2) { showInfo('Мало объектов', 'Для своего объекта выделите минимум 2 объекта.'); return; }
   var free = customSlots.indexOf(null);
@@ -289,14 +293,14 @@ function placeCustomCore(gx, gy, tpl) {
   });
   tpl.points.forEach(function (p) {
     var np = addPoint(snap05(p.gx + gx), snap05(p.gy + gy));
-    if (np) { np.label = p.label; np.fontSize = p.fontSize; np.color = p.color; np.strokeColor = p.strokeColor; np.labelColor = p.labelColor; np.labelStrokeColor = p.labelStrokeColor; np.textDir = p.textDir || 'up'; np.noDot = !!p.noDot; np.groups = knownGroups(p.groups); np.labelGroups = knownGroups(p.labelGroups); aP.push(np); }
+    if (np) { np.label = p.label; np.name = p.name; np.fontSize = p.fontSize; np.color = p.color; np.strokeColor = p.strokeColor; np.labelColor = p.labelColor; np.labelStrokeColor = p.labelStrokeColor; np.textDir = p.textDir || 'up'; np.noDot = !!p.noDot; np.groups = knownGroups(p.groups); np.labelGroups = knownGroups(p.labelGroups); aP.push(np); }
   });
   tpl.segments.forEach(function (s) {
     var ax = snap05(s.ax + gx), ay = snap05(s.ay + gy), bx = snap05(s.bx + gx), by = snap05(s.by + gy);
     if (s.isWire) {
       if (wireExists(ax, ay, bx, by)) return;
     } else if (segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
   return { aP: aP, aS: aS, aD: aD };
@@ -357,7 +361,13 @@ function renderCustomPanel() {
     btn.dataset.customIndex = slotIdx;
     btn.style.backgroundColor = tpl.groupColor || '#e0e0e0';
     btn.innerHTML = generateCustomIcon(tpl);
-    if (tpl.name) { var n = document.createElement('div'); n.className = 'custom-obj-name'; n.textContent = tpl.name; btn.appendChild(n); }
+    if (tpl.name) {
+      var n = document.createElement('div'); n.className = 'custom-obj-name';
+      var commandTemplate = tpl.decorations.length === 1 && tpl.decorations[0].type === 'command' && !tpl.points.length && !tpl.segments.length;
+      n.textContent = commandTemplate && tpl.name === 'Командный блок' ? 'Шаблон команды' : tpl.name;
+      if (commandTemplate) btn.title = 'Шаблон командного блока';
+      btn.appendChild(n);
+    }
     btn.addEventListener('contextmenu', function (e) {
       e.preventDefault(); e.stopPropagation(); cancel();
       if (e.pointerType === 'touch' || btn._lp) return;

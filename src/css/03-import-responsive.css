@@ -1,0 +1,91 @@
+/* ===== ИМПОРТ ТЕКСТА ===== */
+#btnImport { margin-left: auto; align-self: center; padding: 6px 12px; border-radius: 8px; border: 1px solid #d0d0d0; background: #e0e0e0; color: #333; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+#btnImport:active { background: #d0d0d0; }
+#exportModal { z-index: 92; }
+.export-box { width: 94vw; max-width: 640px; max-height: 86dvh; display: flex; flex-direction: column; padding: 12px 14px; }
+.export-box .title, .export-box .btn-row { flex-shrink: 0; }
+#exportExit { background: #fff; color: #444; border: 1px solid #bbb; }
+
+/* Панели остаются доступными на узких и невысоких экранах. */
+:root { --bottom-bar-height: 258px; }
+.right-controls-column { min-width: 0; }
+.top-row { flex-wrap: wrap; }
+#decoPanel, #triggersPanel, #customPanel {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain;
+}
+#selectActions, #pasteActions, #customPlacementActions, #instPickActions {
+  bottom: calc(var(--bottom-bar-height) + 18px);
+  max-height: calc(100dvh - 16px); overflow-y: auto;
+}
+.modal-overlay:not(.show) { visibility: hidden; }
+.modal-box { min-width: min(280px, 94vw); max-height: 94dvh; overflow-y: auto; }
+.inst-body, .log-main-area, #logContent { min-height: 0; }
+.log-header, .inst-body > .inst-line { flex-shrink: 0; }
+#ctrlTooltip { max-width: min(240px, calc(100vw - 16px)); }
+@media (max-height: 700px) {
+}
+
+#invHead { align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 5px; background: #f7f8fa; }
+#invBody { grid-template-columns: repeat(auto-fill, minmax(94px, 118px)); justify-content: center; gap: 9px; scrollbar-gutter: stable; }
+.inv-actions { display: flex; gap: 6px; }
+#invCancel,#invApply { margin: 0; min-height: 36px; border: 1px solid #bec7d0; border-radius: 6px; padding: 5px 10px; font: 650 13px system-ui,sans-serif; }
+#invApply { background: #18684a; color: #fff; cursor: pointer; }
+#invApply:disabled { opacity: .5; cursor: default; }
+.inv-item { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 2.45em; place-items: center; min-width: 0; aspect-ratio: 1; padding: 6px; border: 1px solid #bfc9d3; border-radius: 8px; background: #fcfdff; color: #293747; font: 600 11px/1.2 system-ui,sans-serif; cursor: pointer; }
+.inv-item:hover { border-color: #527b9e; background: #f3f7fa; }
+.inv-item.selected { border-color: #18774c; box-shadow: inset 0 0 0 1px #18774c; background: #effaf2; }
+.inv-item.selected::after { content: '✓'; position: absolute; top: 4px; right: 4px; color: #15683c; background: #e5f7ea; border-radius: 50%; width: 16px; height: 16px; line-height: 16px; }
+.inv-preview { width: 100%; height: 100%; min-height: 0; padding: 5px; display: grid; place-items: center; }
+.inv-preview svg { width: 100%; height: 100%; max-width: 72px; max-height: 72px; display: block; }
+.inv-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+#invBody .inv-empty { grid-column: 1/-1; }
+#decoPanel,#triggersPanel,#customPanel { gap: 4px; }
+#decoPanel .deco-btn,#triggersPanel .deco-btn,#customPanel .deco-btn { min-width: 0; }
+#decoPanel .deco-btn.active,#triggersPanel .deco-btn.active,#customPanel .deco-btn.active { outline: 2px solid #165b93; outline-offset: -2px; }
+#decoPanel .deco-btn:focus-visible,#triggersPanel .deco-btn:focus-visible,#customPanel .deco-btn:focus-visible { outline: 2px solid #165b93; outline-offset: -2px; }
+.modal-box,.inst-box,#logBox { box-shadow: 0 8px 24px #17232c33; }
+@media (max-width: 400px) {
+  #invBody { grid-template-columns: repeat(auto-fill, minmax(82px, 100px)); gap: 5px; padding: 6px; }
+}
+#decoPanel .deco-btn[data-deco="square"],#decoPanel .deco-btn[data-deco="circle"],#decoPanel .deco-btn[data-deco="triangle"] { border-bottom-color: #7e9c82; }
+#decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
+#triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
+#triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }
+
+#controls {
+  --control-size: clamp(32px, 5.2dvh, 50px);
+  --control-gap: clamp(4px, 1dvh, 10px);
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: clamp(8px, calc(var(--bottom-bar-height) + 10px), calc(100dvh - 4 * var(--control-size) - 3 * var(--control-gap) - 6px));
+  flex-direction: column;
+  gap: var(--control-gap);
+}
+#controls button { width: var(--control-size); height: var(--control-size); font-size: clamp(19px, 3dvh, 26px); }
+#exportModal .export-box { gap: 10px; text-align: left; }
+#importText { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #aebccd; border-radius: 6px; resize: vertical; font: inherit; }
+#importTextStatus { color: #a1202d; margin: 0; }
+#importTextStatus:empty { display: none; }
+#fieldActionBar {
+  position: fixed;
+  z-index: 31;
+  left: 50%;
+  bottom: min(calc(var(--bottom-bar-height) + 10px), 55dvh);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(390px, 75vw);
+  padding: 7px 9px;
+  background: #fff;
+  color: #153655;
+  border: 1px solid #819fb9;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px #17232c22;
+  font: 650 12px system-ui, sans-serif;
+}
+#fieldActionBar[hidden] { display: none; }
+#fieldActionCancel { border: 1px solid #c5ced8; padding: 6px 9px; border-radius: 6px; background: #f3f6f9; color: #263648; cursor: pointer; }
+#aboutModal .modal-box { min-width: min(320px, 94vw) !important; }
+#infoText,#aboutText { overflow-wrap: anywhere; }
+#deleteActions .field-object-actions { flex-wrap: wrap; }

@@ -1,0 +1,108 @@
+/* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
+var saveReady = false, saveTimer = null;
+function saveState() {
+  if (!saveReady) return;
+  try {
+    var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont };
+    points.forEach(function (v) { o.p.push(v); });
+    segments.forEach(function (s) {
+      var c = Object.assign({}, s);
+      delete c.active; delete c.full; delete c.lit; delete c.pk;
+      o.s.push(c);
+    });
+    decorations.forEach(function (d) {
+      var c = Object.assign({}, d);
+      ['_on', '_off', '_pt', '_was', 'isActive', 'pulse'].forEach(function (k) { delete c[k]; });
+      o.d.push(c);
+    });
+    localStorage.setItem('setka5_2_v1', JSON.stringify(o));
+  } catch (_) {}
+}
+function scheduleSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () { saveTimer = null; saveState(); }, 400);
+}
+function loadState() {
+  try {
+    var raw = localStorage.getItem('setka5_2_v1');
+    if (raw) {
+      var o = JSON.parse(raw);
+      // сначала собираем всё во временные переменные: если файл повреждён, текущее состояние не пострадает
+      var np = new Map(), ns = [], nd = new Map();
+      o.p.forEach(function (v) { np.set(key(v.gx, v.gy), v); });
+      o.s.forEach(function (s) { s.active = false; ns.push(s); });
+      o.d.forEach(function (d) { d.isActive = false; nd.set(key(d.gx, d.gy), d); });
+      points = np; segments = ns; decorations = nd;
+      if (Array.isArray(o.c) && o.c.length === LIBRARY_SIZE) customSlots = o.c;
+      regRestore(o.g || []);
+      if (o.f != null) textBaseFont = o.f;
+      sanitizeGroups();
+    }
+  } catch (_) {}
+  saveReady = true;
+}
+window.addEventListener('pagehide', saveState);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveState(); });
+
+/* ===== ЖУРНАЛ И ТЕКСТОВЫЙ ВЫВОД 5_2 ===== */
+var journalEntries = [];
+function fmtXY(gx, gy) { return gx == null || gy == null ? '' : '(' + gx + '; ' + gy + ')'; }
+function itemText(item) {
+  if (!item) return 'предмет';
+  if (item.kind === 'point') return 'точка';
+  if (item.kind === 'custom') return item.tpl.name || 'свой объект';
+  return DECO_NAMES[item.type] || item.type;
+}
+function journalAdd(category, message, details) {
+  journalEntries.push(makeTimeStamp().time + ' [' + category + '] ' + message + (details && details.length ? '\n' + details.join('\n') : ''));
+  if (journalEntries.length > 1000) journalEntries.shift();
+}
+function journalFromAction(action, mode) {
+  var c = actionCenter(action);
+  journalAdd(mode === 'undo' ? 'Отмена' : mode === 'redo' ? 'Повтор' : 'Действие', describeAction(action).msg + (c ? ' ' + fmtXY(c.gx, c.gy) : ''), []);
+}
+function copyOutput(id) {
+  var value = $(id).textContent;
+  if (window.navigator.clipboard && window.navigator.clipboard.writeText) {
+    window.navigator.clipboard.writeText(value).catch(function () { showInfo('Копирование', 'Выделите текст и скопируйте его вручную.'); });
+  } else showInfo('Копирование', 'Выделите текст и скопируйте его вручную.');
+}
+$('printCopy').addEventListener('click', function () { copyOutput('printText'); });
+$('printClose').addEventListener('click', function () { $('printModal').classList.remove('show'); });
+
+/* ===== ЗАПУСК ===== */
+function updatePanelLayout() {
+  document.documentElement.style.setProperty('--bottom-bar-height', $('bottomBar').getBoundingClientRect().height + 'px');
+  document.querySelectorAll('.modal-overlay.show .modal-box, #logBox, #instBox, #cmdBox, #deleteActions, #selectActions, #pasteActions, #customPlacementActions, #instPickActions').forEach(function (panel) {
+    if (!panel.offsetWidth || panel.style.transform !== 'none') return;
+    var r = panel.getBoundingClientRect(); placePanelInViewport(panel, r.left, r.top);
+  });
+}
+window.addEventListener('resize', function () { applyView(); positionEditor(); updatePanelLayout(); });
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updatePanelLayout).observe($('bottomBar'));
+// Вне полей ввода браузерное меню не перекрывает меню и подсказки редактора.
+document.addEventListener('contextmenu', function (e) {
+  if (!e.target.closest('input, textarea, [contenteditable="true"], #printText, #cmdConsole')) e.preventDefault();
+});
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', positionEditor);
+  window.visualViewport.addEventListener('scroll', positionEditor);
+}
+btnUndo.addEventListener('click', undo);
+btnRedo.addEventListener('click', redo);
+
+initColorGrid();
+makeDraggable(document.querySelector('#colorPalette .modal-box'));
+makeDraggable(document.querySelector('#textColorChoice .modal-box'));
+makeDraggable(document.querySelector('#arrowModal .modal-box'));
+makeDraggable(document.querySelector('#grpModal .modal-box'));
+fillEmpties('decoPanel');
+fillEmpties('triggersPanel');
+loadState(); // ПРАВКА: загрузка сохранённого состояния до первой отрисовки
+renderCustomPanel();
+baseFontInput.value = String(textBaseFont);
+updateButtonStates(); updateUndoRedoUI(); updateTopBarDirUI();
+render(); centerOn(0, 0, 1);
+updatePanelLayout();
+
+})();

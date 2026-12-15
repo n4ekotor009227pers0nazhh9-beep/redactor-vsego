@@ -114,7 +114,7 @@ function applyAction(a, mode) {
   } else if (a.type === 'GROUPS') {
     a.obj.groups = (u ? a.o : a.n).slice();
     if (a.regO) regRestore(u ? a.regO : a.regN);
-  } else if (a.type === 'CMD') {
+  } else if (a.type === 'CMD' || a.type === 'MOVE_OBJECT') {
     if (u) { for (var ci = a.ops.length - 1; ci >= 0; ci--) a.ops[ci].u(); }
     else a.ops.forEach(function (o) { o.d(); });
   } else if (a.type === 'EDIT_CMD') {
@@ -484,7 +484,7 @@ function processInstallers() {
   list.forEach(function (d) {
     var act = !!d.isActive;
     if (d.type === 'command') {
-      if (act && !d._was && d.code) setTimeout(function () { runCommandBlock(d); }, 0);
+      if (act && !d._was && d.code) setTimeout(function () { runCommandBlock(d, { triggered: true }); }, 0);
       d._was = act; return;
     }
     if (d.type === 'group') {

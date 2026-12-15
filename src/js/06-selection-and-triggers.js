@@ -28,8 +28,8 @@ function selectedObjs() {
 function copySelected() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
-  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
+  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (!cP.length && !cS.length && !cD.length) return;
   var step = cD.some(function (d) { return CELL_TYPES.indexOf(d.type) !== -1; }) ? 1 : 0.5;
@@ -154,6 +154,7 @@ $('selectGrpDel').addEventListener('click', function (e) {
 pasteCancel.addEventListener('click', function (e) { e.stopPropagation(); closePaste(); render(); });
 pasteInsert.addEventListener('click', function (e) {
   e.stopPropagation(); if (!pendingPaste) return;
+  if (pendingPaste.singleObject && singlePasteBlocked(pendingPaste)) { fieldOccupied(); return; }
   var wg = $('pasteWithGroups').checked;
   var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy, aP = [], aS = [], aD = [];
   pendingPaste.decorations.forEach(function (d) {
@@ -164,16 +165,21 @@ pasteInsert.addEventListener('click', function (e) {
   });
   pendingPaste.points.forEach(function (pt) {
     var np = addPoint(pt.gx + pdx, pt.gy + pdy);
-    if (np) { np.label = pt.label; np.fontSize = pt.fontSize; np.color = pt.color; np.strokeColor = pt.strokeColor; np.labelColor = pt.labelColor; np.labelStrokeColor = pt.labelStrokeColor; np.textDir = pt.textDir || 'up'; np.noDot = !!pt.noDot; np.groups = wg ? knownGroups(pt.groups) : []; np.labelGroups = wg ? knownGroups(pt.labelGroups) : []; aP.push(np); }
+    if (np) { np.label = pt.label; np.name = pt.name; np.fontSize = pt.fontSize; np.color = pt.color; np.strokeColor = pt.strokeColor; np.labelColor = pt.labelColor; np.labelStrokeColor = pt.labelStrokeColor; np.textDir = pt.textDir || 'up'; np.noDot = !!pt.noDot; np.groups = wg ? knownGroups(pt.groups) : []; np.labelGroups = wg ? knownGroups(pt.labelGroups) : []; aP.push(np); }
   });
   pendingPaste.segments.forEach(function (s) {
     var ax = s.ax + pdx, ay = s.ay + pdy, bx = s.bx + pdx, by = s.by + pdy;
     if (s.isWire ? wireExists(ax, ay, bx, by) : segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: wg ? knownGroups(s.groups) : [] };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
   if (aP.length || aS.length || aD.length) {
     var ctr = aP.length ? objCenter(aP[0]) : (aD.length ? objCenter(aD[0]) : objCenter(aS[0]));
+    if (pendingPaste.singleObject) {
+      if (aP.length) lastPlaced = { kind: 'point', ...ctr, key: key(ctr.gx, ctr.gy) };
+      else if (aD.length) lastPlaced = { kind: 'deco', ...ctr, key: key(ctr.gx, ctr.gy) };
+      else lastPlaced = { kind: 'segment', ax: aS[0].ax, ay: aS[0].ay, bx: aS[0].bx, by: aS[0].by };
+    }
     pushHistory({ type: 'ADD', points: aP, segments: aS, decos: aD, target: ctr });
   }
   closePaste(); render();
