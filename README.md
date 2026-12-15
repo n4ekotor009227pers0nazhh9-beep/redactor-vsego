@@ -1,0 +1,2 @@
+# redactor-vsego
+Редактор всего
