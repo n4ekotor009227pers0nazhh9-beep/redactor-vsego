@@ -34,3 +34,56 @@
 #printText{flex:1 1 auto;min-height:60px;max-height:50dvh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;text-align:left;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#222;background:#fafafa;border:1px solid #eee;border-radius:8px;padding:8px;-webkit-user-select:text;user-select:text}
 #printCopy{background:#4caf50;color:#fff}
 
+
+#cmdBox { max-width: min(94vw, 680px); border: 1px solid #c9c5be; border-radius: 12px; box-shadow: 0 10px 24px #241e1633; }
+#cmdBox .log-header { flex: 0 0 38px; min-height: 38px; }
+.cmd-body { gap: 8px; padding: 10px; }
+.cmd-code { flex: 0 0 auto; min-height: 110px; max-height: 42dvh; resize: vertical; }
+.cmd-input { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+#cmdNums,#cmdHighlight,#cmdText { box-sizing: border-box; font: 13px/19px ui-monospace, Menlo, Consolas, monospace; tab-size: 4; }
+#cmdNums { flex: 0 0 4ch; color: #555; overflow: hidden; padding-bottom: 90dvh; }
+#cmdNums span,#cmdHighlight span { display: block; min-height: 19px; }
+#cmdHighlight,#cmdText { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 8px; white-space: pre; }
+#cmdHighlight { overflow: hidden; pointer-events: none; }
+#cmdHighlight span { width: max-content; min-width: 100%; }
+#cmdText { color: transparent; caret-color: #222; }
+#cmdText::selection { color: transparent; background: #4a89e149; }
+.cmd-error-line { background: #fae1e2; }
+.cmd-active-line { background: #e2ecfd; }
+.cmd-cat-output { color: #34576b; }
+.cmd-cat-create { color: #217342; }
+.cmd-cat-remove { color: #a32027; }
+.cmd-cat-style { color: #702879; }
+.cmd-cat-control { color: #5027a3; }
+.cmd-cat-comment { color: #526561; }
+.cmd-cat-action { color: #164e8a; }
+.cmd-btns { flex-wrap: wrap; }
+.cmd-btns button,.cmd-file-label { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 120px; min-height: 34px; padding: 5px 8px; border: 1px solid #bfc6ce; border-radius: 6px; background: #f5f7fa; font: 600 12px/1.3 system-ui,sans-serif; text-align: center; }
+.cmd-btns button:hover,.cmd-file-label:hover { filter: brightness(.92); cursor: pointer; }
+.cmd-btns button:active { transform: translateY(1px); }
+.cmd-btns button:disabled { opacity: .48; cursor: default; }
+.cmd-btns button:focus-visible,.cmd-file-label:focus-within,#cmdConsole button:focus-visible { outline: 2px solid #1565c0; outline-offset: -2px; }
+#cmdRun { background: #a94805; }
+#cmdApply { background: #22734b; }
+#cmdHelp { background: #f5f7fa; color: #263445; }
+.cmd-tools summary { font-size: 13px; font-weight: 650; color: #424751; cursor: pointer; padding: 3px 0; }
+.cmd-tools .cmd-btns { margin-top: 6px; }
+.cmd-safe { display: flex; align-items: center; gap: 6px; padding-top: 5px; font-size: 13px; }
+.cmd-file-label { position: relative; }
+.cmd-file-label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+#cmdConsole { flex: 0 0 auto; height: clamp(72px, 16dvh, 165px); }
+#cmdConsole button { display: block; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; overflow-wrap: anywhere; }
+#cmdConsole button:hover { text-decoration: underline; }
+#cmdMessage { z-index: 99; }
+#cmdReference { z-index: 97; }
+#cmdReference p { margin: 4px 0 8px; font-size: 13px; }
+#cmdExamples { max-height: 52dvh; overflow-y: auto; }
+#cmdMessageText { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 55dvh; overflow-y: auto; }
+.log-export { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+.log-export button,.log-export select { min-height: 30px; border: 1px solid #bfc6ce; border-radius: 6px; background: #f5f7fa; font: 600 12px system-ui,sans-serif; }
+#logReadModal { z-index: 98; }
+#logReadText { max-height: 56dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
+.log-export .log-import { flex: 0 1 auto; min-height: 30px; }
+#cmdBox.minimized { width: min(280px, 94vw) !important; }
+#cmdBox { transition: none; }
+#cmdHighlight { padding-right: 28px; padding-bottom: 28px; }

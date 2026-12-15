@@ -39,7 +39,8 @@ function snapDeco(d) {
     o.g2 = d.g2 ? { gx: d.g2.gx, gy: d.g2.gy } : null;
     o.gopt = safeClone(d.gopt || defaultGopt());
   }
-  if (d.type === 'command') o.code = d.code || '';
+  if (d.name) o.name = d.name;
+  if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -53,7 +54,8 @@ function makeDeco(s, x, y, dx, dy) {
     nd.g2 = s.g2 ? { gx: snap05(s.g2.gx + dx), gy: snap05(s.g2.gy + dy) } : null;
     nd.gopt = safeClone(s.gopt || defaultGopt());
   }
-  if (s.type === 'command') nd.code = s.code || '';
+  if (s.name) nd.name = s.name;
+  if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
   return nd;
 }
 function newDeco(type, gx, gy) {
@@ -254,8 +256,8 @@ function generateCustomIcon(tpl, opts) {
 function createCustomObject() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
-  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
+  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (selectedObjs().length < 2) { showInfo('Мало объектов', 'Для своего объекта выделите минимум 2 объекта.'); return; }
   var free = customSlots.indexOf(null);

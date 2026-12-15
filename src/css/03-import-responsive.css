@@ -33,3 +33,30 @@
   #controls { flex-direction: row; gap: 6px; }
   #controls button { width: 40px; height: 40px; font-size: 23px; }
 }
+
+#invHead { align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 5px; background: #f7f8fa; }
+#invBody { grid-template-columns: repeat(auto-fill, minmax(94px, 118px)); justify-content: center; gap: 9px; scrollbar-gutter: stable; }
+.inv-actions { display: flex; gap: 6px; }
+#invCancel,#invApply { margin: 0; min-height: 36px; border: 1px solid #bec7d0; border-radius: 6px; padding: 5px 10px; font: 650 13px system-ui,sans-serif; }
+#invApply { background: #18684a; color: #fff; cursor: pointer; }
+#invApply:disabled { opacity: .5; cursor: default; }
+.inv-item { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 2.45em; place-items: center; min-width: 0; aspect-ratio: 1; padding: 6px; border: 1px solid #bfc9d3; border-radius: 8px; background: #fcfdff; color: #293747; font: 600 11px/1.2 system-ui,sans-serif; cursor: pointer; }
+.inv-item:hover { border-color: #527b9e; background: #f3f7fa; }
+.inv-item.selected { border-color: #18774c; box-shadow: inset 0 0 0 1px #18774c; background: #effaf2; }
+.inv-item.selected::after { content: '✓'; position: absolute; top: 4px; right: 4px; color: #15683c; background: #e5f7ea; border-radius: 50%; width: 16px; height: 16px; line-height: 16px; }
+.inv-preview { width: 100%; height: 100%; min-height: 0; padding: 5px; display: grid; place-items: center; }
+.inv-preview svg { width: 100%; height: 100%; max-width: 72px; max-height: 72px; display: block; }
+.inv-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+#invBody .inv-empty { grid-column: 1/-1; }
+#decoPanel,#triggersPanel,#customPanel { gap: 4px; }
+#decoPanel .deco-btn,#triggersPanel .deco-btn,#customPanel .deco-btn { min-width: 0; }
+#decoPanel .deco-btn.active,#triggersPanel .deco-btn.active,#customPanel .deco-btn.active { outline: 2px solid #165b93; outline-offset: -2px; }
+#decoPanel .deco-btn:focus-visible,#triggersPanel .deco-btn:focus-visible,#customPanel .deco-btn:focus-visible { outline: 2px solid #165b93; outline-offset: -2px; }
+.modal-box,.inst-box,#logBox { box-shadow: 0 8px 24px #17232c33; }
+@media (max-width: 400px) {
+  #invBody { grid-template-columns: repeat(auto-fill, minmax(82px, 100px)); gap: 5px; padding: 6px; }
+}
+#decoPanel .deco-btn[data-deco="square"],#decoPanel .deco-btn[data-deco="circle"],#decoPanel .deco-btn[data-deco="triangle"] { border-bottom-color: #7e9c82; }
+#decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
+#triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
+#triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }

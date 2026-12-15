@@ -4,8 +4,8 @@
 
 Где менять:
 
-- `src/styles/` — вид и раскладка интерфейса;
-- `src/page/` — HTML-разметка;
+- `src/css/` — вид и раскладка интерфейса;
+- `src/html/` — HTML-разметка;
 - `src/js/01-core.js` — состояние, история и базовые функции;
 - `src/js/02-library-and-view.js` — библиотека объектов, сетка, масштаб и сигналы;
 - `src/js/03-rendering-and-hit-test.js` — отрисовка и поиск объекта под курсором;
@@ -16,7 +16,10 @@
 - `src/js/08-installer.js` — установщик блоков;
 - `src/js/09-field-interactions.js` — клики, ПКМ, жесты, колёсико и меню объектов;
 - `src/js/10-ui-bindings.js` — кнопки, подсказки, вкладки и логи;
-- `src/js/11-storage-command-startup.js` — сохранение, заглушка командного блока и запуск.
+- `src/js/11-storage-command-startup.js` — сохранение и запуск.
+- `src/js/12-command-language.js` — разбор команд и проверка синтаксиса;
+- `src/js/13-command-runtime.js` — исполнение, предпросмотр и отмена;
+- `src/js/14-command-editor.js` — интерфейс командного блока.
 
 После изменений выполнить из этой папки:
 
@@ -25,3 +28,5 @@ node build.mjs
 ```
 
 `manifest.json` задаёт точный порядок сборки. Обычно его менять не нужно.
+
+[Справочник по командным блокам](docs/command-blocks.md) · [Форматы истории действий](docs/action-history-format.md).

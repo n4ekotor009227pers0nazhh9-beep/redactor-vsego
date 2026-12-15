@@ -484,7 +484,7 @@ function processInstallers() {
   list.forEach(function (d) {
     var act = !!d.isActive;
     if (d.type === 'command') {
-      if (act && !d._was && d.code) setTimeout(function () { runCommandBlock(d); }, 0);
+      if (act && !d._was && d.code) setTimeout(function () { runCommandBlock(d, { triggered: true }); }, 0);
       d._was = act; return;
     }
     if (d.type === 'group') {

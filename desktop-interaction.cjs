@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const html = fs.readFileSync(path.join(__dirname, '..', 'Редактор иерархий 5_2', 'Запуск редактора 5_2.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, 'Запуск редактора 5_2.html'), 'utf8');
 let code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(code);
 class Element {
@@ -112,4 +112,47 @@ assert.equal(nodes.get('printText').textContent,'Готово!\nДа');
 a.undo();
 assert.equal(a.getPoint(1,0),undefined);
 assert.equal(a.getDeco(0,0).type,'command');
-console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser/execution/undo. DOM is mocked; visual rendering is not tested.');
+// Новые команды, проверка невыполненной ветки и предпросмотр без записи на поле.
+cmd.code = [
+  'пусть шаг = 0',
+  'если пусто ~2;0 {',
+  '  повторить 3 {',
+  '    пусть шаг = шаг + 1',
+  '  }',
+  '  поставить точка ~2;0 текст="Счёт: {шаг}" имя="результат"',
+  '} иначе {',
+  '  ошибка "Клетка занята"',
+  '}',
+  'группа добавить имя="результат" #17',
+  'цвет #17 заливка=#abc',
+].join('\n');
+a.runCommandBlock(cmd, { preview: true });
+assert.equal(a.getPoint(2, 0), undefined);
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(2, 0).label, 'Счёт: 3');
+assert.equal(a.getPoint(2, 0).color, '#abc');
+assert.equal(a.getPoint(2, 0).groups[0], 17);
+a.undo();
+assert.equal(a.getPoint(2, 0), undefined);
+assert.equal(a.getDeco(0, 0), cmd, 'undo preserves object references used by earlier history');
+
+cmd.code = 'поставить точка 4;0\nесли 2 < 1 {\n  несуществующая_команда\n}';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(4, 0), undefined, 'invalid syntax in an unchosen branch prevents all edits');
+cmd.code = 'поставить точка 5;0\nждать 0.1\nпоставить точка 6;0';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(5, 0), undefined, 'the staged board is private during a wait');
+const resume = Array.from(timers.values()).at(-1);
+resume();
+assert.equal(a.getPoint(5, 0).label, '1');
+assert.equal(a.getPoint(6, 0).label, '1');
+a.undo();
+assert.equal(a.getPoint(5, 0), undefined);
+assert.equal(a.getPoint(6, 0), undefined);
+
+cmd.commandSafe = true;
+cmd.code = 'поставить точка 7;0\nтекст здесь "Заменить блок"';
+a.runCommandBlock(cmd);
+assert.equal(a.getDeco(0, 0), cmd, 'safe mode prevents indirect replacement of the executing block');
+assert.equal(a.getPoint(7, 0), undefined);
+console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser, preview, execution, wait, safe mode and undo. DOM is mocked; visual rendering is not tested.');

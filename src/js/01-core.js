@@ -276,7 +276,7 @@ function pushHistory(action) {
   var noPlace = (action.type === 'COPY_TEMPLATE' || action.type === 'CREATE_TEMPLATE' || action.type === 'DELETE_TEMPLATE' ||
     action.type === 'DELETE_ALL_TEMPLATES' || action.type === 'EDIT_TEMPLATE' || action.type === 'CLEAR' || !ctr);
   var d = describeAction(action), ts = makeTimeStamp();
-  var entry = { time: ts.time, timeOnly: ts.timeOnly, msg: d.msg, color: d.color, tx: ctr ? ctr.gx : 0, ty: ctr ? ctr.gy : 0, hasPlace: !noPlace };
+  var entry = { type: action.type, time: ts.time, timeOnly: ts.timeOnly, msg: d.msg, color: d.color, tx: ctr ? ctr.gx : 0, ty: ctr ? ctr.gy : 0, hasPlace: !noPlace };
   actionLogs.push(entry); action.logEntry = entry;
   journalFromAction(action, '');
   if (actionLogs.length > 1000) actionLogs.shift();

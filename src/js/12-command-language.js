@@ -1,0 +1,342 @@
+function cmdStripComment(line) {
+  var out = '', quote = null, esc = false;
+  for (var i = 0; i < line.length; i++) {
+    var ch = line.charAt(i), next = line.charAt(i + 1);
+    if (esc) { out += ch; esc = false; continue; }
+    if (ch === '\\') { out += ch; esc = true; continue; }
+    if (quote) {
+      out += ch;
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; out += ch; continue; }
+    if (ch === '/' && next === '/') break;
+    out += ch;
+  }
+  return out.trim();
+}
+function cmdTokenize(line, lineNo) {
+  var tokens = [], quoted = new Set(), cur = '', quote = null, esc = false;
+  function push() { if (cur.length) { tokens.push(cur); cur = ''; } }
+  for (var i = 0; i < line.length; i++) {
+    var ch = line.charAt(i);
+    if (quote) {
+      if (esc) {
+        if (ch === 'n') cur += '\n';
+        else if (ch === '"' || ch === "'" || ch === '\\') cur += ch;
+        else cur += ch;
+        esc = false;
+      } else if (ch === '\\') esc = true;
+      else if (ch === quote) { quoted.add(tokens.length); tokens.push(cur); cur = ''; quote = null; }
+      else cur += ch;
+      continue;
+    }
+    if (/\s/.test(ch)) { push(); continue; }
+    if (ch === '"' || ch === "'") { if (cur && cur.charAt(cur.length - 1) !== '=') push(); quote = ch; continue; }
+    cur += ch;
+  }
+  if (quote) throw new Error('Строка ' + lineNo + ': не закрыта кавычка.');
+  if (esc) cur += '\\';
+  push();
+  tokens.quoted = quoted;
+  return tokens;
+}
+function cmdParseNum(v) {
+  if (!/^-?\d+(?:\.\d+)?$/.test(v)) return null;
+  const number = Number(v);
+  return Number.isFinite(number) ? number : null;
+}
+function cmdParseCoord(v) {
+  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/);
+  if (!m || m.slice(1).some(n => !Number.isFinite(Number(n)) || Math.abs(Number(n)) > 1e7)) return null;
+  return { gx: snap05(Number(m[1])), gy: snap05(Number(m[2])) };
+}
+function cmdParseRange(v) {
+  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)\.\.\.(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/);
+  if (!m || m.slice(1).some(n => !Number.isFinite(Number(n)) || Math.abs(Number(n)) > 1e7)) return null;
+  var x1 = snap05(Number(m[1])), y1 = snap05(Number(m[2])), x2 = snap05(Number(m[3])), y2 = snap05(Number(m[4]));
+  return { x1: Math.min(x1, x2), y1: Math.min(y1, y2), x2: Math.max(x1, x2), y2: Math.max(y1, y2) };
+}
+function cmdParseGroup(v) {
+  var m = String(v || '').match(/^#(\d+)$/);
+  return m && Number.isSafeInteger(Number(m[1])) ? Number(m[1]) : null;
+}
+function cmdSelector(v) {
+  var r = cmdParseRange(v), c = cmdParseCoord(v), g = cmdParseGroup(v);
+  if (r) return { kind: 'range', range: r };
+  if (c) return { kind: 'coord', coord: c };
+  if (g != null) return { kind: 'group', group: g };
+  return null;
+}
+
+const CMD_TYPES = new Map([
+  ['точка', 'point'], ['линия', 'segment'], ['текст', 'text'], ['кнопка', 'button'],
+  ['провод', 'wire'], ['команда', 'command'], ['командный-блок', 'command'],
+  ['группа', 'group'], ['установщик', 'installer']
+]);
+Object.entries(DECO_NAMES).forEach(([type, label]) => {
+  CMD_TYPES.set(type, type);
+  CMD_TYPES.set(label.toLowerCase().replace(/\s+/g, '-'), type);
+});
+
+function cmdAddress(value) {
+  return cmdParseCoord(value) || (value === 'здесь' || /^~/.test(value) && cmdParseCoord(value.slice(1)) ? value : null)
+    || (/^\$[\p{L}_][\p{L}\p{N}_]*$/u.test(value) ? value : null);
+}
+
+function cmdReadSelector(tokens) {
+  const value = tokens.shift();
+  if (value === 'рядом') {
+    const center = cmdAddress(tokens.shift());
+    const radius = tokens[0]?.match(/^радиус=(.+)$/i);
+    if (radius) tokens.shift();
+    const distance = radius ? cmdParseNum(radius[1]) : 1;
+    if (!center || distance === null || distance < 0) throw Error('пример: рядом здесь радиус=2.');
+    return { kind: 'near', center, distance };
+  }
+  if (value === 'выделение' || value === 'последнее') return { kind: value };
+  if (value?.startsWith('имя=') && value.length > 4) return { kind: 'name', name: value.slice(4) };
+  if (value?.startsWith('тип=')) {
+    const type = CMD_TYPES.get(value.slice(4).toLowerCase());
+    if (type) return { kind: 'type', type };
+    throw Error('неизвестный тип объекта.');
+  }
+  const address = cmdAddress(value);
+  if (typeof address === 'string') return { kind: 'dynamic', address };
+  const selector = cmdSelector(value);
+  if (!selector) throw Error('неверный адрес объекта.');
+  return selector;
+}
+
+function cmdExpression(tokens, quoted = new Set(), offset = 0) {
+  const operand = (token, index) => {
+    if (quoted.has(index + offset)) return { value: token };
+    const number = cmdParseNum(token);
+    if (number !== null) return { value: number };
+    const range = cmdParseRange(token);
+    if (range) return { value: { kind: 'range', range } };
+    const coordinate = cmdAddress(token);
+    if (coordinate && !String(coordinate).startsWith('$')) return { coordinate };
+    if (/^\$?[\p{L}_][\p{L}\p{N}_]*$/u.test(token || '')) return { variable: token.replace(/^\$/, '') };
+    throw Error('неверное выражение.');
+  };
+  if (tokens.length === 1) return operand(tokens[0], 0);
+  if (tokens.length === 3 && ['+', '-', '*', '/'].includes(tokens[1])) {
+    return { left: operand(tokens[0], 0), operator: tokens[1], right: operand(tokens[2], 2) };
+  }
+  throw Error('пример выражения: очки + 1.');
+}
+
+function cmdValidate(code) {
+  const commands = [], errors = [], warnings = [], templates = new Map();
+  if (code.length > 200000) return { ok: false, commands, errors: ['Максимальный размер кода — 200 000 символов.'], warnings, templates };
+  const stack = [{ body: commands }], lines = code.split(/\r?\n/);
+  let count = 0;
+  let previousBranch = null;
+  const fail = (message) => { throw Error(message); };
+  lines.forEach((raw, index) => {
+    const line = index + 1;
+    const source = cmdStripComment(raw);
+    if (!source) return;
+    try {
+      if (++count > CMD_LIMIT) {
+        if (count === CMD_LIMIT + 1) fail('слишком много строк программы.');
+        return;
+      }
+      const closing = source.startsWith('}');
+      const opening = source.endsWith('{');
+      const body = source.slice(closing ? 1 : 0, opening ? -1 : undefined).trim();
+      const tokens = cmdTokenize(body, line);
+      const quoted = tokens.quoted;
+      const name = tokens.shift()?.toLowerCase();
+      if (closing) {
+        if (stack.length === 1) fail('лишняя закрывающая скобка.');
+        previousBranch = stack.pop().node;
+      }
+      if (!name) {
+        if (!closing) fail('ожидалась команда.');
+        return;
+      }
+      if (name === 'иначе') {
+        if (!opening || tokens.length || previousBranch?.cmd !== 'если' || previousBranch.alternate) fail('ожидалось «иначе {» после блока «если».');
+        previousBranch.alternate = [];
+        stack.push({ body: previousBranch.alternate, node: { line, cmd: 'иначе' } });
+        previousBranch = null;
+        return;
+      }
+      if (closing) fail('после закрывающей скобки допускается «иначе {».');
+      previousBranch = null;
+      const c = { line, cmd: name };
+      const address = () => cmdAddress(tokens.shift()) || fail('неверная координата.');
+      const selector = () => cmdReadSelector(tokens);
+      const word = (expected) => { if (tokens.shift()?.toLowerCase() !== expected) fail('ожидалось «' + expected + '».'); };
+      const text = () => tokens.length ? tokens.shift() : fail('нужен текст.');
+      const params = (allowed) => {
+        c.args = [];
+        c.params = {};
+        for (const token of tokens.splice(0)) {
+          const match = token.match(/^([^=]+)=([\s\S]*)$/);
+          if (!match) fail('ожидался параметр ключ=значение.');
+          const [, rawKey, val] = match;
+          const key = rawKey.toLowerCase();
+          if (!allowed.includes(key)) {
+            warnings.push({ line, cls: 'warn', text: 'Неизвестный параметр «' + key + '». Допустимы: ' + allowed.join(', ') + '.' });
+            continue;
+          }
+          if (['размер', 'масштаб'].includes(key) && (!(cmdParseNum(val) > 0) || Number(val) > 500)) fail('параметр «' + key + '» должен быть числом от 0 до 500.');
+          if (['заливка', 'контур', 'цвет', 'обводка'].includes(key)) cmdCheckColor(val);
+          if (key === 'поверх' && !['true', 'false', 'да', 'нет'].includes(val)) fail('поверх: true, false, да или нет.');
+          if (key === 'выравнивание' && !['слева', 'центр'].includes(val)) fail('выравнивание: слева или центр.');
+          if (key === 'стрелка' && !['начало', 'конец', 'обе', 'нет'].includes(val)) fail('стрелка: начало, конец, обе или нет.');
+          c.params[key] = val; c.args.push(token);
+        }
+      };
+      if (opening && !['если', 'повторить', 'шаблон'].includes(name)) fail('у этой команды нет блока.');
+      switch (name) {
+        case 'сообщить':
+          c.mode = !quoted.has(1) && ['окно', 'консоль', 'оба'].includes(tokens[0]?.toLowerCase()) ? tokens.shift().toLowerCase() : 'консоль';
+          // Accept the original free-form message as well as a quoted string.
+          if (!tokens.length) fail('нужен текст.');
+          if (/^режим=(окно|консоль|оба)$/i.test(tokens.at(-1)) && tokens.length > 1) c.mode = tokens.pop().split('=')[1].toLowerCase();
+          c.text = tokens.splice(0).join(' ');
+          break;
+        case 'печать': case 'лог': case 'ошибка': case 'предупредить':
+          if (!tokens.length) fail('нужен текст.');
+          c.text = tokens.splice(0).join(' ');
+          break;
+        case 'поставить': case 'создать': case 'добавить': case 'заменить':
+          if (name === 'заменить') { c.sel = selector(); word('на'); }
+          c.type = CMD_TYPES.get(tokens.shift()?.toLowerCase());
+          if (!c.type || c.type === 'segment') fail('неизвестный тип. Для отрезка используйте «линия».');
+          if (name !== 'заменить') c.coord = address();
+          params(['текст', 'размер', 'цвет', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание']);
+          break;
+        case 'линия':
+          c.a = address(); c.b = address();
+          params(['стрелка', 'цвет', 'заливка', 'контур']);
+          break;
+        case 'удалить': case 'очистить':
+          c.sel = selector();
+          break;
+        case 'копировать': case 'дублировать': case 'переместить':
+          c.sel = selector(); word(name === 'копировать' ? 'в' : 'на'); c.dest = address();
+          break;
+        case 'цвет':
+          c.sel = selector(); params(['заливка', 'контур', 'цвет', 'обводка']);
+          break;
+        case 'контур': case 'заливка':
+          c.sel = selector(); c.params = { [name]: cmdCheckColor(text()) };
+          break;
+        case 'текст':
+          c.coord = address(); c.text = text(); params(['размер', 'выравнивание']);
+          break;
+        case 'шрифт':
+          c.sel = selector(); params(['размер']);
+          if (!c.params.размер) fail('пример: шрифт здесь размер=24.');
+          break;
+        case 'имя':
+          c.sel = selector(); c.text = text();
+          break;
+        case 'слой':
+          c.sel = selector(); c.direction = text();
+          if (!['вверх', 'вниз'].includes(c.direction)) fail('укажите «вверх» или «вниз».');
+          break;
+        case 'группа':
+          c.action = text().toLowerCase();
+          if (!['добавить', 'убрать', 'создать'].includes(c.action)) fail('группа: добавить, убрать или создать.');
+          if (c.action !== 'создать') c.sel = selector();
+          c.group = cmdParseGroup(tokens.shift());
+          if (c.group == null) fail('нужен номер группы #N.');
+          break;
+        case 'масштаб':
+          if (tokens[0] === 'камеры') {
+            tokens.shift(); c.cmd = 'масштаб камеры'; c.scale = cmdParseNum(tokens.shift());
+          } else {
+            c.sel = selector(); c.scale = cmdParseNum(tokens.shift());
+          }
+          if (!(c.scale > 0 && c.scale <= 20)) fail('масштаб должен быть больше 0 и не больше 20.');
+          break;
+        case 'повернуть':
+          c.sel = selector(); c.angle = cmdParseNum(tokens.shift());
+          if (c.angle === null) fail('нужен угол в градусах.');
+          break;
+        case 'камера': case 'нажать': case 'зажать': case 'отжать': case 'сигнал':
+          c.coord = address();
+          break;
+        case 'пусть':
+          c.variable = cmdReadVariable(tokens.shift()); word('=');
+          c.expression = cmdExpression(tokens.splice(0), quoted, 3);
+          break;
+        case 'найти':
+          c.sel = selector();
+          if (tokens[0] === 'в' && (tokens[1]?.includes('...') || tokens[1] === 'выделение')) { tokens.shift(); c.area = selector(); }
+          if (tokens.length) { word('в'); c.variable = cmdReadVariable(tokens.shift()); }
+          else c.variable = 'найдено';
+          break;
+        case 'ждать': case 'повторить':
+          c.expression = cmdExpression(tokens.splice(0), quoted, 1);
+          if (name === 'повторить' && !opening) fail('ожидалась «{».');
+          if (Object.hasOwn(c.expression, 'value')) {
+            const n = c.expression.value;
+            if (name === 'повторить' && (!Number.isInteger(n) || n < 0 || n > CMD_LIMIT)) fail('нужно целое число повторов от 0 до ' + CMD_LIMIT + '.');
+            if (name === 'ждать' && (!Number.isFinite(n) || n < 0 || n > 30)) fail('время ожидания должно быть от 0 до 30 секунд.');
+          }
+          break;
+        case 'если':
+          if (!opening) fail('ожидалась «{».');
+          if (['занято', 'пусто', 'нажата', 'есть'].includes(tokens[0])) {
+            c.test = tokens.shift();
+            if (c.test === 'есть') {
+              c.sel = selector();
+              if (tokens.length) { word('в'); c.area = selector(); }
+            } else c.coord = address();
+          } else {
+            const comparison = tokens.findIndex((t, i) => !quoted.has(i + 1) && ['==', '!=', '>', '<', '>=', '<='].includes(t));
+            if (comparison < 1) fail('неверное условие.');
+            c.left = cmdExpression(tokens.slice(0, comparison), quoted, 1);
+            c.operator = tokens[comparison];
+            c.right = cmdExpression(tokens.slice(comparison + 1), quoted, comparison + 2);
+            tokens.length = 0;
+          }
+          break;
+        case 'шаблон':
+          if (!opening) fail('ожидалась «{».');
+          c.name = text();
+          if (templates.has(c.name)) fail('шаблон с таким именем уже есть.');
+          templates.set(c.name, c);
+          break;
+        case 'вызвать':
+          c.name = text();
+          break;
+        default: fail('нет команды «' + name + '».' + (name === 'постваить' ? ' Может быть, «поставить»?' : ''));
+      }
+      if (tokens.length) fail('лишние аргументы: ' + tokens.join(' ') + '.');
+      stack.at(-1).body.push(c);
+      if (stack.length >= 40 && opening) fail('слишком глубокая вложенность.');
+      if (opening) { c.body = []; stack.push({ body: c.body, node: c }); }
+    } catch (error) {
+      errors.push(error.message.startsWith('Строка ') ? error.message : 'Строка ' + line + ': ' + error.message);
+    }
+  });
+  stack.slice(1).forEach(({ node }) => errors.push('Строка ' + node.line + ': блок не закрыт.'));
+  function checkCalls(list) {
+    for (const c of list) {
+      if (c.cmd === 'вызвать' && !templates.has(c.name)) errors.push('Строка ' + c.line + ': неизвестный шаблон «' + c.name + '».');
+      if (c.body) checkCalls(c.body);
+      if (c.alternate) checkCalls(c.alternate);
+    }
+  }
+  checkCalls(commands);
+  return { ok: !errors.length, commands, errors, warnings, templates };
+}
+
+function cmdReadVariable(name) {
+  if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(name || '')) throw Error('неверное имя переменной.');
+  return name;
+}
+
+function cmdCheckColor(value) {
+  if (!/^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)
+      && !(typeof CSS !== 'undefined' && /^[a-z]+$/i.test(value) && CSS.supports('color', value))) throw Error('неверный цвет: «' + value + '».');
+  return value;
+}

@@ -137,6 +137,14 @@ function showDeleteFor(hit, cx, cy) {
       hideDeleteLayer(); if (wireStartDeco) connectWires(wireStartDeco, command); else startWireTo(command);
     }));
     wrapper.appendChild(commandRow);
+    var previewRow = mkRow('4px');
+    var previewOn = commandPreviewTarget === command;
+    previewRow.appendChild(mkBtn(previewOn ? 'Скрыть предпросмотр' : 'Предварительное действие', '#007a8c', '#fff', function () {
+      hideDeleteLayer();
+      if (previewOn) { clearCommandPreview(); render(); }
+      else runCommandBlock(command, { preview: true });
+    }));
+    wrapper.appendChild(previewRow);
   }
   if (target.kind === 'decoration' && target.deco.type === 'button') {
     var d = target.deco, rb = mkRow('4px');
@@ -293,6 +301,15 @@ function uiBlocked() {
 }
 
 board.addEventListener('pointerdown', function (e) {
+  if (commandPicking && e.button === 0) {
+    e.preventDefault();
+    const worldPoint = screenToWorld(e.clientX, e.clientY);
+    const cell = worldToGrid(worldPoint.wx, worldPoint.wy);
+    commandPicking = false;
+    $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
+    cmdInsert(cell.gx + ';' + cell.gy);
+    return;
+  }
   if (e.button !== 0) return;
   if (pendingPaste) {
     pasteDrag = { startX: e.clientX, startY: e.clientY, origGx: pendingPaste.offsetGx, origGy: pendingPaste.offsetGy };

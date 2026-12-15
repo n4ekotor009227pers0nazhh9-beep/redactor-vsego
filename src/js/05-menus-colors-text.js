@@ -378,15 +378,15 @@ baseFontOk.addEventListener('click', function () {
 });
 baseFontInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); baseFontOk.click(); } });
 /* ===== ПОДТВЕРЖДЕНИЕ, ШРИФТ И НАПРАВЛЕНИЕ "ВСЕМ" ===== */
-var confirmAction = null;
-function showConfirm(title, text, onOk, okText, noText) {
+var confirmAction = null, confirmCancelAction = null;
+function showConfirm(title, text, onOk, okText, noText, onCancel) {
   $('confirmTitle').textContent = title; $('confirmText').textContent = text;
   $('confirmYes').textContent = okText || 'Удалить';
   $('confirmNo').textContent = noText || 'Отмена';
-  confirmAction = onOk; confirmEl.classList.add('show');
+  confirmAction = onOk; confirmCancelAction = onCancel; confirmEl.classList.add('show');
 }
-$('confirmNo').addEventListener('click', function () { confirmEl.classList.remove('show'); confirmAction = null; });
-$('confirmYes').addEventListener('click', function () { var f = confirmAction; confirmEl.classList.remove('show'); confirmAction = null; if (f) f(); });
+$('confirmNo').addEventListener('click', function () { var f = confirmCancelAction; confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null; if (f) f(); });
+$('confirmYes').addEventListener('click', function () { var f = confirmAction; confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null; if (f) f(); });
 
 applyFontAllBtn.addEventListener('click', function () {
   var v = clamp(Math.round(parseFloat(baseFontInput.value) || TEXT_FONT_DEFAULT), 0, 100);

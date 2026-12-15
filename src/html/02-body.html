@@ -267,6 +267,10 @@
           <button id="logScrollTop" title="В самый верх">⇑</button>
           <button id="logScrollBottom" title="В самый низ">⇓</button>
         </div>
+        <div class="log-export">
+          <select id="logExportFormat" aria-label="Формат истории"><option value="txt">TXT</option><option value="md">Markdown</option><option value="json">JSON</option></select>
+          <button id="logExport">Экспорт истории</button><label class="cmd-file-label log-import">Открыть файл<input id="logImport" type="file" accept=".txt,.md,.json,text/plain,application/json"></label>
+        </div>
         <button class="cancel" id="logCloseBtnBottom">Выйти</button>
       </div>
     </div>
@@ -355,12 +359,54 @@
       </div>
     </div>
     <div class="cmd-body">
-      <div class="cmd-code"><pre id="cmdNums">1</pre><textarea id="cmdText" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea></div>
-      <div class="cmd-btns"><button id="cmdApply">Применить</button><button id="cmdRun">Выполнить сейчас</button></div>
-      <div class="cmd-btns"><button id="cmdHelp">Инструкция</button></div>
+      <div class="cmd-code" id="cmdCode">
+        <pre id="cmdNums" aria-hidden="true"></pre>
+        <div class="cmd-input">
+          <pre id="cmdHighlight" aria-hidden="true"></pre>
+          <textarea id="cmdText" aria-label="Код командного блока" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+      <div class="cmd-btns">
+        <button id="cmdCheck">Проверить</button><button id="cmdApply">Применить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
+      </div>
+      <details class="cmd-tools">
+        <summary>Инструменты кода</summary>
+        <div class="cmd-btns">
+          <button id="cmdStep">Эта строка</button><button id="cmdRunTo">До строки</button><button id="cmdFormat">Форматировать</button><button id="cmdCoordinate">Вставить координату</button>
+        </div>
+        <div class="cmd-btns">
+          <button id="cmdHelp">Инструкция и примеры</button><button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button><button id="cmdSaveTemplate">В библиотеку</button>
+          <label class="cmd-file-label">Загрузить код<input type="file" id="cmdImport" accept=".txt,text/plain"></label>
+        </div>
+        <label class="cmd-safe"><input type="checkbox" id="cmdSafe"> Безопасный режим</label>
+      </details>
       <div class="cmd-conhead"><span>Консоль</span><button id="cmdClear">Очистить</button></div>
       <div id="cmdConsole"></div>
     </div>
+  </div>
+</div>
+
+<div id="logReadModal" class="modal-overlay">
+  <div class="modal-box print-box" role="dialog" aria-modal="true" aria-labelledby="logReadTitle">
+    <div class="title" id="logReadTitle">История из файла</div>
+    <pre id="logReadText"></pre>
+    <div class="btn-row"><button class="cancel" id="logReadClose">Закрыть</button></div>
+  </div>
+</div>
+
+<div id="cmdReference" class="modal-overlay">
+  <div class="modal-box print-box" role="dialog" aria-modal="true" aria-labelledby="cmdReferenceTitle">
+    <div class="title" id="cmdReferenceTitle">Команды и примеры</div>
+    <p>Одна команда на строку. Комментарии начинаются с //. Пример вставляется в место курсора.</p>
+    <div id="cmdExamples" class="cmd-btns"></div>
+    <div class="btn-row"><button class="cancel" id="cmdReferenceClose">Закрыть</button></div>
+  </div>
+</div>
+<div id="cmdMessage" class="modal-overlay">
+  <div class="modal-box print-box" role="dialog" aria-modal="true" aria-labelledby="cmdMessageTitle">
+    <div class="title" id="cmdMessageTitle">Сообщение</div>
+    <div id="cmdMessageText"></div>
+    <div class="btn-row"><button class="cancel" id="cmdMessageClose">Закрыть</button></div>
   </div>
 </div>
 
@@ -390,7 +436,7 @@
       <button class="inv-tab" data-t="triggers">🔩</button>
       <button class="inv-tab" data-t="custom">➕</button>
     </div>
-    <button id="invCancel">Отмена</button>
+    <div class="inv-actions"><button id="invCancel">Отмена</button><button id="invApply" disabled>Выбрать</button></div>
   </div>
   <div id="invBody"></div>
 </div>
