@@ -1,0 +1,415 @@
+/* ===== КЛИК ПО ПОЛЮ ===== */
+function handleTap(cx, cy) {
+  if (editorTarget) { closeEditor(true); return; }
+  if (uiBlocked()) return;
+
+  if (instPick) { // выбор клетки для установщика: 1/2, затем 2/2
+    var wi = screenToWorld(cx, cy), pi = worldToGrid(wi.wx, wi.wy);
+    if (instPick.gx == null) { instPick.gx = pi.gx; instPick.gy = pi.gy; instPick.clickCount = 1; }
+    else if (instPick.gx === pi.gx && instPick.gy === pi.gy) instPick.clickCount = 2;
+    else { instPick.gx = pi.gx; instPick.gy = pi.gy; instPick.clickCount = 1; }
+    render(); return;
+  }
+
+  if (selectMode) { handleSelectionTap(cx, cy); return; }
+
+  if (placementMode === 'arrow-diag') {
+    var hit = hitTestAll(cx, cy), w = screenToWorld(cx, cy), wx = w.wx, wy = w.wy;
+    if (activeArrowSeg) {
+      var s = activeArrowSeg, en = arrowEnds(s), side = null, lim = s.isWire ? 30 : 25;
+      var dA = Math.hypot(wx - en.ax, wy - en.ay), dB = Math.hypot(wx - en.bx, wy - en.by);
+      if (dA < lim && dA <= dB) side = 'A';
+      else if (dB < lim) side = 'B';
+      if (side) toggleArrowEnd(s, side);
+      activeArrowSeg = null; render(); return;
+    }
+    if (hit && hit.kind === 'segment') { activeArrowSeg = hit.segment; render(); }
+    return;
+  }
+
+  if (placementMode === 'wire') {
+    if (wireStartDeco) {
+      var hw = hitTestAll(cx, cy);
+      if (hw && hw.deco && isNode(hw.deco.type) && hw.deco !== wireStartDeco) connectWires(wireStartDeco, hw.deco);
+      else { wireStartDeco = null; render(); }
+      return;
+    }
+    if (wireEndDeco) {
+      var he = hitTestAll(cx, cy);
+      if (he && he.deco && he.deco.type === 'wire') connectWires(he.deco, wireEndDeco);
+      else { wireEndDeco = null; render(); }
+      return;
+    }
+    selectedLabelKey = null; selectedDecoKey = null;
+    placeDecorationAt(cx, cy, 'wire');   // клик по блоку - убрать, по пустому месту - поставить
+    return;
+  }
+
+  if (placementMode === 'color') {
+    var hc = hitTestAll(cx, cy);
+    if (hc) startColorForHit(hc);
+    return;
+  }
+
+  if (placementMode && typeof placementMode === 'object' && placementMode.type === 'custom') {
+    var wc = screenToWorld(cx, cy), pc = worldToGrid(wc.wx, wc.wy);
+    if (!pendingCustom) {
+      pendingCustom = { templateIndex: placementMode.index, gx: pc.gx, gy: pc.gy, clickCount: 1 };
+      customOverlay.classList.add('show');
+    } else if (pendingCustom.gx === pc.gx && pendingCustom.gy === pc.gy) pendingCustom.clickCount = 2;
+    else { pendingCustom.gx = pc.gx; pendingCustom.gy = pc.gy; pendingCustom.clickCount = 1; }
+    render(); return;
+  }
+
+  if (placementMode) {
+    selectedLabelKey = null; selectedDecoKey = null;
+    if (placementMode === 'point') placePointAt(cx, cy); else placeDecorationAt(cx, cy, placementMode);
+    return;
+  }
+
+  var ht = hitTestText(cx, cy);
+  if (ht) {
+    if (ht.kind === 'label') { handleLabelClick(ht.point); return; }
+    if (ht.kind === 'decoText') { handleDecoTextClick(ht.deco); return; }
+  }
+  if (selectedLabelKey || selectedDecoKey) { selectedLabelKey = null; selectedDecoKey = null; render(); }
+
+  var w2 = screenToWorld(cx, cy), p = worldToGrid(w2.wx, w2.wy);
+  if (!firstPoint) { firstPoint = p; secondPoint = null; render(); return; }
+  if (!secondPoint) { if (samePoint(p, firstPoint)) return; secondPoint = p; render(); return; }
+  if (samePoint(p, firstPoint) || samePoint(p, secondPoint)) {
+    if (!segmentExists(firstPoint, secondPoint)) {
+      // отрезок поставлен точками НА два узла провода (блок/установщик/группа): считаем это попыткой создать стрелку МЕЖДУ ними
+      var wa = decorations.get(key(firstPoint.gx, firstPoint.gy)), wb = decorations.get(key(secondPoint.gx, secondPoint.gy));
+      if (wa && wb && isNode(wa.type) && isNode(wb.type) && (wa.type === 'wire' || wb.type === 'wire')) {
+        var fp = firstPoint, sp = secondPoint;
+        firstPoint = null; secondPoint = null;
+        startArrowSession(fp, sp, wa, wb);
+        return;
+      }
+      var seg = { ax: firstPoint.gx, ay: firstPoint.gy, bx: secondPoint.gx, by: secondPoint.gy, arrowA: false, arrowB: false, color: null };
+      segments.push(seg);
+      var aP = [], p1 = addPoint(firstPoint.gx, firstPoint.gy), p2 = addPoint(secondPoint.gx, secondPoint.gy);
+      if (p1) aP.push(p1); if (p2) aP.push(p2);
+      pushHistory({ type: 'ADD', points: aP, segments: [seg], decos: [], target: { gx: (firstPoint.gx + secondPoint.gx) / 2, gy: (firstPoint.gy + secondPoint.gy) / 2 } });
+      lastPlaced = { kind: 'segment', ax: seg.ax, ay: seg.ay, bx: seg.bx, by: seg.by };
+    }
+    firstPoint = null; secondPoint = null; render(); return;
+  }
+  firstPoint = p; secondPoint = null; render();
+}
+function handleLabelClick(pt) {
+  var k = key(pt.gx, pt.gy);
+  if (selectedLabelKey === k) { selectedLabelKey = null; selectedDecoKey = null; render(); openEditor({ kind: 'label', ref: pt }); return; }
+  selectedLabelKey = k; selectedDecoKey = null; render();
+}
+function handleDecoTextClick(dec) {
+  var k = key(dec.gx, dec.gy);
+  if (selectedDecoKey === k) { openEditor({ kind: 'deco', ref: dec }); return; }
+  selectedDecoKey = k; selectedLabelKey = null; render();
+}
+
+/* ===== МЕНЮ ДОЛГОГО НАЖАТИЯ НА ОБЪЕКТАХ ПОЛЯ ===== */
+function showDeleteFor(hit, cx, cy) {
+  var target = null;
+  if (hit.kind === 'label') target = { kind: 'label', point: hit.point };
+  else if (hit.kind === 'point') target = { kind: 'point', point: hit.point };
+  else if (hit.kind === 'decoText' || hit.kind === 'deco') target = { kind: 'decoration', deco: hit.deco };
+  else if (hit.kind === 'segment') target = { kind: 'segment', segment: hit.segment };
+  if (!target) return;
+  pendingDelete = target;
+  var wrapper = beginDeleteMenu(), row1 = mkRow();
+  row1.appendChild(mkBtn('Отмена', '#f2f2f2', '#333', hideDeleteLayer));
+
+  if (target.kind === 'point') {
+    var pt = target.point;
+    row1.appendChild(mkBtn('Удалить точку', '#d32f2f', '#fff', performDelete));
+  } else {
+    row1.appendChild(mkBtn('Удалить', '#d32f2f', '#fff', performDelete));
+  }
+  wrapper.appendChild(row1);
+
+  // Кнопка: «Отмена», «Удалить», «Нажать» на 1 строке; «Зажать»/«Отжать» и «Выйти из цикла» на 2 строке
+  if (target.kind === 'decoration' && target.deco.type === 'command') {
+    var command = target.deco, commandRow = mkRow('4px');
+    row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openCommandSettings(command); }));
+    commandRow.appendChild(mkBtn('Соединить провод', '#2196f3', '#fff', function () {
+      hideDeleteLayer(); if (wireStartDeco) connectWires(wireStartDeco, command); else startWireTo(command);
+    }));
+    wrapper.appendChild(commandRow);
+  }
+  if (target.kind === 'decoration' && target.deco.type === 'button') {
+    var d = target.deco, rb = mkRow('4px');
+    row1.appendChild(mkBtn('Нажать', '#4caf50', '#fff', function () { hideDeleteLayer(); pressButton(d); }));
+    var togB = mkBtn(d.toggleState ? 'Отжать' : 'Зажать', '#ff9800', '#fff', function () { hideDeleteLayer(); toggleButton(d); });
+    togB.style.flex = '1';
+    var exB = mkBtn('Выйти из цикла', '#c2185b', '#fff', function () { hideDeleteLayer(); exitCycle(d); });
+    exB.style.flex = '1';
+    rb.appendChild(togB); rb.appendChild(exB); wrapper.appendChild(rb);
+  }
+
+  // Стрелка-провод: разделитель, скорость сигнала, «Применить ко всем стрелкам»
+  if (target.kind === 'segment' && target.segment.isWire) {
+    var sg = target.segment;
+    var sep = document.createElement('div'); sep.style.cssText = 'height:1px;background:#ddd;margin:4px 0 2px;';
+    wrapper.appendChild(sep);
+    var c1 = mkCheck('1 секунда - 5 клеток', !sg.speedInf), c2 = mkCheck('1 секунда - ω клеток', !!sg.speedInf);
+    var syncChecks = function () { c1.input.checked = !sg.speedInf; c2.input.checked = !!sg.speedInf; };
+    c1.input.onchange = function () { setSegSpeed(sg, false); syncChecks(); };
+    c2.input.onchange = function () { setSegSpeed(sg, true); syncChecks(); };
+    wrapper.appendChild(c1.el); wrapper.appendChild(c2.el);
+    var r4 = mkRow('4px');
+    var allB = mkBtn('Применить ко всем стрелкам', '#e0e0e0', '#333', function () {
+      hideDeleteLayer();
+      var val = !!sg.speedInf;
+      showConfirm('Применить ко всем стрелкам?', 'Скорость «' + (val ? '1 секунда - ω клеток' : '1 секунда - 5 клеток') + '» будет задана всем стрелкам.', function () {
+        var ch = [];
+        segments.forEach(function (s) { if (s.isWire && !!s.speedInf !== val) { ch.push({ seg: s, old: !!s.speedInf }); s.speedInf = val; } });
+        if (ch.length) pushHistory({ type: 'SPEED_ALL', changes: ch, newVal: val, target: objCenter(ch[0].seg) });
+        render();
+      }, 'Да', 'Нет');
+    });
+    allB.style.flex = '1'; r4.appendChild(allB); wrapper.appendChild(r4);
+  }
+
+  if (target.kind === 'decoration' && target.deco.type === 'wire') {
+    var wd = target.deco, rw = mkRow('4px'), wb;
+    if (wireStartDeco && wireStartDeco !== wd) {
+      wb = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, wd); });
+    } else if (wireEndDeco) {
+      wb = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wd, wireEndDeco); });
+    } else {
+      wb = mkBtn('Протянуть провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireFrom(wd); });
+    }
+    wb.style.flex = '1'; rw.appendChild(wb); wrapper.appendChild(rw);
+  }
+
+  // Установщик блоков и Группы блоков: 1 строка «Отмена», «Удалить», «Настройки»; 2 строка «Соединить провод»;
+  // 3 строка «Предварительное действие» (или «Отключить действие», если включено); 4 строка «Все действия триггеров» (или «Отключить все действия»)
+  if (target.kind === 'decoration' && (target.deco.type === 'installer' || target.deco.type === 'group')) {
+    var idc = target.deco, ri = mkRow('4px'), ib, r3i = mkRow('4px'), r4i = mkRow('4px');
+    row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));
+    if (wireStartDeco && wireStartDeco !== idc) {
+      ib = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, idc); });
+    } else {
+      ib = mkBtn('Соединить провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireTo(idc); });
+    }
+    ib.style.flex = '1'; ri.appendChild(ib); wrapper.appendChild(ri);
+    var pvOn = previewSet.has(idc);
+    var pvB = mkBtn(pvOn ? 'Отключить действие' : 'Предварительное действие', pvOn ? '#e0e0e0' : '#00acc1', pvOn ? '#333' : '#fff', function () {
+      hideDeleteLayer();
+      if (pvOn) hideInstPreview(idc); else showInstPreview(idc);
+    });
+    pvB.style.flex = '1'; r3i.appendChild(pvB); wrapper.appendChild(r3i);
+    var alB = mkBtn(allPreview ? 'Отключить все действия' : 'Все действия триггеров', allPreview ? '#e0e0e0' : '#00897b', allPreview ? '#333' : '#fff', function () {
+      hideDeleteLayer(); allPreview = !allPreview; render();
+    });
+    alB.style.flex = '1'; r4i.appendChild(alB); wrapper.appendChild(r4i);
+  }
+
+  if (target.kind === 'label' && target.point.label) {
+    var r2 = mkRow('2px');
+    var dirs = [{ d: 'up', t: 'T↑' }, { d: 'down', t: 'T↓' }, { d: 'left', t: 'T←' }, { d: 'right', t: 'T→' }];
+    dirs.forEach(function (dir, idx) {
+      var b = document.createElement('button');
+      b.className = 'dir-btn' + ((target.point.textDir || 'up') === dir.d ? ' active' : '');
+      b.textContent = dir.t; b.style.flex = '1';
+      b.onpointerdown = function (e) { e.stopPropagation(); };
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var od = target.point.textDir || 'up'; if (od === dir.d) return;
+        target.point.textDir = dir.d;
+        pushHistory({ type: 'EDIT_TEXT_DIR', point: target.point, oldDir: od, newDir: dir.d, target: { gx: target.point.gx, gy: target.point.gy } });
+        r2.querySelectorAll('.dir-btn').forEach(function (bb, i) { bb.classList.toggle('active', dirs[i].d === dir.d); });
+        render();
+      };
+      r2.appendChild(b);
+    });
+    wrapper.appendChild(r2);
+  }
+
+  // у точки новая строка «Удалить все связи»
+  if (target.kind === 'point') {
+    var rl = mkRow('4px'), pt2 = target.point;
+    var lb = mkBtn('Удалить все связи', '#ff7043', '#fff', function () { hideDeleteLayer(); deleteLinks(pt2); });
+    lb.style.flex = '1'; rl.appendChild(lb); wrapper.appendChild(rl);
+  }
+
+  // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
+  var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
+  addGroupRows(wrapper, gObj);
+
+  openDeleteMenu(cx, cy);
+}
+
+function performDelete() {
+  if (!pendingDelete) return;
+  var t = pendingDelete; pendingDelete = null;
+  if (t.kind === 'label') {
+    var lp = t.point, label = lp.label, lg = (lp.labelGroups || []).slice();
+    lp.label = ''; lp.labelGroups = []; selectedLabelKey = null;
+    pushHistory({ type: 'DEL_TEXT', pt: lp, label: label, groups: lg, target: objCenter(lp) });
+    hideDeleteLayer(); render(); return;
+  }
+  if (t.kind === 'point' && t.point.label) {
+    var dp = t.point, dg = (dp.groups || []).slice(); dp.noDot = true; dp.groups = [];
+    pushHistory({ type: 'DEL_DOT', pt: dp, groups: dg, target: objCenter(dp) });
+    hideDeleteLayer(); render(); return;
+  }
+  var dP = [], dS = [], dD = [], ctr;
+  if (t.kind === 'point') {
+    var pt = t.point; points.delete(key(pt.gx, pt.gy)); dP.push(pt);
+    if (selectedLabelKey === key(pt.gx, pt.gy)) selectedLabelKey = null;
+    ctr = { gx: pt.gx, gy: pt.gy };
+  } else if (t.kind === 'segment') {
+    dS.push(t.segment); segments = segments.filter(function (s) { return s !== t.segment; });
+    ctr = objCenter(t.segment);
+  } else if (t.kind === 'decoration') {
+    var dec = t.deco, kk = key(dec.gx, dec.gy);
+    decorations.delete(kk); dD.push(dec);
+    previewSet.delete(dec);
+    if (isNode(dec.type)) {
+      segments = segments.filter(function (s) {
+        var touch = s.isWire && ((s.ax === dec.gx && s.ay === dec.gy) || (s.bx === dec.gx && s.by === dec.gy));
+        if (touch) dS.push(s);
+        return !touch;
+      });
+    }
+    if (selectedDecoKey === kk) selectedDecoKey = null;
+    if (lastPlacedTxtKey === kk) lastPlacedTxtKey = null;
+    if (lastPlaced && lastPlaced.key === kk) lastPlaced = null;
+    ctr = { gx: dec.gx, gy: dec.gy };
+  }
+  pushHistory({ type: 'DEL', points: dP, segments: dS, decos: dD, target: ctr });
+  deleteLayer.classList.remove('show'); render();
+}
+
+/* ===== КАСАНИЯ И ЖЕСТЫ ===== */
+var pointers = new Map(), gesture = null, tapCandidate = null, longPressTimer = null, longPressFired = false;
+function cancelLongPress() { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } }
+function releasePtr(id) { if (pointers.has(id)) { pointers.delete(id); try { board.releasePointerCapture(id); } catch (_) {} } }
+function uiBlocked() {
+  return editorTarget || arrowSession || !!document.querySelector('.modal-overlay.show:not(.minimized)');
+}
+
+board.addEventListener('pointerdown', function (e) {
+  if (e.button !== 0) return;
+  if (pendingPaste) {
+    pasteDrag = { startX: e.clientX, startY: e.clientY, origGx: pendingPaste.offsetGx, origGy: pendingPaste.offsetGy };
+    try { board.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); gesture = null; return;
+  }
+  if (selectMode && selectCorner1 && selectCorner2) {
+    if (moveMode) {
+      moveDrag = { startX: e.clientX, startY: e.clientY, gdx: 0, gdy: 0, origRect: getSelectionRect(), step: getMoveStep(getSelectionRect()) };
+      try { board.setPointerCapture(e.pointerId); } catch (_) {}
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); gesture = null; return;
+    }
+    cancelSelection(); return;
+  }
+  try { board.setPointerCapture(e.pointerId); } catch (_) {}
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  startGesture();
+  if (pointers.size === 1) {
+    tapCandidate = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), moved: false };
+    longPressFired = false; cancelLongPress();
+    if (!pendingCustom && !instPick && !uiBlocked()) {
+      var px = e.clientX, py = e.clientY;
+      longPressTimer = setTimeout(function () {
+        longPressTimer = null;
+        if (!tapCandidate || tapCandidate.moved || selectMode) return;
+        var hit = hitTestAll(px, py);
+        if (hit) { longPressFired = true; showDeleteFor(hit, px, py); }
+      }, 450);
+    }
+  } else { tapCandidate = null; cancelLongPress(); }
+});
+
+board.addEventListener('pointermove', function (e) {
+  if (pendingPaste) {
+    if (!pasteDrag) return;
+    var st = pendingPaste.step || 0.5;
+    var dx = (e.clientX - pasteDrag.startX) / (CELL * view.k), dy = (e.clientY - pasteDrag.startY) / (CELL * view.k);
+    pendingPaste.offsetGx = Math.round((pasteDrag.origGx + dx) / st) * st;
+    pendingPaste.offsetGy = Math.round((pasteDrag.origGy + dy) / st) * st;
+    render(); return;
+  }
+  if (moveDrag && pointers.has(e.pointerId)) {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    var s2 = moveDrag.step || 0.5;
+    var mx = (e.clientX - moveDrag.startX) / (CELL * view.k), my = (e.clientY - moveDrag.startY) / (CELL * view.k);
+    moveDrag.gdx = Math.round(mx / s2) * s2; moveDrag.gdy = Math.round(my / s2) * s2;
+    render(); return;
+  }
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (tapCandidate && tapCandidate.id === e.pointerId) {
+    var ddx = e.clientX - tapCandidate.x, ddy = e.clientY - tapCandidate.y;
+    if (ddx * ddx + ddy * ddy > 100) { tapCandidate.moved = true; cancelLongPress(); }
+  }
+  moveGesture();
+});
+
+function endPointer(e) {
+  if (e.button !== 0) return;
+  if (pendingPaste) { pasteDrag = null; releasePtr(e.pointerId); return; }
+  if (moveDrag) {
+    var gdx = moveDrag.gdx, gdy = moveDrag.gdy; moveDrag = null;
+    releasePtr(e.pointerId);
+    if (gdx === 0 && gdy === 0) cancelSelection(); else { applyMove(gdx, gdy); render(); }
+    return;
+  }
+  if (!pointers.has(e.pointerId)) return;
+  cancelLongPress();
+  var wasTap = tapCandidate && tapCandidate.id === e.pointerId && !tapCandidate.moved && !longPressFired && (Date.now() - tapCandidate.t < 600);
+  releasePtr(e.pointerId);
+  if (wasTap) handleTap(e.clientX, e.clientY);
+  tapCandidate = null; longPressFired = false; startGesture();
+}
+board.addEventListener('pointerup', endPointer);
+// ПКМ открывает то же меню, что и удержание; не создаёт точку и не начинает перемещение.
+board.addEventListener('contextmenu', function (e) {
+  e.preventDefault(); cancelLongPress();
+  if (e.pointerType === 'touch' || longPressFired || uiBlocked() || pointers.size || pendingPaste || pendingCustom || instPick || moveDrag || selectMode) return;
+  tapCandidate = null;
+  var hit = hitTestAll(e.clientX, e.clientY);
+  if (hit) showDeleteFor(hit, e.clientX, e.clientY);
+});
+board.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  if (uiBlocked() || pointers.size || moveDrag || pasteDrag) return;
+  var delta = e.deltaY || e.deltaX;
+  if (!delta || !Number.isFinite(delta)) return;
+  if (e.deltaMode === 1) delta *= 16;
+  else if (e.deltaMode === 2) delta *= window.innerHeight;
+  cancelLongPress(); hideCtrlTooltip();
+  zoomAt(e.clientX, e.clientY, Math.exp(-clamp(delta, -240, 240) * 0.002));
+}, { passive: false });
+board.addEventListener('pointercancel', function (e) {
+  if (pendingPaste) { pasteDrag = null; releasePtr(e.pointerId); return; }
+  if (moveDrag) { moveDrag = null; releasePtr(e.pointerId); render(); return; }
+  cancelLongPress(); releasePtr(e.pointerId);
+  tapCandidate = null; longPressFired = false; startGesture();
+});
+
+function startGesture() {
+  if (moveDrag || pendingPaste) return;
+  var pts = Array.from(pointers.values());
+  if (pts.length === 1) gesture = { mode: 'pan', sx: pts[0].x, sy: pts[0].y, vx: view.x, vy: view.y };
+  else if (pts.length === 2) {
+    var a = pts[0], b = pts[1], cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    gesture = { mode: 'pinch', d0: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), k0: view.k, wx: (cx - view.x) / view.k, wy: (cy - view.y) / view.k };
+  } else gesture = null;
+}
+function moveGesture() {
+  if (!gesture || moveDrag || pendingPaste) return;
+  var pts = Array.from(pointers.values());
+  if (gesture.mode === 'pan' && pts.length >= 1) {
+    view.x = gesture.vx + (pts[0].x - gesture.sx); view.y = gesture.vy + (pts[0].y - gesture.sy); applyView();
+  } else if (gesture.mode === 'pinch' && pts.length === 2) {
+    var a = pts[0], b = pts[1], d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    var k = Math.max(MIN_K, Math.min(MAX_K, gesture.k0 * (d / gesture.d0)));
+    view.k = k; view.x = cx - gesture.wx * k; view.y = cy - gesture.wy * k; applyView();
+  }
+}
+

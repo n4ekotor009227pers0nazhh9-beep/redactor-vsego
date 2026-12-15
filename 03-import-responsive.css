@@ -1,0 +1,35 @@
+/* ===== ИМПОРТ ТЕКСТА ===== */
+#btnImport { margin-left: auto; align-self: center; padding: 6px 12px; border-radius: 8px; border: 1px solid #d0d0d0; background: #e0e0e0; color: #333; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+#btnImport:active { background: #d0d0d0; }
+#exportModal { z-index: 92; }
+.export-box { width: 94vw; max-width: 640px; max-height: 86dvh; display: flex; flex-direction: column; padding: 12px 14px; }
+.export-box .title, .export-box .btn-row { flex-shrink: 0; }
+#exportText { flex: 1 1 auto; min-height: 0; height: 60dvh; overflow-y: scroll; white-space: pre-wrap; word-break: break-word; text-align: left; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #222; background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 8px; -webkit-user-select: text; user-select: text; }
+#exportText::-webkit-scrollbar { width: 8px; }
+#exportText::-webkit-scrollbar-track { background: transparent; }
+#exportText::-webkit-scrollbar-thumb { background: #bbb; border-radius: 4px; }
+#exportCopy { background: #4caf50; color: #fff; }
+#exportExit { background: #fff; color: #444; border: 1px solid #bbb; }
+
+/* Панели остаются доступными на узких и невысоких экранах. */
+:root { --bottom-bar-height: 258px; }
+.right-controls-column { min-width: 0; }
+.top-row { flex-wrap: wrap; }
+#decoPanel, #triggersPanel, #customPanel {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain;
+}
+#controls { bottom: calc(var(--bottom-bar-height) + 18px); }
+#selectActions, #pasteActions, #customPlacementActions, #instPickActions {
+  bottom: calc(var(--bottom-bar-height) + 18px);
+  max-height: calc(100dvh - 16px); overflow-y: auto;
+}
+.modal-overlay:not(.show) { visibility: hidden; }
+.modal-box { min-width: min(280px, 94vw); max-height: 94dvh; overflow-y: auto; }
+.inst-body, .log-main-area, #logContent { min-height: 0; }
+.log-header, .inst-body > .inst-line { flex-shrink: 0; }
+#ctrlTooltip { max-width: min(240px, calc(100vw - 16px)); }
+@media (max-height: 700px) {
+  #controls { flex-direction: row; gap: 6px; }
+  #controls button { width: 40px; height: 40px; font-size: 23px; }
+}

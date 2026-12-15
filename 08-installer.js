@@ -1,0 +1,327 @@
+/* ===== УСТАНОВЩИК БЛОКОВ И ГРУППЫ БЛОКОВ: ОКНО НАСТРОЕК ===== */
+// шаблон-описание предмета для иконки (одиночный предмет стоит в точке 0,0)
+function itemTpl(item) {
+  if (item.kind === 'custom') return item.tpl;
+  if (item.kind === 'point') return { points: [{ gx: 0, gy: 0, color: '#000' }], segments: [], decorations: [] };
+  return { points: [], segments: [], decorations: [{ gx: 0, gy: 0, type: item.type, text: null, color: null, strokeColor: null, isActive: false }] };
+}
+function resetInstBoxPos() { instBox.style.left = '50%'; instBox.style.top = '50%'; instBox.style.transform = 'translate(-50%, -50%)'; }
+function updateInstUI() {
+  var s = instSession; if (!s) return;
+  var isG = (s.mode === 'group');
+  ['instWhereBtn', 'instCoords', 'instWhatBtn', 'instPreview'].forEach(function (id) { $(id).style.display = isG ? 'none' : ''; });
+  $('instGrpBlock').style.display = isG ? 'flex' : 'none';
+  if (isG) {
+    $('instConnectRow').style.display = 'none'; $('instTextRow').style.display = 'none';
+    var g = s.gopt;
+    $('instGrpPicked').textContent = 'Область: ' + (s.g1 && s.g2 ? 'задана' : 'не задана') + ' · Объектов в списке: ' + targetObjs(s.targets).length;
+    $('instGrpTotal').textContent = 'Всего создано групп: ' + s.reg.size;
+    $('instGrpNext').checked = !!g.next;
+    $('instGrpNextBtns').style.display = g.next ? 'flex' : 'none';
+    $('instGrpParent').checked = !!g.parentOn;
+    $('instGrpParentBox').style.display = g.parentOn ? 'flex' : 'none';
+    $('instGrpParentTxt').textContent = g.parent != null ? 'Родительская группа: #' + g.parent : 'Родительская группа не выбрана';
+    var sb = g.subs.slice().sort(function (a, b) { return a - b; });
+    $('instGrpSubsTxt').textContent = sb.length ? 'Подчиняемые: ' + sb.map(function (n) { return '#' + n; }).join(', ') : 'Подчиняемые группы не выбраны';
+    return;
+  }
+  instCoords.textContent = s.tg ? 'Клетка: (' + s.tg.gx + '; ' + s.tg.gy + ')' : 'Клетка не выбрана';
+  var it = s.item;
+  var isPt = !!(it && it.kind === 'point'), isTx = !!(it && it.kind === 'deco' && it.type === 'text');
+  if (it) {
+    // одиночный предмет: окно ровно 1,5 x 1,5 клетки, предмет по центру в натуральную величину;
+    // свой объект: подгоняется по размеру и центрируется (не меньше 1,5 клетки)
+    instPreview.innerHTML = generateCustomIcon(itemTpl(it), it.kind === 'custom' ? { minSide: 1.5 } : { fixed: 1.5 });
+    instPreview.style.borderStyle = 'solid';
+    instPreview.style.background = (it.kind === 'custom' && it.tpl.groupColor) ? it.tpl.groupColor : '#e0e0e0';
+  } else {
+    instPreview.innerHTML = ''; instPreview.style.borderStyle = 'dashed'; instPreview.style.background = '#f9f9f9';
+  }
+  // точка: галочка соединения и текст; текст: только ввод текста
+  $('instConnectRow').style.display = isPt ? 'flex' : 'none';
+  $('instConnect').checked = isPt && !!it.connect;
+  $('instTextRow').style.display = (isPt || isTx) ? 'block' : 'none';
+  $('instTextLbl').textContent = 'Введите текст (базово - ' + (isTx ? 'txt' : '1') + '):';
+  $('instTextInput').value = ((isPt || isTx) && it.text != null) ? it.text : '';
+}
+function openInstSettings(dec) {
+  var isG = (dec.type === 'group');
+  instSession = {
+    dec: dec, mode: isG ? 'group' : 'inst',
+    tg: dec.tg ? { gx: dec.tg.gx, gy: dec.tg.gy } : null, item: dec.item ? safeClone(dec.item) : null,
+    reg: cloneReg(groupReg), gopt: safeClone(dec.gopt || defaultGopt()),
+    g1: safeClone(dec.g1 || null), g2: safeClone(dec.g2 || null), targets: (dec.targets || []).slice()
+  };
+  instBox.querySelector('.log-title').textContent = isG ? 'Группы блоков' : 'Установщик блоков';
+  instBox.classList.remove('minimized'); instOverlay.classList.remove('minimized');
+  resetInstBoxPos(); updateInstUI();
+  instOverlay.classList.add('show');
+}
+function closeInstSession() {
+  instSession = null; instPick = null;
+  closeGrpDialog();
+  instOverlay.classList.remove('show'); instOverlay.classList.remove('minimized'); instBox.classList.remove('minimized');
+  instPickOverlay.classList.remove('show'); resetFloatingPanel(instPickActions);
+  invPicker.classList.remove('show');
+  resetInstBoxPos(); render();
+}
+function endInstPick() {
+  instPick = null;
+  instPickOverlay.classList.remove('show'); resetFloatingPanel(instPickActions);
+  instBox.classList.remove('minimized'); instOverlay.classList.remove('minimized');
+  resetInstBoxPos(); updateInstUI(); render();
+}
+$('instToggleBtn').addEventListener('click', function (e) {
+  e.stopPropagation();
+  var m = instBox.classList.toggle('minimized'); instOverlay.classList.toggle('minimized', m);
+});
+$('instWhereBtn').addEventListener('click', function () {
+  if (!instSession) return;
+  instBox.classList.add('minimized'); instOverlay.classList.add('minimized');
+  instBox.style.transform = 'none';
+  instBox.style.left = Math.max(0, (window.innerWidth - 280) / 2) + 'px';
+  instBox.style.top = 'calc(120px + env(safe-area-inset-top, 0px))';
+  closePaste(); closeCustomPlacement();
+  if (selectMode) setSelectMode(false);
+  placementMode = null; firstPoint = null; secondPoint = null; updateButtonStates();
+  instPick = { gx: null, gy: null, clickCount: 0 };
+  $('instPickHint').textContent = 'Клетка: два нажатия';
+  resetFloatingPanel(instPickActions); instPickOverlay.classList.add('show');
+  render();
+});
+$('instPickCancel').addEventListener('click', function (e) { e.stopPropagation(); endInstPick(); });
+$('instPickConfirm').addEventListener('click', function (e) {
+  e.stopPropagation();
+  if (!instPick || !instSession) return;
+  if (instPick.gx == null || instPick.clickCount < 2) { showInfo('Ещё клик', 'Кликните второй раз в ту же клетку: появится «2/2».'); return; }
+  instSession.tg = { gx: instPick.gx, gy: instPick.gy };
+  endInstPick();
+});
+$('instWhatBtn').addEventListener('click', function () { if (instSession) openInvPicker(); });
+// галочка «Соединить с ближайшими точками» записывается сразу в рабочую копию
+$('instConnect').addEventListener('change', function () {
+  if (instSession && instSession.item && instSession.item.kind === 'point') instSession.item.connect = this.checked;
+});
+// текст предмета сохраняется ТОЛЬКО по кнопке «Ок»; без неё он не запишется
+$('instTextInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('instTextOk').click(); } });
+$('instTextOk').addEventListener('click', function () {
+  var b = this;
+  if (instSession && instSession.item) {
+    var tv = $('instTextInput').value;
+    instSession.item.text = tv === '' ? null : tv;
+  }
+  try { $('instTextInput').blur(); } catch (_) {}
+  b.textContent = '✓';
+  setTimeout(function () { b.textContent = 'Ок'; }, 800);
+});
+
+/* --- настройки триггера «Группы блоков» --- */
+// «Добавить группу»: окно со всеми созданными группами и полем новой группы (создаётся по «Ок», применяется по «Готово»)
+$('instGrpAddBtn').addEventListener('click', function () {
+  var s = instSession; if (!s || s.mode !== 'group') return;
+  openGrpDialog({
+    mode: 'create', title: 'Добавить группу', reg: cloneReg(s.reg), allowNew: true,
+    listFn: function (d) { return Array.from(d.reg.keys()); },
+    onDone: function (r) { s.reg = r.reg; updateInstUI(); }
+  });
+});
+// «Удалить группу»: тап по группе → «Вы точно хотите удалить эту группу?»; она пропадёт и у всех объектов (после «Готово» в окне триггера)
+$('instGrpDelBtn').addEventListener('click', function () {
+  var s = instSession; if (!s || s.mode !== 'group') return;
+  openGrpDialog({
+    mode: 'delete', title: 'Выберите группу, которую хотите удалить', reg: s.reg, hideDone: true,
+    listFn: function (d) { return Array.from(d.reg.keys()); },
+    confirmTitle: 'Удалить группу?', confirmText: 'Вы точно хотите удалить эту группу? Она будет убрана у всех объектов.',
+    onPick: function (n) {
+      s.reg.delete(n);
+      s.reg.forEach(function (v) { if (v.parent === n) v.parent = null; });
+      if (s.gopt.parent === n) s.gopt.parent = null;
+      s.gopt.subs = s.gopt.subs.filter(function (x) { return x !== n; });
+      updateInstUI();
+    }
+  });
+});
+$('instGrpNext').addEventListener('change', function () {
+  if (!instSession || instSession.mode !== 'group') return;
+  instSession.gopt.next = this.checked; updateInstUI();
+});
+$('instGrpAreaBtn').addEventListener('click', function () { showInfo('Выбрать область', 'Эта новая функция 5_2 пока не восстановлена.'); });
+$('instGrpObjBtn').addEventListener('click', function () { showInfo('Добавить объекты', 'Эта новая функция 5_2 пока не восстановлена.'); });
+$('instGrpParent').addEventListener('change', function () {
+  if (!instSession || instSession.mode !== 'group') return;
+  instSession.gopt.parentOn = this.checked; updateInstUI();
+});
+// «Родительская группа»: выбор одной группы из существующих (без поля новой группы)
+$('instGrpParentBtn').addEventListener('click', function () {
+  var s = instSession; if (!s || s.mode !== 'group') return;
+  openGrpDialog({
+    mode: 'parent', title: 'Выберите родительскую группу из существующих', reg: s.reg, multi: false,
+    preSel: s.gopt.parent != null ? [s.gopt.parent] : [],
+    listFn: function (d) { return Array.from(d.reg.keys()); },
+    onDone: function (r) {
+      var p = r.sel[0];
+      s.gopt.parent = p;
+      var anc = ancestorsOf(s.reg, p);
+      s.gopt.subs = s.gopt.subs.filter(function (x) { return x !== p && !anc.has(x); });
+      updateInstUI();
+    }
+  });
+});
+// «Список подчиняемых групп»: от 2 до всех возможных (сама родительская группа и её родители не показываются)
+$('instGrpSubsBtn').addEventListener('click', function () {
+  var s = instSession; if (!s || s.mode !== 'group') return;
+  var p = s.gopt.parent;
+  if (p == null) { showInfo('Сначала родительская группа', 'Нажмите «Родительская группа» и выберите группу, затем выберите подчиняемые.'); return; }
+  openGrpDialog({
+    mode: 'subs', title: 'Выберите подчиняемые группы (минимум 2)', reg: s.reg, multi: true,
+    preSel: s.gopt.subs, emptyText: 'Нет доступных групп. Создайте ещё группы.',
+    listFn: function (d) {
+      var anc = ancestorsOf(d.reg, p), a = [];
+      d.reg.forEach(function (v, k) { if (k !== p && !anc.has(k)) a.push(k); });
+      return a;
+    },
+    onDone: function (r) { s.gopt.subs = r.sel; updateInstUI(); }
+  });
+});
+$('instExit').addEventListener('click', function () {
+  showConfirm('Выйти из настроек?', 'Если вы выйдете, изменения не сохранятся.', closeInstSession, 'Да', 'Нет');
+});
+// «Готово» у группы: проверяет родителя и подчиняемых, применяет реестр групп, связи и удаление групп у объектов
+function finishGroup(s) {
+  var dec = s.dec, g = s.gopt;
+  if (g.parent != null && !s.reg.has(g.parent)) g.parent = null;
+  g.subs = g.subs.filter(function (n) { return s.reg.has(n) && n !== g.parent; });
+  if (g.parentOn) {
+    if (g.parent == null) { showInfo('Не выбрана родительская группа', 'Нажмите «Родительская группа» и выберите группу из существующих.'); return; }
+    if (g.subs.length < 2) { showInfo('Мало подчиняемых групп', 'Нажмите «Список подчиняемых групп» и выберите минимум 2 группы.'); return; }
+  }
+  if (decorations.get(key(dec.gx, dec.gy)) === dec) {
+    var og = safeClone(dec.gopt || defaultGopt()), ng = safeClone(g);
+    var regO = regSnap();
+    var draft = cloneReg(s.reg);
+    if (og.parentOn && og.parent != null) og.subs.forEach(function (n) { var e = draft.get(n); if (e && e.parent === og.parent) e.parent = null; });
+    if (ng.parentOn && ng.parent != null) ng.subs.forEach(function (n) { var e = draft.get(n); if (e) e.parent = ng.parent; });
+    var removed = [];
+    groupReg.forEach(function (v, k) { if (!draft.has(k)) removed.push(k); });
+    var objs = [];
+    if (removed.length) {
+      var strip = function (o) {
+        var cur = o.groups || [], nw = cur.filter(function (n) { return removed.indexOf(n) === -1; });
+        if (nw.length !== cur.length) { objs.push({ obj: o, o: cur.slice(), n: nw }); o.groups = nw; }
+      };
+      allObjs().forEach(strip);
+    }
+    groupReg = draft;
+    var regN = regSnap();
+    var changed = JSON.stringify([og, regO, dec.g1, dec.g2, dec.targets || []]) !== JSON.stringify([ng, regN, s.g1, s.g2, s.targets]) || objs.length > 0;
+    dec.gopt = safeClone(ng);
+    if (changed) {
+      var ar = dec.g1 ? safeClone(dec.g1) : null, br = dec.g2 ? safeClone(dec.g2) : null;
+      pushHistory({ type: 'EDIT_GROUP', dec: dec, o: { g1: ar, g2: br, gopt: og, targets: (dec.targets || []).slice() }, n: { g1: s.g1, g2: s.g2, gopt: ng, targets: s.targets.slice() },
+        regO: regO, regN: regN, objs: objs, target: { gx: dec.gx, gy: dec.gy } });
+      dec.g1 = safeClone(s.g1); dec.g2 = safeClone(s.g2); dec.targets = s.targets.slice();
+    }
+  }
+  closeInstSession();
+}
+$('instDone').addEventListener('click', function () {
+  var s = instSession; if (!s) return;
+  if (s.mode === 'group') { finishGroup(s); return; }
+  var dec = s.dec;
+  if (decorations.get(key(dec.gx, dec.gy)) === dec) {
+    var oldTg = dec.tg ? safeClone(dec.tg) : null, oldItem = dec.item ? safeClone(dec.item) : null;
+    var newTg = s.tg ? safeClone(s.tg) : null, newItem = s.item ? safeClone(s.item) : null;
+    if (JSON.stringify([oldTg, oldItem]) !== JSON.stringify([newTg, newItem])) {
+      dec.tg = safeClone(newTg); dec.item = safeClone(newItem);
+      pushHistory({ type: 'EDIT_INSTALLER', dec: dec, oldTg: oldTg, newTg: newTg, oldItem: oldItem, newItem: newItem, target: { gx: dec.gx, gy: dec.gy } });
+    }
+  }
+  closeInstSession();
+});
+
+// перетаскивание окна настроек за шесть точек / заголовок
+(function () {
+  var hd = $('instDragHeader'), drag = false, sx, sy, sl, st;
+  hd.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    if (e.target.closest('.log-icon-btn')) return;
+    e.preventDefault(); drag = true; instBox.classList.add('dragging');
+    sx = e.clientX; sy = e.clientY;
+    var r = instBox.getBoundingClientRect(); sl = r.left; st = r.top;
+    instBox.style.left = sl + 'px'; instBox.style.top = st + 'px'; instBox.style.transform = 'none';
+    hd.setPointerCapture(e.pointerId);
+  });
+  hd.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    instBox.style.left = Math.max(0, Math.min(sl + e.clientX - sx, window.innerWidth - instBox.offsetWidth)) + 'px';
+    instBox.style.top = Math.max(0, Math.min(st + e.clientY - sy, window.innerHeight - instBox.offsetHeight)) + 'px';
+  });
+  function stop(e) { if (!drag) return; drag = false; instBox.classList.remove('dragging'); try { hd.releasePointerCapture(e.pointerId); } catch (_) {} }
+  hd.addEventListener('pointerup', stop); hd.addEventListener('pointercancel', stop);
+})();
+
+/* ===== «ПРЕДВАРИТЕЛЬНОЕ ДЕЙСТВИЕ» УСТАНОВЩИКА И ГРУППЫ ===== */
+// оно не отключается само: только кнопкой «Отключить действие» в панели триггера
+function hideInstPreview(dec) { previewSet.delete(dec); render(); }
+function showInstPreview(dec) {
+  var c;
+  if (dec.type === 'group') {
+    if ((!dec.g1 || !dec.g2) && !targetObjs(dec.targets).length) {
+      showInfo('Область не задана', 'Выберите область или добавьте объекты в настройках группы.');
+      return;
+    }
+    c = dec.g1 && dec.g2 ? { gx: (dec.g1.gx + dec.g2.gx) / 2, gy: (dec.g1.gy + dec.g2.gy) / 2 } : objCenter(targetObjs(dec.targets)[0]);
+  } else {
+    if (!dec.tg || !dec.item) { showInfo('Установщик не настроен', 'Откройте «Настройки»: выберите клетку и предмет.'); return; }
+    var it = dec.item, k = key(dec.tg.gx, dec.tg.gy);
+    if ((it.kind === 'point' && points.has(k)) || (it.kind === 'deco' && decorations.has(k))) {
+      showInfo('Клетка занята', 'Там уже стоит объект: установщик ничего не поставит.'); return;
+    }
+    c = dec.tg;
+  }
+  previewSet.add(dec);
+  var sx = view.x + c.gx * CELL * view.k, sy = view.y + c.gy * CELL * view.k;
+  if (sx < 0 || sx > window.innerWidth || sy < 0 || sy > window.innerHeight) centerOn(c.gx, c.gy, view.k);
+  render();
+}
+
+/* ===== УСТАНОВЩИК БЛОКОВ: ИНВЕНТАРЬ НА ВЕСЬ ЭКРАН ===== */
+var invTabBtns = document.querySelectorAll('.inv-tab');
+function openInvPicker() { invPicker.classList.add('show'); showInvTab('tools'); }
+function closeInvPicker() { invPicker.classList.remove('show'); }
+function pickItem(item) {
+  if (instSession) { instSession.item = item; updateInstUI(); }
+  closeInvPicker();
+}
+function showInvTab(t) {
+  invTabBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.t === t); });
+  invBody.innerHTML = '';
+  if (t === 'custom') {
+    var any = false;
+    customSlots.forEach(function (tpl) {
+      if (!tpl) return;
+      any = true;
+      var b = document.createElement('button');
+      b.className = 'deco-btn custom-obj-btn';
+      b.style.backgroundColor = tpl.groupColor || '#e0e0e0';
+      b.innerHTML = generateCustomIcon(tpl);
+      if (tpl.name) { var n = document.createElement('div'); n.className = 'custom-obj-name'; n.textContent = tpl.name; b.appendChild(n); }
+      b.addEventListener('click', function () { pickItem({ kind: 'custom', tpl: safeClone(tpl) }); });
+      invBody.appendChild(b);
+    });
+    if (!any) { var m = document.createElement('div'); m.className = 'inv-empty'; m.textContent = 'У вас пока нет своих объектов.'; invBody.appendChild(m); }
+    return;
+  }
+  // кнопки информации, выделения, цвета и «стрелка для отрезка» не берутся
+  $(t === 'tools' ? 'decoPanel' : 'triggersPanel').querySelectorAll('.deco-btn[data-deco]').forEach(function (btn) {
+    var ty = btn.dataset.deco;
+    if (ty === 'arrow-diag') return;
+    var c = btn.cloneNode(true);
+    c.classList.remove('active');
+    c.addEventListener('click', function () { pickItem(ty === 'point' ? { kind: 'point', connect: false, text: null } : { kind: 'deco', type: ty, text: null }); });
+    invBody.appendChild(c);
+  });
+}
+invTabBtns.forEach(function (b) { b.addEventListener('click', function () { showInvTab(b.dataset.t); }); });
+$('invCancel').addEventListener('click', closeInvPicker);
+

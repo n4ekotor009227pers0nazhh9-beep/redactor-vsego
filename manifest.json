@@ -1,0 +1,19 @@
+[
+  "src/page/01-before-style.html",
+  "src/styles/01-main.css",
+  "src/styles/02-command.css",
+  "src/styles/03-import-responsive.css",
+  "src/page/02-body.html",
+  "src/js/01-core.js",
+  "src/js/02-library-and-view.js",
+  "src/js/03-rendering-and-hit-test.js",
+  "src/js/04-object-modes-and-custom.js",
+  "src/js/05-menus-colors-text.js",
+  "src/js/06-selection-and-triggers.js",
+  "src/js/07-groups.js",
+  "src/js/08-installer.js",
+  "src/js/09-field-interactions.js",
+  "src/js/10-ui-bindings.js",
+  "src/js/11-storage-command-startup.js",
+  "src/page/03-after-script.html"
+]

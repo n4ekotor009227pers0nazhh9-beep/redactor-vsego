@@ -1,0 +1,498 @@
+/* ===== БИБЛИОТЕКА СВОИХ ОБЪЕКТОВ: служебные ===== */
+function findTemplateIndex(uid) { for (var i = 0; i < customSlots.length; i++) if (customSlots[i] && customSlots[i].uid === uid) return i; return -1; }
+function putTemplate(tpl, slot) {
+  if (slot == null || slot < 0 || slot >= LIBRARY_SIZE || customSlots[slot]) slot = customSlots.indexOf(null);
+  if (slot !== -1) customSlots[slot] = tpl;
+}
+function sortCustomSlots() {
+  var order = function (t) { if (!t.groupColor) return 999; var i = BRIGHT_COLORS.indexOf(t.groupColor); return i === -1 ? 998 : i; };
+  var filled = customSlots.filter(function (t) { return t; });
+  filled.sort(function (a, b) { return order(a) - order(b); });
+  for (var i = 0; i < LIBRARY_SIZE; i++) customSlots[i] = filled[i] || null;
+}
+function findFreeSlotFor(srcSlot) {
+  for (var i = srcSlot - 1; i >= 0; i--) if (!customSlots[i]) return i;
+  for (var j = srcSlot + 1; j < LIBRARY_SIZE; j++) if (!customSlots[j]) return j;
+  return -1;
+}
+
+function applyAction(a, mode) {
+  var u = (mode === 'undo');
+  if (a.type === 'ADD' || a.type === 'ADD_CUSTOM') {
+    if (u) {
+      a.points.forEach(function (pt) { points.delete(key(pt.gx, pt.gy)); });
+      a.segments.forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
+      a.decos.forEach(function (d) { decorations.delete(key(d.gx, d.gy)); });
+      (a.revived || []).forEach(function (pt) { pt.noDot = true; });
+    } else {
+      a.points.forEach(function (pt) { points.set(key(pt.gx, pt.gy), pt); });
+      a.segments.forEach(function (s) { segments.push(s); });
+      a.decos.forEach(function (d) { decorations.set(key(d.gx, d.gy), d); });
+      (a.revived || []).forEach(function (pt) { pt.noDot = false; });
+    }
+  } else if (a.type === 'DEL_DOT') {
+    a.pt.noDot = !u; a.pt.groups = u ? a.groups.slice() : [];
+  } else if (a.type === 'ADD_DOT') {
+    a.pt.noDot = u;
+  } else if (a.type === 'DEL_TEXT') {
+    a.pt.label = u ? a.label : ''; a.pt.labelGroups = u ? a.groups.slice() : [];
+  } else if (a.type === 'DEL') {
+    if (u) {
+      a.points.forEach(function (pt) { points.set(key(pt.gx, pt.gy), pt); });
+      a.segments.forEach(function (s) { segments.push(s); });
+      a.decos.forEach(function (d) { decorations.set(key(d.gx, d.gy), d); });
+    } else {
+      a.points.forEach(function (pt) { points.delete(key(pt.gx, pt.gy)); });
+      a.segments.forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
+      a.decos.forEach(function (d) { decorations.delete(key(d.gx, d.gy)); });
+    }
+  } else if (a.type === 'MOVE') {
+    var mult = u ? -1 : 1;
+    if (u) {
+      a.points.forEach(function (p) { p.obj.gx = p.ox; p.obj.gy = p.oy; });
+      a.segments.forEach(function (s) { s.obj.ax = s.oax; s.obj.ay = s.oay; s.obj.bx = s.obx; s.obj.by = s.oby; });
+      a.decos.forEach(function (d) { d.obj.gx = d.ogx; d.obj.gy = d.ogy; });
+    } else {
+      a.points.forEach(function (p) { p.obj.gx = p.ox + a.dx; p.obj.gy = p.oy + a.dy; });
+      a.segments.forEach(function (s) {
+        s.obj.ax = s.oax + (s.moveA ? a.dx : 0); s.obj.ay = s.oay + (s.moveA ? a.dy : 0);
+        s.obj.bx = s.obx + (s.moveB ? a.dx : 0); s.obj.by = s.oby + (s.moveB ? a.dy : 0);
+      });
+      a.decos.forEach(function (d) { d.obj.gx = d.ogx + a.dx; d.obj.gy = d.ogy + a.dy; });
+    }
+    var np = new Map(); points.forEach(function (v) { np.set(key(v.gx, v.gy), v); }); points = np;
+    var nd = new Map(); decorations.forEach(function (v) { nd.set(key(v.gx, v.gy), v); }); decorations = nd;
+    if (selectCorner1) { selectCorner1.gx += mult * a.dx; selectCorner1.gy += mult * a.dy; }
+    if (selectCorner2) { selectCorner2.gx += mult * a.dx; selectCorner2.gy += mult * a.dy; }
+  } else if (a.type === 'EDIT_TEXT') {
+    var t = a.target;
+    if (t) {
+      var txt = u ? a.oldText : a.newText, sz = u ? a.oldSize : a.newSize;
+      if (a.kind === 'label') t.label = txt; else t.text = txt;
+      t.fontSize = sz;
+      if (a.kind === 'deco') t.align = u ? a.oldAlign : a.newAlign;
+    }
+  } else if (a.type === 'EDIT_TEXT_DIR') {
+    a.point.textDir = u ? a.oldDir : a.newDir;
+  } else if (a.type === 'DIR_ALL') {
+    a.changes.forEach(function (c) { c.pt.textDir = u ? c.oldDir : a.newDir; });
+  } else if (a.type === 'FONT_ALL') {
+    a.changes.forEach(function (c) { c.obj.fontSize = u ? c.oldSize : a.newSize; });
+  } else if (a.type === 'CHANGE_COLOR_SELECTION') {
+    a.changes.forEach(function (c) {
+      COLOR_PROPS.forEach(function (p) {
+        var ov = c['old_' + p], nv = c['new_' + p];
+        if (ov !== undefined || nv !== undefined) c.obj[p] = u ? ov : nv;
+      });
+    });
+  } else if (a.type === 'SET_ARROW') {
+    var val = u ? !a.newVal : a.newVal;
+    if (a.isA) a.segment.arrowA = val; else a.segment.arrowB = val;
+  } else if (a.type === 'SET_WIRE_ARROW') {
+    a.changes.forEach(function (c) {
+      var v = u ? c.old : c.nw;
+      if (c.isA) c.seg.arrowA = v; else c.seg.arrowB = v;
+    });
+  } else if (a.type === 'SET_SPEED') {
+    a.segment.speedInf = u ? a.oldVal : a.newVal;
+  } else if (a.type === 'SPEED_ALL') {
+    a.changes.forEach(function (c) { c.seg.speedInf = u ? c.old : a.newVal; });
+  } else if (a.type === 'EDIT_INSTALLER') {
+    a.dec.tg = safeClone(u ? a.oldTg : a.newTg);
+    a.dec.item = safeClone(u ? a.oldItem : a.newItem);
+  } else if (a.type === 'EDIT_GROUP') {
+    var gv = u ? a.o : a.n;
+    a.dec.g1 = gv.g1 ? safeClone(gv.g1) : null;
+    a.dec.g2 = gv.g2 ? safeClone(gv.g2) : null;
+    a.dec.gopt = safeClone(gv.gopt);
+    a.dec.targets = (gv.targets || []).slice();
+    if (a.regO) regRestore(u ? a.regO : a.regN);
+    if (a.objs) a.objs.forEach(function (x) { x.obj.groups = (u ? x.o : x.n).slice(); });
+  } else if (a.type === 'GROUPS_BULK') {
+    a.items.forEach(function (x) { x.obj.groups = (u ? x.o : x.n).slice(); });
+    if (a.regO) regRestore(u ? a.regO : a.regN);
+  } else if (a.type === 'GROUPS') {
+    a.obj.groups = (u ? a.o : a.n).slice();
+    if (a.regO) regRestore(u ? a.regO : a.regN);
+  } else if (a.type === 'CMD') {
+    if (u) { for (var ci = a.ops.length - 1; ci >= 0; ci--) a.ops[ci].u(); }
+    else a.ops.forEach(function (o) { o.d(); });
+  } else if (a.type === 'EDIT_CMD') {
+    a.dec.code = u ? a.o : a.n;
+  } else if (a.type === 'CLEAR') {
+    if (u) {
+      points.clear(); a.points.forEach(function (v, k) { points.set(k, v); });
+      segments = a.segments.slice();
+      decorations.clear(); a.decos.forEach(function (v, k) { decorations.set(k, v); });
+    } else { points.clear(); segments = []; decorations.clear(); lastPlaced = null; lastPlacedTxtKey = null; }
+  } else if (a.type === 'CREATE_TEMPLATE' || a.type === 'COPY_TEMPLATE') {
+    if (u) {
+      var i1 = findTemplateIndex(a.uid); if (i1 !== -1) customSlots[i1] = null;
+      if (placementMode && placementMode.type === 'custom' && customSlots[placementMode.index] == null) setPlacementMode(null);
+    } else putTemplate(a.template, a.slot);
+    renderCustomPanel();
+  } else if (a.type === 'DELETE_TEMPLATE') {
+    if (u) putTemplate(a.template, a.slot);
+    else { var i2 = findTemplateIndex(a.uid); if (i2 !== -1) customSlots[i2] = null; }
+    renderCustomPanel();
+  } else if (a.type === 'DELETE_ALL_TEMPLATES') {
+    for (var i = 0; i < LIBRARY_SIZE; i++) customSlots[i] = u ? a.oldSlots[i] : null;
+    if (placementMode && placementMode.type === 'custom') setPlacementMode(null);
+    renderCustomPanel();
+  } else if (a.type === 'EDIT_TEMPLATE') {
+    var i3 = findTemplateIndex(a.uid);
+    if (i3 !== -1) { customSlots[i3] = u ? a.oldTpl : a.newTpl; renderCustomPanel(); }
+  } else if (a.type === 'TOGGLE_BUTTON') {
+    var dec = decorations.get(key(a.gx, a.gy));
+    if (dec) dec.toggleState = u ? a.oldState : a.newState;
+  }
+}
+/* ===== СЕТКА И ВИД ===== */
+function worldToGrid(wx, wy) { return { gx: Math.round(wx / (CELL / 2)) / 2, gy: Math.round(wy / (CELL / 2)) / 2 }; }
+function worldToCell(wx, wy) { return { gx: Math.floor(wx / CELL) + 0.5, gy: Math.floor(wy / CELL) + 0.5 }; }
+function screenToWorld(cx, cy) { return { wx: (cx - view.x) / view.k, wy: (cy - view.y) / view.k }; }
+
+var view = { x: 0, y: 0, k: 1 };
+// Сетка в экранных координатах: без огромной текстуры SVG pattern и её обрезания при панорамировании.
+function drawGrid() {
+  var width = window.innerWidth, height = window.innerHeight, step = CELL * view.k;
+  // На дальнем масштабе показываем каждую 2-ю, 4-ю и т.д. линию, сохраняя привязку к мировым координатам.
+  while (step < 12) step *= 2;
+  var x0 = ((view.x % step) + step) % step, y0 = ((view.y % step) + step) % step;
+  var lines = [], dots = [], xs = [], ys = [];
+  for (var ix = 0; x0 + ix * step <= width; ix++) {
+    var x = x0 + ix * step; xs.push(x); lines.push('M' + x + ',0V' + height);
+  }
+  for (var iy = 0; y0 + iy * step <= height; iy++) {
+    var y = y0 + iy * step; ys.push(y); lines.push('M0,' + y + 'H' + width);
+  }
+  if (CELL * view.k >= 24) {
+    var r = Math.min(1.4, 1.4 * view.k);
+    xs.forEach(function (x) { ys.forEach(function (y) {
+      dots.push('M' + (x - r) + ',' + y + 'a' + r + ',' + r + ' 0 1,0 ' + (r * 2) + ',0a' + r + ',' + r + ' 0 1,0 ' + (-r * 2) + ',0');
+    }); });
+  }
+  $('gridLines').setAttribute('d', lines.join(''));
+  $('gridDots').setAttribute('d', dots.join(''));
+}
+function applyView() {
+  world.setAttribute('transform', 'translate(' + view.x + ',' + view.y + ') scale(' + view.k + ')');
+  drawGrid();
+}
+function centerOn(gx, gy, k) { view.k = k; view.x = window.innerWidth / 2 - gx * CELL * k; view.y = window.innerHeight / 2 - gy * CELL * k; applyView(); }
+function zoomAt(cx, cy, f) {
+  var k = Math.max(MIN_K, Math.min(MAX_K, view.k * f));
+  var wx = (cx - view.x) / view.k, wy = (cy - view.y) / view.k;
+  view.k = k; view.x = cx - wx * k; view.y = cy - wy * k; applyView();
+}
+
+function getSelectionRect() {
+  if (!selectCorner1 || !selectCorner2) return null;
+  return { x1: Math.min(selectCorner1.gx, selectCorner2.gx), y1: Math.min(selectCorner1.gy, selectCorner2.gy),
+           x2: Math.max(selectCorner1.gx, selectCorner2.gx), y2: Math.max(selectCorner1.gy, selectCorner2.gy) };
+}
+function isInRect(px, py, r) { return r ? (px >= r.x1 && px <= r.x2 && py >= r.y1 && py <= r.y2) : false; }
+
+// отрезок в выделении целиком; для стрелки-провода достаточно середины
+function segSel(s, r) {
+  if (!r) return false;
+  var a = isInRect(s.ax, s.ay, r), b = isInRect(s.bx, s.by, r);
+  if (a && b) return true;
+  return !!s.isWire && isInRect((s.ax + s.bx) / 2, (s.ay + s.by) / 2, r);
+}
+function segMoveFlags(s, r) {
+  if (!r) return { a: false, b: false };
+  var a = isInRect(s.ax, s.ay, r), b = isInRect(s.bx, s.by, r);
+  if (s.isWire && !a && !b && isInRect((s.ax + s.bx) / 2, (s.ay + s.by) / 2, r)) return { a: true, b: true };
+  return { a: a, b: b };
+}
+
+function labelFontSize(pt) { return (pt && pt.fontSize != null) ? pt.fontSize : textBaseFont; }
+function decoFontSize(d) { return (d && d.fontSize != null) ? d.fontSize : textBaseFont; }
+
+function getLabelOffset(pt) {
+  switch (pt.textDir || 'up') {
+    case 'down': return { dx: 0, dy: 24 };
+    case 'left': return { dx: -28, dy: 0 };
+    case 'right': return { dx: 28, dy: 0 };
+    default: return { dx: 0, dy: -20 };
+  }
+}
+function labelMetrics(pt) {
+  var lines = String(pt.label || '1').split('\n'), maxLen = 0;
+  for (var i = 0; i < lines.length; i++) if (lines[i].length > maxLen) maxLen = lines[i].length;
+  var fs = labelFontSize(pt), lineH = fs * 1.15, totalH = lines.length * lineH;
+  var off = getLabelOffset(pt);
+  return { lines: lines, fs: fs, lineH: lineH, totalH: totalH, hitW: Math.max(34, maxLen * fs * 0.62 + 12),
+           hitH: Math.max(LABEL_HIT_H, totalH + 8), ox: off.dx, oy: off.dy };
+}
+function decoTextBounds(dec) {
+  var ccx = dec.gx * CELL, ccy = dec.gy * CELL;
+  var lines = String(dec.text || 'txt').split('\n'), maxLen = 0;
+  for (var i = 0; i < lines.length; i++) if (lines[i].length > maxLen) maxLen = lines[i].length;
+  var fs = decoFontSize(dec), lineH = fs * 1.2, totalH = lines.length * lineH;
+  var textW = Math.max(8, maxLen * fs * 0.62), align = dec.align || 'center', pad = 8;
+  return { x1: align === 'left' ? ccx - pad : ccx - textW / 2 - pad, y1: ccy - totalH / 2 - pad,
+           x2: align === 'left' ? ccx + textW + pad : ccx + textW / 2 + pad, y2: ccy + totalH / 2 + pad };
+}
+/* ===== АКТИВНОСТЬ КНОПОК И ПРОВОДОВ =====
+   Сигнал бежит по стрелкам-проводам со скоростью SIGNAL_SPEED клеток/сек (или мгновенно при speedInf)
+   и мгновенно передаётся «рядом» (радиус PROX) от кнопки и блоков провода.
+   Блоки провода рядом образуют «скопление»: стрелка внутри одного скопления только рисует огонёк и цикл не создаёт.
+   Сигнал - «пакеты» интервалов [начало, конец) на каждом блоке; пакет, уже покрытый имеющимся, отбрасывается.
+   Установщик и группа получают пакеты как конечный узел. «Выйти из цикла» сбрасывает _on/_off кнопки. */
+function segTimeMs(s) {
+  if (s.speedInf) return 0;
+  return Math.hypot(s.bx - s.ax, s.by - s.ay) / SIGNAL_SPEED * 1000;
+}
+function proxNodes(d) {
+  var out = [];
+  for (var dx = -PROX; dx <= PROX; dx += 0.5) {
+    for (var dy = -PROX; dy <= PROX; dy += 0.5) {
+      if (dx === 0 && dy === 0) continue;
+      var n = decorations.get(key(d.gx + dx, d.gy + dy));
+      if (n && isNode(n.type)) out.push(n);
+    }
+  }
+  return out;
+}
+function buildClusters() {
+  var parent = new Map();
+  function find(x) {
+    while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); }
+    return x;
+  }
+  decorations.forEach(function (d) { if (d.type === 'wire') { var k = key(d.gx, d.gy); parent.set(k, k); } });
+  decorations.forEach(function (d) {
+    if (d.type !== 'wire') return;
+    var k = key(d.gx, d.gy);
+    proxNodes(d).forEach(function (n) {
+      if (n.type !== 'wire') return;
+      var a = find(k), b = find(key(n.gx, n.gy));
+      if (a !== b) parent.set(a, b);
+    });
+  });
+  var res = new Map();
+  parent.forEach(function (_, k) { res.set(k, find(k)); });
+  return res;
+}
+function buildAdj() {
+  var adj = new Map(), cl = buildClusters();
+  function add(k, to, w) { var l = adj.get(k); if (!l) { l = []; adj.set(k, l); } l.push({ to: to, w: w }); }
+  segments.forEach(function (s) {
+    if (!s.isWire) return;
+    var ka = key(s.ax, s.ay), kb = key(s.bx, s.by);
+    if (cl.has(ka) && cl.has(kb) && cl.get(ka) === cl.get(kb)) return;
+    add(ka, kb, segTimeMs(s));
+  });
+  decorations.forEach(function (d) {
+    if (d.type !== 'wire') return;
+    var k = key(d.gx, d.gy);
+    proxNodes(d).forEach(function (n) { add(k, key(n.gx, n.gy), 0); });
+  });
+  return adj;
+}
+function buttonHasCycle(b) {
+  var adj = buildAdj(), seen = new Set(), stack = [];
+  proxNodes(b).forEach(function (n) { var k = key(n.gx, n.gy); if (!seen.has(k)) { seen.add(k); stack.push(k); } });
+  while (stack.length) {
+    var u0 = stack.pop();
+    (adj.get(u0) || []).forEach(function (e) { if (!seen.has(e.to)) { seen.add(e.to); stack.push(e.to); } });
+  }
+  function reach(from, target) {
+    var vis = new Set([from]), st = [from];
+    while (st.length) {
+      var x = st.pop();
+      if (x === target) return true;
+      (adj.get(x) || []).forEach(function (e) { if (!vis.has(e.to)) { vis.add(e.to); st.push(e.to); } });
+    }
+    return false;
+  }
+  var found = false;
+  seen.forEach(function (u) {
+    if (found) return;
+    (adj.get(u) || []).forEach(function (e) {
+      if (found || e.w <= 0) return;
+      if (reach(e.to, u)) found = true;
+    });
+  });
+  return found;
+}
+
+function heapPush(h, ev) {
+  h.push(ev);
+  var i = h.length - 1;
+  while (i > 0) {
+    var p = (i - 1) >> 1;
+    if (h[p].a <= h[i].a) break;
+    var t = h[p]; h[p] = h[i]; h[i] = t; i = p;
+  }
+}
+function heapPop(h) {
+  var top = h[0], last = h.pop();
+  if (h.length) {
+    h[0] = last;
+    var i = 0, n = h.length;
+    for (;;) {
+      var l = 2 * i + 1, r = l + 1, m = i;
+      if (l < n && h[l].a < h[m].a) m = l;
+      if (r < n && h[r].a < h[m].a) m = r;
+      if (m === i) break;
+      var t = h[m]; h[m] = h[i]; h[i] = t; i = m;
+    }
+  }
+  return top;
+}
+function mergeRanges(r) {
+  if (r.length < 2) return r;
+  r = r.slice().sort(function (p, q) { return p[0] - q[0]; });
+  var out = [[r[0][0], r[0][1]]];
+  for (var i = 1; i < r.length; i++) {
+    var l = out[out.length - 1];
+    if (r[i][0] <= l[1] + 1e-4) { if (r[i][1] > l[1]) l[1] = r[i][1]; }
+    else out.push([r[i][0], r[i][1]]);
+  }
+  return out;
+}
+
+function recomputeActive() {
+  var now = performance.now();
+  animUntil = 0;
+  var clusters = buildClusters();
+  var outMap = new Map();
+  segments.forEach(function (s) {
+    if (!s.isWire) return;
+    s.active = false; s.full = false; s.lit = null; s.pk = null;
+    var k0 = key(s.ax, s.ay), l0 = outMap.get(k0);
+    if (!l0) { l0 = []; outMap.set(k0, l0); }
+    l0.push(s);
+  });
+  decorations.forEach(function (d) {
+    if (isNode(d.type)) { d.isActive = false; return; }
+    if (d.type !== 'button') return;
+    var on = !!(d.toggleState || d.pulse);
+    if (on) { if (d._on == null || d._off != null) { d._on = now; d._off = null; } }
+    else if (d._on != null && d._off == null) d._off = now;
+    d.isActive = on;
+  });
+  decorations.forEach(function (b) {
+    if (b.type !== 'button' || b._on == null) return;
+    var heap = [], iv = new Map(), tEnd = (b._off == null) ? INF : b._off, cnt = 0, endT = 0, capped = false;
+    proxNodes(b).forEach(function (w0) { heapPush(heap, { k: key(w0.gx, w0.gy), a: b._on, b: tEnd }); });
+    while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
+      var ev = heapPop(heap); cnt++;
+      var list = iv.get(ev.k) || [], covered = false, i;
+      for (i = 0; i < list.length; i++) {
+        if (list[i][0] <= ev.a + 1e-6 && list[i][1] >= ev.b - 1e-6) { covered = true; break; }
+      }
+      if (covered) continue;
+      var na = ev.a, nb = ev.b, rest = [];
+      list.forEach(function (x) {
+        if (x[0] <= nb + 1e-6 && x[1] >= na - 1e-6) { if (x[0] < na) na = x[0]; if (x[1] > nb) nb = x[1]; }
+        else rest.push(x);
+      });
+      rest.push([na, nb]); iv.set(ev.k, rest);
+      var cur = decorations.get(ev.k);
+      if (cur && cur.type === 'wire') {
+        proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b }); });
+      }
+      var outs = outMap.get(ev.k);
+      if (!outs) continue;
+      outs.forEach(function (s) {
+        var T = segTimeMs(s), tk = key(s.bx, s.by), tw = decorations.get(tk);
+        if (!s.pk) s.pk = [];
+        s.pk.push([ev.a, ev.b, T]); if (ev.b + T > endT) endT = ev.b + T;
+        if (tw && isNode(tw.type)) {
+          if (tw.type === 'wire' && clusters.has(tk) && clusters.get(tk) === clusters.get(ev.k)) return;
+          heapPush(heap, { k: tk, a: ev.a + T, b: ev.b + T });
+        }
+      });
+    }
+    if (cnt >= MAX_EVENTS) { heap.length = 0; capped = true; }
+    iv.forEach(function (list, k) {
+      var w = decorations.get(k); if (!w) return;
+      list.forEach(function (x) {
+        if (now < x[1]) w.isActive = true;
+        if (x[1] !== INF && x[1] + 60 > animUntil) animUntil = x[1] + 60;
+      });
+    });
+    if (heap.length && now + 100 > animUntil) animUntil = now + 100;
+    iv.forEach(function (list) { list.forEach(function (x) { if (x[1] > endT) endT = x[1]; }); });
+    if (b._off != null && !capped && !heap.length && now > endT + 100) { b._on = null; b._off = null; }
+  });
+  segments.forEach(function (s) {
+    if (!s.isWire || !s.pk) return;
+    var r = [];
+    s.pk.forEach(function (p) {
+      var a = p[0], b = p[1], T = p[2];
+      if (b !== INF && now >= b + T) return;
+      var hd = T === 0 ? (now >= a ? 1 : 0) : clamp((now - a) / T, 0, 1);
+      var tl = (b === INF) ? 0 : (T === 0 ? (now >= b ? 1 : 0) : clamp((now - b) / T, 0, 1));
+      if (hd > tl) r.push([tl, hd]);
+      if (b !== INF && b + T + 60 > animUntil) animUntil = b + T + 60;
+    });
+    r = mergeRanges(r);
+    s.lit = r; s.active = r.length > 0;
+    s.full = r.length === 1 && r[0][0] <= 1e-4 && r[0][1] >= 1 - 1e-4;
+  });
+}
+
+// установщик срабатывает по фронту активности; в первый кадр после загрузки только запоминает состояние
+var oidCounter = 0;
+function oidOf(o) { return o.isLabel ? o.pt.textId : o.oid; }
+function ensureOid(o) {
+  if (!oidOf(o)) {
+    var id = 'o' + Date.now().toString(36) + '_' + (++oidCounter);
+    if (o.isLabel) o.pt.textId = id; else o.oid = id;
+  }
+  return oidOf(o);
+}
+// объекты из списка триггера; удалённых с поля в нём просто нет
+function targetObjs(ids) {
+  if (!ids || !ids.length) return [];
+  var set = new Set(ids);
+  return allObjs().filter(function (o) { var id = oidOf(o); return id && set.has(id); });
+}
+function inArea(o, r) {
+  if (o.ax != null) return isInRect(o.ax, o.ay, r) && isInRect(o.bx, o.by, r);
+  return isInRect(o.gx, o.gy, r);
+}
+// сигнал пришёл на «Группы блоков»: новая группа из объектов области и списка
+function fireGroupTrigger(dec) {
+  var r = (dec.g1 && dec.g2) ? { x1: Math.min(dec.g1.gx, dec.g2.gx), y1: Math.min(dec.g1.gy, dec.g2.gy), x2: Math.max(dec.g1.gx, dec.g2.gx), y2: Math.max(dec.g1.gy, dec.g2.gy) } : null;
+  var picked = new Set(targetObjs(dec.targets));
+  var members = allObjs().filter(function (o) { return picked.has(o) || (r && inArea(o, r)); });
+  if (!members.length) { logOnly('Группы блоков: нет объектов для новой группы', '#fb8c00', dec.gx, dec.gy); return false; }
+  var regO = regSnap(), n = nextGroupNum(groupReg);
+  groupReg.set(n, { parent: null });
+  var items = members.map(function (o) {
+    var cur = (o.groups || []).slice(), nw = cur.concat(n);
+    o.groups = nw;
+    return { obj: o, o: cur, n: nw };
+  });
+  pushHistory({ type: 'GROUPS_BULK', items: items, regO: regO, regN: regSnap(), msg: 'Триггер создал группу #' + n + ': объектов ' + items.length, target: { gx: dec.gx, gy: dec.gy } });
+  return true;
+}
+function processInstallers() {
+  var fired = false, list = [];
+  if (instFirst) {
+    instFirst = false;
+    decorations.forEach(function (d) { d._was = !!d.isActive; });
+    return false;
+  }
+  decorations.forEach(function (d) { if (d.type === 'installer' || d.type === 'group' || d.type === 'command') list.push(d); });
+  list.forEach(function (d) {
+    var act = !!d.isActive;
+    if (d.type === 'command') {
+      if (act && !d._was && d.code) setTimeout(function () { runCommandBlock(d); }, 0);
+      d._was = act; return;
+    }
+    if (d.type === 'group') {
+      if (act && !d._was && d.gopt && d.gopt.next) fireGroupTrigger(d);
+      d._was = act; return;
+    }
+    if (act && !d._was && d.tg && d.item) { if (installItem(d.item, d.tg.gx, d.tg.gy)) fired = true; }
+    d._was = act;
+  });
+  return fired;
+}
