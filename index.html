@@ -219,8 +219,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instExit { padding: 7px 16px; border: none; border-radius: 8px; background: #ffebee; color: #d32f2f; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
 #instDone { padding: 7px 16px; border: none; border-radius: 8px; background: #4caf50; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
 
-#instGrpBlock { display: none; flex-direction: column; gap: 6px; }
-#instGrpBlock .inst-check { justify-content: flex-start; text-align: left; }
 #instGrpAddBtn { background: #ffc107; color: #111; }
 #instGrpDelBtn { background: #d32f2f; color: #fff; }
 #instGrpTotal { font-size: 12px; font-weight: 700; color: #333; text-align: center; }
@@ -295,7 +293,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #cmdApply{background:#4caf50;color:#fff}
 #cmdRun{background:#fb8c00;color:#fff}
 #cmdHelp{background:#9e9e9e;color:#fff}
-.cmd-conhead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#333}
 #cmdClear{padding:3px 10px;border:none;border-radius:6px;background:#f2f2f2;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
 #cmdConsole{height:18dvh;overflow-y:auto;background:#1e1e1e;color:#ddd;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:6px 8px;border-radius:8px;-webkit-user-select:text;user-select:text}
 #cmdConsole .ok{color:#81c784}#cmdConsole .warn{color:#ffb74d}#cmdConsole .err{color:#ef5350}#cmdConsole .msg{color:#e0e0e0}
@@ -421,8 +418,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .cmd-token-number { color: #994000; }
 .cmd-token-param { color: #741cad; }
 .cmd-token-argument { color: #243f63; }
-.cmd-tools .cmd-btns:first-of-type button { background: #ffe6c8; border-color: #e29951; color: #642c00; }
-.cmd-tools .cmd-btns:nth-of-type(2) :is(button, .cmd-file-label) { background: #e6f6bf; border-color: #95bb55; color: #324900; }
+.cmd-tools:not(.cmd-files) .cmd-btns button { background: #ffe6c8; border-color: #e29951; color: #642c00; }
+.cmd-files .cmd-btns :is(button, .cmd-file-label) { background: #e6f6bf; border-color: #95bb55; color: #324900; }
 #cmdHelp { background: #eee8ff; border-color: #c1adeb; color: #462787; }
 #cmdHint { background: #e1f3ff; border-color: #96c5e5; color: #064978; }
 #cmdReference .print-box { width: min(94vw, 940px); max-width: none; max-height: 89dvh; display: block; overflow: auto; }
@@ -531,12 +528,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #fieldActionCancel { border: 1px solid #c5ced8; padding: 6px 9px; border-radius: 6px; background: #f3f6f9; color: #263648; cursor: pointer; }
 #aboutModal .modal-box { min-width: min(320px, 94vw) !important; }
 #infoText,#aboutText { overflow-wrap: anywhere; }
-#deleteActions .field-object-actions { flex-wrap: wrap; }
-
-#deleteActions.command-object-menu { width: min(625px, calc(100vw - 20px)); }
-.command-object-menu .delete-buttons-wrapper { flex: 1; min-width: 0; }
-.command-object-menu .delete-row, .field-object-actions { flex-wrap: wrap; }
-.command-object-menu .delete-row > button { flex: 1 1 auto; }
 #deleteActions .editor-move { background: #1e88e5; color: #fff; }
 #deleteActions .editor-copy { background: #fdd835; color: #111; }
 #deleteActions .editor-new { background: #fb8c00; color: #fff; }
@@ -549,6 +540,154 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .construction-actions .cmd-file-label { flex: 0 1 auto; }
 #importTextStatus { color: #155d36; }
 #importTextStatus.error { color: #a1202d; }
+/* Общая структура плавающих панелей */
+:is(#instBox, #cmdBox, #deleteActions) {
+  --line: #e1e6ed;
+  --ink: #203854;
+  color: var(--ink);
+  border: 1px solid #cdd5de;
+  box-shadow: 0 6px 24px #172e482b;
+  transition: none;
+}
+:is(#cmdOverlay, #instOverlay):not(.minimized) { background: #182b422b; }
+:is(#instBox, #cmdBox, #deleteActions) .log-header {
+  background: #f5f8fc; border-bottom: 1px solid var(--line); padding: 5px 8px;
+}
+:is(#instBox, #cmdBox, #deleteActions) .log-title {
+  color: #172f51; font-size: 13px; font-weight: 700; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+:is(#instBox, #cmdBox, #deleteActions) details { flex: none; border-top: 1px solid var(--line); }
+:is(#instBox, #cmdBox, #deleteActions) summary {
+  display: flex; align-items: center; gap: 8px; padding: 5px 6px; min-height: 31px;
+  color: var(--ink); cursor: pointer; border-radius: 5px; font: 650 12px/1.35 system-ui,sans-serif;
+}
+:is(#instBox, #cmdBox, #deleteActions) summary::-webkit-details-marker { display: none; }
+:is(#instBox, #cmdBox, #deleteActions) summary::before {
+  content: ''; width: 6px; height: 6px; border: solid #56718c; border-width: 0 2px 2px 0;
+  transform: rotate(-45deg); margin: 0 3px 0 1px;
+}
+:is(#instBox, #cmdBox, #deleteActions) details[open] > summary::before { transform: rotate(45deg) translateY(-2px); }
+:is(#instBox, #cmdBox, #deleteActions) summary:hover { background: #edf4fc; }
+:is(#instBox, #cmdBox, #deleteActions) small {
+  margin-left: auto; font: 550 11px/1.3 system-ui,sans-serif; color: #506983; font-variant-numeric: tabular-nums;
+}
+:is(#instBox, #cmdBox, #deleteActions) .branch {
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 0 0 7px 10px; padding: 2px 0 2px 10px; border-left: 2px solid #cdddeb;
+}
+#deleteActions {
+  position: fixed; flex-direction: column; width: min(320px, 96vw);
+  white-space: normal; gap: 0; padding: 0; overscroll-behavior: contain;
+}
+#deleteActions .log-header { position: sticky; top: 0; gap: 6px; z-index: 1; }
+#deleteActions .log-title { padding: 0; }
+#deleteActions .log-title::first-letter, #instItemName::first-letter { text-transform: uppercase; }
+#deleteActions .log-drag-handle { width: 14px; gap: 3px; }
+#deleteActions .dot { width: 4px; height: 4px; }
+#deleteActions .log-header button { font: 20px/1 system-ui; width: 27px; padding: 0; }
+.delete-buttons-wrapper { padding: 7px 8px 4px; gap: 5px; }
+#deleteActions .delete-row { margin: 0 !important; gap: 5px; }
+#deleteActions button { min-width: 0; min-height: 27px; font-family: inherit; overflow-wrap: anywhere; }
+#deleteActions .delete-row button { flex: 1; }
+#deleteActions button:enabled:hover { filter: brightness(.94); }
+#deleteActions .field-object-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#deleteActions .menu-main button:first-child { background: #ffebee !important; color: #b31b2a !important; order: 1; }
+#deleteActions .menu-main button:only-child { flex: none; width: 100%; }
+#deleteActions .menu-main button:nth-child(2) { background: #e0efff !important; color: #124e88 !important; }
+#deleteActions .branch button:disabled, #deleteActions .editor-color:disabled {
+  background: #eff1f4 !important; color: #737d89 !important; opacity: 1;
+}
+#instBox .inst-body { gap: 0; }
+#instBox .inst-body { padding: 4px 10px; }
+#instBox details:first-of-type { border: 0; }
+#instBox .inst-line .inst-btn { flex: 0 0 43%; font-size: 12px; padding: 7px 5px; }
+#instBox #instPreview { width: 70px; height: 70px; }
+#instPreview[hidden], #instBox details[hidden] { display: none; }
+#instWhereBtn { background: #e0efff; color: #124e88; }
+#instItemName { font-size: 12px; overflow-wrap: anywhere; }
+#instBox .inst-check { justify-content: flex-start; }
+#instBox .inst-footer { padding: 6px 10px; }
+#cmdBox .cmd-body { gap: 3px; padding: 8px; }
+#cmdBox .cmd-code { height: 44dvh; max-height: 55dvh; flex-shrink: 1; }
+#cmdBox .cmd-body > .cmd-btns { margin: 4px 0; }
+#cmdBox .cmd-tools .cmd-btns { margin: 0; }
+#cmdBox .cmd-help-actions { margin: 3px 0; }
+#cmdBox .cmd-help-actions button { min-height: 28px; font-size: 12px; }
+#cmdBox #cmdCount.has-errors { color: #bf202d; }
+#cmdClear { align-self: flex-end; cursor: pointer; }
+#cmdConsole { height: auto; max-height: 18dvh; min-height: 32px; overflow-wrap: anywhere; }
+#cmdConsole:empty::before { content: 'Здесь появятся результаты проверки и выполнения.'; color: #ccc; }
+@media (pointer: coarse), (max-width: 560px) {
+  :is(#instBox, #cmdBox, #deleteActions) summary,
+  #deleteActions button, #instBox .inst-btn, #cmdBox .cmd-help-actions button { min-height: 39px; }
+  #deleteActions .log-header button, :is(#instBox, #cmdBox) .log-icon-btn { width: 36px; height: 36px; }
+  #cmdBox .log-header { flex-basis: 48px; }
+  #cmdBox .cmd-btns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #cmdBox .cmd-help-actions button { flex: 1; }
+  #cmdBox.minimized, #instBox.minimized { height: 50px; }
+}
+
+/* 82% по каждой оси оставляют около трети поля вокруг окна. */
+:is(#cmdBox, #instBox):not(.minimized) {
+  width: 82vw; max-width: none; height: 82dvh; max-height: none;
+}
+:is(#cmdBox, #instBox).minimized .settings-space, .settings-space [hidden] { display: none !important; }
+.settings-space {
+  display: grid; flex: 1; min-height: 0;
+  grid-template-columns: clamp(155px, 21%, 280px) minmax(0, 1fr);
+}
+.settings-tree {
+  background: #f7f9fc; border-right: 1px solid #dfe6ee; overflow: auto;
+  padding: 8px; overscroll-behavior: contain;
+}
+.settings-tree button {
+  text-align: left; font: 550 13px/1.35 system-ui,sans-serif; padding: 7px 9px;
+  color: #364d67; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+}
+.settings-tree button:hover { background: #e7eef7; }
+.settings-tree button[aria-current=page] { background: #dcecff; color: #104c89; box-shadow: inset 3px 0 #1e88e5; }
+.settings-space section { flex: none; }
+.settings-space section h3 { margin: 4px 0 12px; font-size: 15px; }
+.settings-space section p, #groupEntries { font-size: 14px; line-height: 1.5; color: #495f76; margin: 0 0 14px; }
+#groupEntries { margin-top: 14px; }
+#groupEntries div { border-top: 1px solid #e1e6ed; padding: 8px 0; }
+#instBox .inst-body { padding: clamp(12px, 2vw, 32px); }
+#instBox .inst-body section { max-width: 640px; }
+#instBox .inst-line { gap: 12px; margin: 10px 0; }
+#instBox .inst-line .inst-btn { flex: 0 1 auto; padding: 9px 14px; font-size: 13px; }
+#instBox .inst-check { font-size: 14px; margin: 12px 0; }
+#instBox .inst-check input { flex: none; }
+#instGrpPicked { text-align: left; margin: 10px 0; }
+#instPickHint { white-space: normal; }
+#cmdBox .cmd-body { padding: 12px; gap: 6px; }
+#cmdBox section { border-top: 1px solid #e1e6ed; padding-top: 8px; }
+#cmdBox .cmd-body > .cmd-btns { flex: none; }
+#cmdBox .cmd-body > .cmd-btns button { flex-basis: 0; }
+#cmdBox #cmdOutput h3 { margin-bottom: 4px; }
+#cmdBox #cmdOutput .branch { margin: 0; border: 0; padding: 0; }
+@media (max-width: 740px) {
+  :is(#cmdBox, #instBox):not(.minimized) { width: 94vw; height: 71dvh; }
+  .settings-space { grid-template-columns: clamp(97px, 29%, 144px) minmax(0,1fr); }
+  .settings-tree { padding: 3px; }
+  :is(#cmdBox,#instBox) .settings-tree .branch { margin-left: 5px; padding-left: 4px; gap: 2px; }
+  :is(#cmdBox,#instBox) .settings-tree summary { padding: 5px 2px; gap: 3px; font-size: 11px; }
+  .settings-tree button { font-size: 12px; padding: 6px; min-height: 39px; }
+  #instBox .inst-body, #cmdBox .cmd-body { padding: 6px; }
+  #instBox .inst-line:not(:has(input)) { flex-wrap: wrap; }
+  #instBox .inst-line .inst-btn { flex: 1 1 125px !important; padding: 8px; }
+  #cmdBox .cmd-body .cmd-btns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,108px),1fr)); }
+  #cmdBox .cmd-body .cmd-btns > * { min-width: 0; padding: 4px; overflow-wrap: anywhere; }
+  #cmdBox .cmd-code { height: 31dvh; }
+  #cmdBox #cmdNums { flex-basis: 3ch; min-width: 24px; padding-inline: 3px; }
+}
+#targetEntries > div { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 13px; }
+#targetEntries button { border: none; border-radius: 6px; cursor: pointer; padding: 7px; }
+#instBox #instGrpParentBox { align-items: flex-start; }
+#instBox #instGrpParentBox > div { text-align: left; }
+#instBox #instGrpParentBox > button { margin-top: 6px; }
+#instBox .inst-line .inst-btn { max-width: 190px; }
+#cmdBox .cmd-body:has(#cmdAssist:not([hidden])) .cmd-code:not([style*="height"]) { flex-grow: 1; max-height: none; }
 </style>
 </head>
 <body>
@@ -842,35 +981,77 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         <button id="instCloseBtn" class="log-icon-btn" title="Закрыть"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
     </div>
-    <div class="inst-body">
-      <button class="inst-btn" id="instWhereBtn">Куда поставим вещь</button>
-      <div id="instCoords">Клетка не выбрана</div>
-      <button class="inst-btn" id="instWhatBtn">Какой предмет выбрать?</button>
-      <div id="instPreview"></div>
-      <label class="inst-check" id="instConnectRow" style="display:none"><input type="checkbox" id="instConnect"> Соединить с ближайшими точками</label>
-      <div id="instTextRow" style="display:none">
-        <div class="inst-lbl" id="instTextLbl">Введите текст (базово - txt):</div>
-        <div class="inst-line"><input type="text" id="instTextInput" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="instTextOk">Ок</button></div>
-      </div>
-      <div id="instGrpBlock">
-        <div class="inst-line">
-          <button class="inst-btn" id="instGrpAddBtn" style="flex:1">Добавить группу</button>
-          <button class="inst-btn" id="instGrpDelBtn" style="flex:1">Удалить группу</button>
-        </div>
-        <div id="instGrpTotal">Всего создано групп: 0</div>
-        <label class="inst-check"><input type="checkbox" id="instGrpNext"> Создать следующую доступную группу</label>
-        <div class="inst-line" id="instGrpNextBtns" style="display:none">
-          <button class="inst-btn" id="instGrpAreaBtn" style="flex:1">Выбрать область</button>
-          <button class="inst-btn" id="instGrpObjBtn" style="flex:1">Добавить объекты</button>
-        </div>
-        <div id="instGrpPicked"></div>
-        <label class="inst-check"><input type="checkbox" id="instGrpParent"> Назначить группу родительской для других</label>
-        <div id="instGrpParentBox" style="display:none;flex-direction:column;gap:6px">
-          <button class="inst-btn" id="instGrpParentBtn">Родительская группа</button>
-          <div id="instGrpParentTxt"></div>
-          <button class="inst-btn" id="instGrpSubsBtn">Список подчиняемых групп</button>
-          <div id="instGrpSubsTxt"></div>
-        </div>
+    <div class="settings-space">
+      <nav class="settings-tree" aria-label="Настройки триггера">
+        <details id="placeTree" open>
+          <summary>Установка</summary>
+          <div class="branch">
+            <button aria-controls="instPlacement">Клетка</button>
+            <button aria-controls="instObject">Объект</button>
+          </div>
+        </details>
+        <details id="groupTree" open>
+          <summary>Группы</summary>
+          <div class="branch">
+            <button aria-controls="instList">Список</button>
+            <button aria-controls="instCreation">Создание</button>
+            <button aria-controls="instHierarchy">Иерархия</button>
+          </div>
+        </details>
+      </nav>
+      <div class="inst-body">
+        <section id="instPlacement">
+          <h3>Клетка установки</h3>
+          <p>Выберите на поле клетку, в которой появится объект при получении сигнала.</p>
+          <div class="inst-line"><button class="inst-btn" id="instWhereBtn">Выбрать клетку</button><div id="instCoords"></div></div>
+        </section>
+        <section id="instObject">
+          <h3>Объект для установки</h3>
+          <div class="inst-line"><button class="inst-btn" id="instWhatBtn">Выбрать объект</button><span id="instItemName"></span><div id="instPreview"></div></div>
+          <details id="instOptions" open>
+            <summary>Свойства объекта</summary>
+            <div class="branch">
+              <label class="inst-check" id="instConnectRow" style="display:none"><input type="checkbox" id="instConnect"> Соединить с ближайшими точками</label>
+              <div id="instTextRow" style="display:none">
+                <div class="inst-lbl" id="instTextLbl">Введите текст (базово - txt):</div>
+                <div class="inst-line"><input type="text" id="instTextInput" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="instTextOk">Ок</button></div>
+              </div>
+            </div>
+          </details>
+        </section>
+        <section id="instList">
+          <h3>Список групп <small id="instGrpTotal"></small></h3>
+          <div class="inst-line">
+            <button class="inst-btn" id="instGrpAddBtn" style="flex:1">Добавить группу</button>
+            <button class="inst-btn" id="instGrpDelBtn" style="flex:1">Удалить группу</button>
+          </div>
+          <div id="groupEntries"></div>
+        </section>
+        <section id="instCreation">
+          <h3>Создание группы</h3>
+          <p>При получении сигнала триггер объединит объекты из выбранной области и списка.</p>
+          <label class="inst-check"><input type="checkbox" id="instGrpNext"> Создать следующую доступную группу</label>
+          <div class="inst-line" id="instGrpNextBtns" style="display:none">
+            <button class="inst-btn" id="instGrpAreaBtn" style="flex:1">Выбрать область</button>
+            <button class="inst-btn" id="instGrpObjBtn" style="flex:1">Добавить объекты</button>
+          </div>
+          <div id="instGrpPicked"></div>
+          <details id="targetList">
+            <summary>Выбранные объекты</summary>
+            <div class="branch" id="targetEntries"></div>
+          </details>
+          <button id="clearGroupArea" class="inst-btn">Сбросить область</button>
+        </section>
+        <section id="instHierarchy">
+          <h3>Иерархия групп</h3>
+          <label class="inst-check"><input type="checkbox" id="instGrpParent"> Назначить группу родительской для других</label>
+          <div id="instGrpParentBox" style="display:none;flex-direction:column;gap:6px">
+            <button class="inst-btn" id="instGrpParentBtn">Родительская группа</button>
+            <div id="instGrpParentTxt"></div>
+            <button class="inst-btn" id="instGrpSubsBtn">Список подчиняемых групп</button>
+            <div id="instGrpSubsTxt"></div>
+          </div>
+        </section>
       </div>
     </div>
     <div class="inst-footer">
@@ -913,33 +1094,67 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         <button id="cmdCloseBtn" class="log-icon-btn" title="Закрыть"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
     </div>
-    <div class="cmd-body">
-      <div class="cmd-code" id="cmdCode">
-        <pre id="cmdNums" aria-hidden="true"></pre>
-        <div class="cmd-input">
-          <pre id="cmdHighlight" aria-hidden="true"></pre>
-          <textarea id="cmdText" aria-label="Код командного блока" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+    <div class="settings-space">
+      <nav class="settings-tree" aria-label="Командный блок">
+        <details open>
+          <summary>Код</summary>
+          <div class="branch">
+            <button aria-controls="cmdAssist">Редактор</button>
+            <button aria-controls="cmdDebug">Отладка</button>
+            <button aria-controls="cmdOutput">Консоль</button>
+          </div>
+        </details>
+        <details open>
+          <summary>Хранение</summary>
+          <div class="branch">
+            <button aria-controls="cmdFiles">Файлы</button>
+            <button aria-controls="cmdLibrary">Свои объекты</button>
+          </div>
+        </details>
+      </nav>
+      <div class="cmd-body">
+        <div class="cmd-code" id="cmdCode">
+          <pre id="cmdNums" aria-hidden="true"></pre>
+          <div class="cmd-input">
+            <pre id="cmdHighlight" aria-hidden="true"></pre>
+            <textarea id="cmdText" aria-label="Код командного блока" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+          </div>
         </div>
-      </div>
-      <div class="cmd-btns">
-        <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
-      </div>
-      <details class="cmd-tools">
-        <summary>Инструменты кода</summary>
-        <p class="cmd-tool-label">Отладка и правка</p>
         <div class="cmd-btns">
-          <button id="cmdStep">Выполнить строку</button><button id="cmdRunTo">Выполнить до строки</button><button id="cmdFormat" title="Исправить пробелы в начале строк внутри фигурных скобок">Форматировать отступы</button><button id="cmdCoordinate">Вставить координату</button>
+          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
         </div>
-        <p class="cmd-tool-label">Файлы и библиотека</p>
-        <div class="cmd-btns">
-          <button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button><button id="cmdSaveTemplate" title="Создать шаблон в третьей вкладке «Свои объекты»">В свои объекты</button>
-          <label class="cmd-file-label">Загрузить код<input type="file" id="cmdImport" accept=".txt,text/plain"></label>
-        </div>
-        <label class="cmd-safe"><input type="checkbox" id="cmdSafe"> Безопасный режим</label>
-      </details>
-      <div class="cmd-help-actions"><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button></div>
-      <div class="cmd-conhead"><span>Консоль</span><button id="cmdClear">Очистить</button></div>
-      <div id="cmdConsole"></div>
+        <section class="cmd-tools" id="cmdDebug">
+          <h3>Отладка и правка</h3>
+          <div class="branch">
+            <div class="cmd-btns">
+              <button id="cmdStep">Выполнить строку</button><button id="cmdRunTo">Выполнить до строки</button><button id="cmdFormat" title="Исправить пробелы в начале строк внутри фигурных скобок">Форматировать отступы</button><button id="cmdCoordinate">Вставить координату</button>
+            </div>
+            <label class="cmd-safe"><input type="checkbox" id="cmdSafe"> Безопасный режим</label>
+          </div>
+        </section>
+        <section class="cmd-tools cmd-files" id="cmdFiles">
+          <h3>Файлы</h3>
+          <div class="branch">
+            <div class="cmd-btns">
+              <button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button>
+              <label class="cmd-file-label">Загрузить код<input type="file" id="cmdImport" accept=".txt,text/plain"></label>
+            </div>
+          </div>
+        </section>
+        <section class="cmd-tools cmd-files" id="cmdLibrary">
+          <h3>Свои объекты</h3>
+          <p>Сохраните код как новый командный блок в третьей вкладке панели объектов.</p>
+          <div class="cmd-btns"><button id="cmdSaveTemplate" title="Создать шаблон в третьей вкладке «Свои объекты»">В свои объекты</button></div>
+        </section>
+        <section id="cmdAssist" class="cmd-help-actions"><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button></section>
+        <section id="cmdOutput">
+          <h3>Консоль <small id="cmdCount"></small></h3>
+          <div class="branch">
+            <div id="cmdConsole"></div>
+            <button id="cmdClear">Очистить</button>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
   <div id="cmdCoordinateBar" hidden><span role="status" id="cmdCoordinateStatus"></span><button id="cmdCoordinateCancel">Отмена</button></div>
@@ -2887,7 +3102,6 @@ $('ideaOk').addEventListener('click', function () { $('ideaModal').classList.rem
 $('ideaModal').addEventListener('pointerdown', function (e) { if (e.target === $('ideaModal')) $('ideaModal').classList.remove('show'); });
 
 /* ===== МЕНЮ ДОЛГОГО НАЖАТИЯ (общее для объектов и своих кнопок) ===== */
-var deleteHandle = null;
 function mkBtn(text, bg, fg, fn) {
   var b = document.createElement('button');
   b.textContent = text; b.style.background = bg; b.style.color = fg;
@@ -2909,26 +3123,73 @@ function mkCheck(label, checked) {
   l.onpointerdown = function (e) { e.stopPropagation(); };
   return { el: l, input: c };
 }
-function beginDeleteMenu() {
+// Переключаем только видимость, оставляя поля и черновики на месте.
+function showSettingsPage(id) {
+  const page = $(id);
+  const space = page.closest('.settings-space');
+  for (const button of space.querySelectorAll('nav button[aria-controls]')) {
+    const panel = $(button.getAttribute('aria-controls'));
+    panel.hidden = panel !== page;
+    button.setAttribute('aria-current', panel === page ? 'page' : 'false');
+    if (panel === page) button.closest('details').open = true;
+  }
+  page.parentElement.scrollTop = 0;
+}
+document.querySelectorAll('.settings-tree button').forEach(button => {
+  button.onclick = () => showSettingsPage(button.getAttribute('aria-controls'));
+});
+
+// Вложенные разделы меню. Значение справа видно и в свёрнутом виде.
+function menuSection(parent, label, value, open = false) {
+  const section = document.createElement('details');
+  const summary = document.createElement('summary');
+  const hint = document.createElement('small');
+  hint.textContent = value;
+  summary.append(label, hint);
+  section.open = open;
+  const body = document.createElement('div');
+  body.className = 'branch';
+  section.append(summary, body);
+  parent.append(section);
+  return body;
+}
+function beginDeleteMenu(title, position = '') {
   deleteActions.innerHTML = '';
-  deleteActions.classList.remove('command-object-menu');
-  deleteHandle = document.createElement('div'); deleteHandle.className = 'drag-handle side';
-  deleteHandle.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>';
-  deleteActions.appendChild(deleteHandle);
-  var wrapper = document.createElement('div'); wrapper.className = 'delete-buttons-wrapper';
-  deleteActions.appendChild(wrapper);
+  const header = document.createElement('div');
+  header.className = 'log-header';
+  header.innerHTML = '<div class="log-drag-handle">' + '<i class="dot"></i>'.repeat(6) + '</div>';
+  const name = document.createElement('div'), coords = document.createElement('small');
+  name.className = 'log-title';
+  name.textContent = title;
+  coords.textContent = position;
+  const close = mkBtn('×', '#ffebee', '#c62828', hideDeleteLayer);
+  close.title = 'Закрыть';
+  close.setAttribute('aria-label', 'Отмена');
+  header.append(name, coords, close);
+  makeDraggablePanel(deleteActions, header);
+  const wrapper = document.createElement('div');
+  wrapper.className = 'delete-buttons-wrapper';
+  deleteActions.append(header, wrapper);
   return wrapper;
 }
 function openDeleteMenu(cx, cy) {
   deleteLayer.classList.add('show');
-  deleteActions.style.position = 'fixed'; deleteActions.style.transform = 'none';
-  var bx = Math.max(10, Math.min(cx - 100, window.innerWidth - deleteActions.offsetWidth - 10));
-  var by = Math.max(10, Math.min(cy - 50, window.innerHeight - deleteActions.offsetHeight - 10));
-  deleteActions.style.left = bx + 'px'; deleteActions.style.top = by + 'px';
-  var isD = false, sx, sy, sL, sT, dh = deleteHandle;
-  dh.onpointerdown = function (e) { if (e.button !== 0) return; e.stopPropagation(); isD = true; sx = e.clientX; sy = e.clientY; var r = deleteActions.getBoundingClientRect(); sL = r.left; sT = r.top; dh.setPointerCapture(e.pointerId); };
-  dh.onpointermove = function (e) { if (!isD) return; placePanelInViewport(deleteActions, sL + e.clientX - sx, sT + e.clientY - sy); };
-  dh.onpointerup = function () { isD = false; }; dh.onpointercancel = function () { isD = false; };
+  deleteActions.style.transform = 'none';
+  const width = deleteActions.offsetWidth;
+  const left = cx + width + 24 <= innerWidth ? cx + 18 :
+    cx >= width + 24 ? cx - width - 18 : (innerWidth - width) / 2;
+  placePanelInViewport(deleteActions, left, Math.min(cy - 18, innerHeight - deleteActions.offsetHeight - 8));
+}
+// При раскрытии разделов и восстановлении перетащенных окон не теряем нижние кнопки.
+if (typeof ResizeObserver !== 'undefined') {
+  const fitPanels = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      if (!target.offsetWidth || target.style.transform !== 'none') continue;
+      const rect = target.getBoundingClientRect();
+      placePanelInViewport(target, rect.left, rect.top);
+    }
+  });
+  [deleteActions, instBox, $('cmdBox')].forEach(panel => fitPanels.observe(panel));
 }
 function hideDeleteLayer() { deleteLayer.classList.remove('show'); pendingDelete = null; }
 deleteLayer.addEventListener('pointerdown', function (e) { if (e.target === deleteLayer) { e.preventDefault(); hideDeleteLayer(); } });
@@ -2936,9 +3197,9 @@ deleteLayer.addEventListener('pointerdown', function (e) { if (e.target === dele
 // меню своего объекта: «цвет ячейки» - только цвет кнопки во вкладке 3, не группа
 function showDeleteForTemplate(slotIdx, cx, cy) {
   var tpl = customSlots[slotIdx]; if (!tpl) return;
-  var wrapper = beginDeleteMenu();
+  var wrapper = beginDeleteMenu(tpl.name || 'Свой объект');
   var r1 = mkRow(), r2 = mkRow('2px'), r3 = mkRow('2px');
-  r1.appendChild(mkBtn('Отмена', '#f2f2f2', '#333', hideDeleteLayer));
+
   r1.appendChild(editorActionButton('copy', 'Копировать', function () { hideDeleteLayer(); copyCustomTemplate(slotIdx); }));
   r1.appendChild(mkBtn('Удалить', '#d32f2f', '#fff', function () {
     hideDeleteLayer();
@@ -2967,7 +3228,8 @@ function showDeleteForTemplate(slotIdx, cx, cy) {
     showConfirm('Удалить все объекты?', 'Будет удалено своих объектов: ' + cnt + '.', deleteAllTemplates);
   });
   allBtn.style.flex = '1'; r3.appendChild(allBtn);
-  wrapper.appendChild(r1); wrapper.appendChild(r2); wrapper.appendChild(r3);
+  wrapper.append(r1, r2);
+  menuSection(wrapper, 'Дополнительно', '').append(r3);
   openDeleteMenu(cx, cy);
 }
 
@@ -3795,8 +4057,6 @@ function openRemoveFromGroups(obj) {
 }
 function addGroupRows(wrapper, obj) {
   var cnt = (obj.groups || []).length;
-  var sep = document.createElement('div'); sep.style.cssText = 'height:1px;background:#ddd;margin:5px 0 2px;';
-  wrapper.appendChild(sep);
   var rg = mkRow('4px');
   var addB = mkBtn('Добавить в группу', '#ffc107', '#111', function () { hideDeleteLayer(); openAddToGroups(obj); });
   addB.style.flex = '1';
@@ -3804,6 +4064,7 @@ function addGroupRows(wrapper, obj) {
   remB.style.flex = '1';
   if (!cnt) remB.disabled = true;
   rg.appendChild(addB); rg.appendChild(remB); wrapper.appendChild(rg);
+  if (cnt <= 3) return;
   var gt = document.createElement('div');
   gt.style.cssText = 'font-size:11px;font-weight:600;color:#555;text-align:center;padding:3px 2px;white-space:normal;max-width:260px;';
   var list = (obj.groups || []).slice().sort(function (a, b) { return a - b; });
@@ -3851,13 +4112,37 @@ function resetInstBoxPos() { instBox.style.left = '50%'; instBox.style.top = '50
 function updateInstUI() {
   var s = instSession; if (!s) return;
   var isG = (s.mode === 'group');
-  ['instWhereBtn', 'instCoords', 'instWhatBtn', 'instPreview'].forEach(function (id) { $(id).style.display = isG ? 'none' : ''; });
-  $('instGrpBlock').style.display = isG ? 'flex' : 'none';
+  $('placeTree').hidden = isG;
+  $('groupTree').hidden = !isG;
   if (isG) {
     $('instConnectRow').style.display = 'none'; $('instTextRow').style.display = 'none';
     var g = s.gopt;
-    $('instGrpPicked').textContent = 'Область: ' + (s.g1 && s.g2 ? 'задана' : 'не задана') + ' · Объектов в списке: ' + targetObjs(s.targets).length;
-    $('instGrpTotal').textContent = 'Всего создано групп: ' + s.reg.size;
+    const targets = targetObjs(s.targets);
+    $('targetList').hidden = !g.next || !targets.length;
+    $('targetEntries').replaceChildren();
+    for (const obj of targets) {
+      const row = document.createElement('div'), pos = objCenter(obj);
+      const name = obj.isLabel ? 'Подпись' : obj.ax != null ? (obj.isWire ? 'Провод' : 'Отрезок') :
+        obj.type ? DECO_NAMES[obj.type] : 'Точка';
+      row.textContent = name + ' ' + fmtXY(pos.gx, pos.gy);
+      const remove = mkBtn('Убрать', '#ffebee', '#b31b2a', () => {
+        s.targets = s.targets.filter(id => id !== oidOf(obj));
+        updateInstUI();
+      });
+      row.append(remove);
+      $('targetEntries').append(row);
+    }
+    $('instGrpPicked').textContent = 'Область: ' + (s.g1 && s.g2 ? fmtXY(s.g1.gx, s.g1.gy) + ' — ' + fmtXY(s.g2.gx, s.g2.gy) : 'не задана') + ' · Объектов в списке: ' + targets.length;
+    $('instGrpTotal').textContent = s.reg.size;
+    const list = $('groupEntries');
+    list.textContent = s.reg.size ? '' : 'Групп пока нет';
+    for (const [num, data] of [...s.reg].sort((a, b) => a[0] - b[0])) {
+      const row = document.createElement('div');
+      row.textContent = 'Группа #' + num + (data.parent == null ? '' : ' · Родитель #' + data.parent);
+      list.append(row);
+    }
+    $('clearGroupArea').hidden = !g.next || !s.g1;
+    $('instGrpPicked').hidden = !g.next;
     $('instGrpNext').checked = !!g.next;
     $('instGrpNextBtns').style.display = g.next ? 'flex' : 'none';
     $('instGrpParent').checked = !!g.parentOn;
@@ -3869,7 +4154,10 @@ function updateInstUI() {
   }
   instCoords.textContent = s.tg ? 'Клетка: (' + s.tg.gx + '; ' + s.tg.gy + ')' : 'Клетка не выбрана';
   var it = s.item;
+  $('instItemName').textContent = it ? itemText(it) : 'Не выбран';
+  instPreview.hidden = !it;
   var isPt = !!(it && it.kind === 'point'), isTx = !!(it && it.kind === 'deco' && it.type === 'text');
+  $('instOptions').hidden = !isPt && !isTx;
   if (it) {
     // одиночный предмет: окно ровно 1,5 x 1,5 клетки, предмет по центру в натуральную величину;
     // свой объект: подгоняется по размеру и центрируется (не меньше 1,5 клетки)
@@ -3894,6 +4182,8 @@ function openInstSettings(dec) {
     reg: cloneReg(groupReg), gopt: safeClone(dec.gopt || defaultGopt()),
     g1: safeClone(dec.g1 || null), g2: safeClone(dec.g2 || null), targets: (dec.targets || []).slice()
   };
+  showSettingsPage(isG ? 'instList' : 'instPlacement');
+  $('instOptions').open = true;
   instBox.querySelector('.log-title').textContent = isG ? 'Группы блоков' : 'Установщик блоков';
   instBox.classList.remove('minimized'); instOverlay.classList.remove('minimized');
   resetInstBoxPos(); updateInstUI();
@@ -3915,9 +4205,11 @@ function endInstPick() {
 }
 $('instToggleBtn').addEventListener('click', function (e) {
   e.stopPropagation();
+  if (instPick) { endInstPick(); return; }
   var m = instBox.classList.toggle('minimized'); instOverlay.classList.toggle('minimized', m);
 });
-$('instWhereBtn').addEventListener('click', function () {
+$('instWhereBtn').addEventListener('click', () => beginInstPick('cell'));
+function beginInstPick(mode) {
   if (!instSession) return;
   instBox.classList.add('minimized'); instOverlay.classList.add('minimized');
   instBox.style.transform = 'none';
@@ -3926,17 +4218,27 @@ $('instWhereBtn').addEventListener('click', function () {
   closePaste(); closeCustomPlacement();
   if (selectMode) setSelectMode(false);
   placementMode = null; firstPoint = null; secondPoint = null; updateButtonStates();
-  instPick = { gx: null, gy: null, clickCount: 0 };
-  $('instPickHint').textContent = 'Клетка: два нажатия';
+  instPick = { mode, gx: null, gy: null, clickCount: 0 };
+  if (mode === 'objects') instPick.sel = new Set(targetObjs(instSession.targets));
+  $('instPickHint').textContent = mode === 'objects' ? 'Выбрано: ' + instPick.sel.size :
+    mode === 'area' ? 'Первый угол · два нажатия' : 'Клетка: два нажатия';
   resetFloatingPanel(instPickActions); instPickOverlay.classList.add('show');
   render();
-});
+}
 $('instPickCancel').addEventListener('click', function (e) { e.stopPropagation(); endInstPick(); });
 $('instPickConfirm').addEventListener('click', function (e) {
   e.stopPropagation();
   if (!instPick || !instSession) return;
+  if (instPick.mode === 'objects') {
+    instSession.targets = Array.from(instPick.sel, ensureOid);
+    endInstPick(); return;
+  }
   if (instPick.gx == null || instPick.clickCount < 2) { showInfo('Ещё клик', 'Кликните второй раз в ту же клетку: появится «2/2».'); return; }
-  instSession.tg = { gx: instPick.gx, gy: instPick.gy };
+  const cell = { gx: instPick.gx, gy: instPick.gy };
+  if (instPick.mode === 'area') {
+    instSession.g1 = instPick.first;
+    instSession.g2 = cell;
+  } else instSession.tg = cell;
   endInstPick();
 });
 $('instWhatBtn').addEventListener('click', function () { if (instSession) openInvPicker(); });
@@ -3987,8 +4289,12 @@ $('instGrpNext').addEventListener('change', function () {
   if (!instSession || instSession.mode !== 'group') return;
   instSession.gopt.next = this.checked; updateInstUI();
 });
-$('instGrpAreaBtn').addEventListener('click', function () { showInfo('Выбрать область', 'Эта новая функция 5_2 пока не восстановлена.'); });
-$('instGrpObjBtn').addEventListener('click', function () { showInfo('Добавить объекты', 'Эта новая функция 5_2 пока не восстановлена.'); });
+$('instGrpAreaBtn').addEventListener('click', () => beginInstPick('area'));
+$('instGrpObjBtn').addEventListener('click', () => beginInstPick('objects'));
+$('clearGroupArea').addEventListener('click', () => {
+  instSession.g1 = instSession.g2 = null;
+  updateInstUI();
+});
 $('instGrpParent').addEventListener('change', function () {
   if (!instSession || instSession.mode !== 'group') return;
   instSession.gopt.parentOn = this.checked; updateInstUI();
@@ -4240,10 +4546,24 @@ function handleTap(cx, cy) {
   if (uiBlocked()) return;
 
   if (instPick) { // выбор клетки для установщика: 1/2, затем 2/2
+    if (instPick.mode === 'objects') {
+      const hit = hitTestAll(cx, cy);
+      if (!hit) return;
+      const obj = hit.kind === 'label' ? textObj(hit.point) : hit.point || hit.segment || hit.deco;
+      if (obj && !instPick.sel.delete(obj)) instPick.sel.add(obj);
+      $('instPickHint').textContent = 'Выбрано: ' + instPick.sel.size;
+      render(); return;
+    }
     var wi = screenToWorld(cx, cy), pi = worldToGrid(wi.wx, wi.wy);
     if (instPick.gx == null) { instPick.gx = pi.gx; instPick.gy = pi.gy; instPick.clickCount = 1; }
     else if (instPick.gx === pi.gx && instPick.gy === pi.gy) instPick.clickCount = 2;
     else { instPick.gx = pi.gx; instPick.gy = pi.gy; instPick.clickCount = 1; }
+    if (instPick.mode === 'area' && !instPick.first && instPick.clickCount === 2) {
+      instPick.first = pi;
+      instPick.gx = instPick.gy = null;
+      instPick.clickCount = 0;
+      $('instPickHint').textContent = 'Второй угол · два нажатия';
+    }
     render(); return;
   }
 
@@ -4356,9 +4676,12 @@ function showDeleteFor(hit, cx, cy) {
   else if (hit.kind === 'segment') target = { kind: 'segment', segment: hit.segment };
   if (!target) return;
   pendingDelete = target;
-  var wrapper = beginDeleteMenu(), row1 = mkRow();
-  if (target.deco?.type === 'command') deleteActions.classList.add('command-object-menu');
-  row1.appendChild(mkBtn('Отмена', '#f2f2f2', '#333', hideDeleteLayer));
+  const name = target.deco ? DECO_NAMES[target.deco.type] : target.segment ?
+    (target.segment.isWire ? 'Провод' : 'Отрезок') : target.kind === 'label' ? 'Подпись' : 'Точка';
+  const center = objCenter(target.deco || target.segment || target.point);
+  const wrapper = beginDeleteMenu(name || 'Объект', fmtXY(center.gx, center.gy));
+  const row1 = mkRow();
+  row1.classList.add('menu-main');
 
   if (target.kind === 'point') {
     var pt = target.point;
@@ -4368,7 +4691,7 @@ function showDeleteFor(hit, cx, cy) {
   }
   wrapper.appendChild(row1);
 
-  // Кнопка: «Отмена», «Удалить», «Нажать» на 1 строке; «Зажать»/«Отжать» и «Выйти из цикла» на 2 строке
+  let signals;
   if (target.kind === 'decoration' && target.deco.type === 'command') {
     var command = target.deco, commandRow = mkRow('4px');
     row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openCommandSettings(command); }));
@@ -4383,7 +4706,8 @@ function showDeleteFor(hit, cx, cy) {
     });
     previewButton.disabled = !previewOn && !cmdHasPreview(command, command.code || '', command.commandSafe);
     commandRow.appendChild(previewButton);
-    wrapper.appendChild(commandRow);
+    signals = menuSection(wrapper, 'Провод и предпросмотр', previewOn ? 'Включён' : '', previewOn || !!wireStartDeco);
+    signals.append(commandRow);
   }
   if (target.kind === 'decoration' && target.deco.type === 'button') {
     var d = target.deco, rb = mkRow('4px');
@@ -4431,8 +4755,6 @@ function showDeleteFor(hit, cx, cy) {
     wb.style.flex = '1'; rw.appendChild(wb); wrapper.appendChild(rw);
   }
 
-  // Установщик блоков и Группы блоков: 1 строка «Отмена», «Удалить», «Настройки»; 2 строка «Соединить провод»;
-  // 3 строка «Предварительное действие» (или «Отключить действие», если включено); 4 строка «Все действия триггеров» (или «Отключить все действия»)
   if (target.kind === 'decoration' && (target.deco.type === 'installer' || target.deco.type === 'group')) {
     var idc = target.deco, ri = mkRow('4px'), ib, r3i = mkRow('4px'), r4i = mkRow('4px');
     row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));
@@ -4441,19 +4763,20 @@ function showDeleteFor(hit, cx, cy) {
     } else {
       ib = mkBtn('Соединить провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireTo(idc); });
     }
-    ib.style.flex = '1'; ri.appendChild(ib); wrapper.appendChild(ri);
     var pvOn = previewSet.has(idc);
+    signals = menuSection(wrapper, 'Провод и предпросмотр', pvOn || allPreview ? 'Включён' : '', pvOn || allPreview || !!wireStartDeco);
+    ri.appendChild(ib); signals.append(ri);
     var pvB = mkBtn(pvOn ? 'Отключить действие' : 'Предварительное действие', pvOn ? '#e0e0e0' : '#00acc1', pvOn ? '#333' : '#fff', function () {
       hideDeleteLayer();
       if (pvOn) hideInstPreview(idc); else showInstPreview(idc);
     });
     pvB.disabled = !pvOn && !triggerHasPreview(idc);
-    pvB.style.flex = '1'; r3i.appendChild(pvB); wrapper.appendChild(r3i);
+    pvB.style.flex = '1'; r3i.appendChild(pvB); signals.append(r3i);
     var alB = mkBtn(allPreview ? 'Отключить все действия' : 'Все действия триггеров', allPreview ? '#e0e0e0' : '#00897b', allPreview ? '#333' : '#fff', function () {
       hideDeleteLayer(); allPreview = !allPreview; render();
     });
     alB.disabled = !allPreview && !Array.from(decorations.values()).some(triggerHasPreview);
-    alB.style.flex = '1'; r4i.appendChild(alB); wrapper.appendChild(r4i);
+    alB.style.flex = '1'; r4i.appendChild(alB); signals.append(r4i);
   }
 
   if (target.kind === 'label' && target.point.label && !target.point.noDot) {
@@ -4493,11 +4816,13 @@ function showDeleteFor(hit, cx, cy) {
   const colorButton = editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); });
   colorButton.disabled = isColorLocked(colorItem);
   objectRow.appendChild(colorButton);
-  wrapper.appendChild(objectRow);
+  if (signals) row1.after(objectRow);
+  else wrapper.appendChild(objectRow);
 
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
-  addGroupRows(wrapper, gObj);
+  const groups = gObj.groups || [];
+  addGroupRows(menuSection(wrapper, 'Группы', groups.length ? fmtGroups(groups.slice(0, 3), 3) + (groups.length > 3 ? ' …' : '') : 'Нет'), gObj);
 
   openDeleteMenu(cx, cy);
 }
@@ -5842,7 +6167,19 @@ function refreshCommandLines() {
   syncCommandLines();
 }
 
+function updateConsolePanel(lines) {
+  const errors = lines.filter(line => line.cls === 'err').length;
+  $('cmdCount').textContent = errors ? 'Ошибок: ' + errors : lines.length ? 'Записей: ' + lines.length : 'Пусто';
+  $('cmdCount').classList.toggle('has-errors', errors > 0);
+  $('cmdClear').disabled = !lines.length;
+  if (lines.length) {
+    if (!$('cmdDebug').hidden) $('cmdOutput').hidden = false;
+    else showSettingsPage('cmdOutput');
+  } else if (!$('cmdDebug').hidden) $('cmdOutput').hidden = true;
+}
+
 function cmdConsoleClear() {
+  updateConsolePanel([]);
   $('cmdConsole').textContent = '';
   commandErrors.clear();
   commandFocusLine = null;
@@ -5862,6 +6199,7 @@ function cmdGotoLine(line) {
 }
 
 function cmdConsoleLines(lines) {
+  updateConsolePanel(lines);
   $('cmdConsole').textContent = '';
   commandErrors = new Set();
   for (const item of lines) {
@@ -5879,6 +6217,7 @@ function cmdConsoleLines(lines) {
 
 function openCommandSettings(dec) {
   commandTarget = dec;
+  showSettingsPage('cmdAssist');
   $('cmdText').value = dec.code || '';
   $('cmdSafe').checked = !!dec.commandSafe;
   $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
@@ -5887,8 +6226,8 @@ function openCommandSettings(dec) {
   try {
     const saved = JSON.parse(localStorage.getItem('editorCommandWindow'));
     if (saved) {
-      $('cmdBox').style.width = saved.width + 'px';
-      $('cmdCode').style.height = saved.height + 'px';
+      // Размер окна зависит от экрана, сохраняем положение и высоту области кода.
+      if (saved.height) $('cmdCode').style.height = saved.height + 'px';
       $('cmdBox').style.transform = 'none';
       placePanelInViewport($('cmdBox'), saved.left, saved.top);
     }
@@ -5896,7 +6235,7 @@ function openCommandSettings(dec) {
   const saveLayout = () => {
     if (!$('cmdOverlay').classList.contains('show') || $('cmdBox').classList.contains('minimized')) return;
     const rect = $('cmdBox').getBoundingClientRect();
-    try { localStorage.setItem('editorCommandWindow', JSON.stringify({ width: rect.width, left: rect.left, top: rect.top, height: $('cmdCode').offsetHeight })); } catch (_) {}
+    try { localStorage.setItem('editorCommandWindow', JSON.stringify({ left: rect.left, top: rect.top, height: parseFloat($('cmdCode').style.height) || null })); } catch (_) {}
   };
   if (typeof ResizeObserver !== 'undefined') {
     commandLayoutObserver = new ResizeObserver(saveLayout);
