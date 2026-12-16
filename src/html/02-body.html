@@ -291,35 +291,77 @@
         <button id="instCloseBtn" class="log-icon-btn" title="Закрыть"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
     </div>
-    <div class="inst-body">
-      <button class="inst-btn" id="instWhereBtn">Куда поставим вещь</button>
-      <div id="instCoords">Клетка не выбрана</div>
-      <button class="inst-btn" id="instWhatBtn">Какой предмет выбрать?</button>
-      <div id="instPreview"></div>
-      <label class="inst-check" id="instConnectRow" style="display:none"><input type="checkbox" id="instConnect"> Соединить с ближайшими точками</label>
-      <div id="instTextRow" style="display:none">
-        <div class="inst-lbl" id="instTextLbl">Введите текст (базово - txt):</div>
-        <div class="inst-line"><input type="text" id="instTextInput" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="instTextOk">Ок</button></div>
-      </div>
-      <div id="instGrpBlock">
-        <div class="inst-line">
-          <button class="inst-btn" id="instGrpAddBtn" style="flex:1">Добавить группу</button>
-          <button class="inst-btn" id="instGrpDelBtn" style="flex:1">Удалить группу</button>
-        </div>
-        <div id="instGrpTotal">Всего создано групп: 0</div>
-        <label class="inst-check"><input type="checkbox" id="instGrpNext"> Создать следующую доступную группу</label>
-        <div class="inst-line" id="instGrpNextBtns" style="display:none">
-          <button class="inst-btn" id="instGrpAreaBtn" style="flex:1">Выбрать область</button>
-          <button class="inst-btn" id="instGrpObjBtn" style="flex:1">Добавить объекты</button>
-        </div>
-        <div id="instGrpPicked"></div>
-        <label class="inst-check"><input type="checkbox" id="instGrpParent"> Назначить группу родительской для других</label>
-        <div id="instGrpParentBox" style="display:none;flex-direction:column;gap:6px">
-          <button class="inst-btn" id="instGrpParentBtn">Родительская группа</button>
-          <div id="instGrpParentTxt"></div>
-          <button class="inst-btn" id="instGrpSubsBtn">Список подчиняемых групп</button>
-          <div id="instGrpSubsTxt"></div>
-        </div>
+    <div class="settings-space">
+      <nav class="settings-tree" aria-label="Настройки триггера">
+        <details id="placeTree" open>
+          <summary>Установка</summary>
+          <div class="branch">
+            <button aria-controls="instPlacement">Клетка</button>
+            <button aria-controls="instObject">Объект</button>
+          </div>
+        </details>
+        <details id="groupTree" open>
+          <summary>Группы</summary>
+          <div class="branch">
+            <button aria-controls="instList">Список</button>
+            <button aria-controls="instCreation">Создание</button>
+            <button aria-controls="instHierarchy">Иерархия</button>
+          </div>
+        </details>
+      </nav>
+      <div class="inst-body">
+        <section id="instPlacement">
+          <h3>Клетка установки</h3>
+          <p>Выберите на поле клетку, в которой появится объект при получении сигнала.</p>
+          <div class="inst-line"><button class="inst-btn" id="instWhereBtn">Выбрать клетку</button><div id="instCoords"></div></div>
+        </section>
+        <section id="instObject">
+          <h3>Объект для установки</h3>
+          <div class="inst-line"><button class="inst-btn" id="instWhatBtn">Выбрать объект</button><span id="instItemName"></span><div id="instPreview"></div></div>
+          <details id="instOptions" open>
+            <summary>Свойства объекта</summary>
+            <div class="branch">
+              <label class="inst-check" id="instConnectRow" style="display:none"><input type="checkbox" id="instConnect"> Соединить с ближайшими точками</label>
+              <div id="instTextRow" style="display:none">
+                <div class="inst-lbl" id="instTextLbl">Введите текст (базово - txt):</div>
+                <div class="inst-line"><input type="text" id="instTextInput" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="instTextOk">Ок</button></div>
+              </div>
+            </div>
+          </details>
+        </section>
+        <section id="instList">
+          <h3>Список групп <small id="instGrpTotal"></small></h3>
+          <div class="inst-line">
+            <button class="inst-btn" id="instGrpAddBtn" style="flex:1">Добавить группу</button>
+            <button class="inst-btn" id="instGrpDelBtn" style="flex:1">Удалить группу</button>
+          </div>
+          <div id="groupEntries"></div>
+        </section>
+        <section id="instCreation">
+          <h3>Создание группы</h3>
+          <p>При получении сигнала триггер объединит объекты из выбранной области и списка.</p>
+          <label class="inst-check"><input type="checkbox" id="instGrpNext"> Создать следующую доступную группу</label>
+          <div class="inst-line" id="instGrpNextBtns" style="display:none">
+            <button class="inst-btn" id="instGrpAreaBtn" style="flex:1">Выбрать область</button>
+            <button class="inst-btn" id="instGrpObjBtn" style="flex:1">Добавить объекты</button>
+          </div>
+          <div id="instGrpPicked"></div>
+          <details id="targetList">
+            <summary>Выбранные объекты</summary>
+            <div class="branch" id="targetEntries"></div>
+          </details>
+          <button id="clearGroupArea" class="inst-btn">Сбросить область</button>
+        </section>
+        <section id="instHierarchy">
+          <h3>Иерархия групп</h3>
+          <label class="inst-check"><input type="checkbox" id="instGrpParent"> Назначить группу родительской для других</label>
+          <div id="instGrpParentBox" style="display:none;flex-direction:column;gap:6px">
+            <button class="inst-btn" id="instGrpParentBtn">Родительская группа</button>
+            <div id="instGrpParentTxt"></div>
+            <button class="inst-btn" id="instGrpSubsBtn">Список подчиняемых групп</button>
+            <div id="instGrpSubsTxt"></div>
+          </div>
+        </section>
       </div>
     </div>
     <div class="inst-footer">
@@ -362,33 +404,67 @@
         <button id="cmdCloseBtn" class="log-icon-btn" title="Закрыть"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
     </div>
-    <div class="cmd-body">
-      <div class="cmd-code" id="cmdCode">
-        <pre id="cmdNums" aria-hidden="true"></pre>
-        <div class="cmd-input">
-          <pre id="cmdHighlight" aria-hidden="true"></pre>
-          <textarea id="cmdText" aria-label="Код командного блока" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+    <div class="settings-space">
+      <nav class="settings-tree" aria-label="Командный блок">
+        <details open>
+          <summary>Код</summary>
+          <div class="branch">
+            <button aria-controls="cmdAssist">Редактор</button>
+            <button aria-controls="cmdDebug">Отладка</button>
+            <button aria-controls="cmdOutput">Консоль</button>
+          </div>
+        </details>
+        <details open>
+          <summary>Хранение</summary>
+          <div class="branch">
+            <button aria-controls="cmdFiles">Файлы</button>
+            <button aria-controls="cmdLibrary">Свои объекты</button>
+          </div>
+        </details>
+      </nav>
+      <div class="cmd-body">
+        <div class="cmd-code" id="cmdCode">
+          <pre id="cmdNums" aria-hidden="true"></pre>
+          <div class="cmd-input">
+            <pre id="cmdHighlight" aria-hidden="true"></pre>
+            <textarea id="cmdText" aria-label="Код командного блока" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+          </div>
         </div>
-      </div>
-      <div class="cmd-btns">
-        <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
-      </div>
-      <details class="cmd-tools">
-        <summary>Инструменты кода</summary>
-        <p class="cmd-tool-label">Отладка и правка</p>
         <div class="cmd-btns">
-          <button id="cmdStep">Выполнить строку</button><button id="cmdRunTo">Выполнить до строки</button><button id="cmdFormat" title="Исправить пробелы в начале строк внутри фигурных скобок">Форматировать отступы</button><button id="cmdCoordinate">Вставить координату</button>
+          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
         </div>
-        <p class="cmd-tool-label">Файлы и библиотека</p>
-        <div class="cmd-btns">
-          <button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button><button id="cmdSaveTemplate" title="Создать шаблон в третьей вкладке «Свои объекты»">В свои объекты</button>
-          <label class="cmd-file-label">Загрузить код<input type="file" id="cmdImport" accept=".txt,text/plain"></label>
-        </div>
-        <label class="cmd-safe"><input type="checkbox" id="cmdSafe"> Безопасный режим</label>
-      </details>
-      <div class="cmd-help-actions"><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button></div>
-      <div class="cmd-conhead"><span>Консоль</span><button id="cmdClear">Очистить</button></div>
-      <div id="cmdConsole"></div>
+        <section class="cmd-tools" id="cmdDebug">
+          <h3>Отладка и правка</h3>
+          <div class="branch">
+            <div class="cmd-btns">
+              <button id="cmdStep">Выполнить строку</button><button id="cmdRunTo">Выполнить до строки</button><button id="cmdFormat" title="Исправить пробелы в начале строк внутри фигурных скобок">Форматировать отступы</button><button id="cmdCoordinate">Вставить координату</button>
+            </div>
+            <label class="cmd-safe"><input type="checkbox" id="cmdSafe"> Безопасный режим</label>
+          </div>
+        </section>
+        <section class="cmd-tools cmd-files" id="cmdFiles">
+          <h3>Файлы</h3>
+          <div class="branch">
+            <div class="cmd-btns">
+              <button id="cmdExport">Скачать код</button><button id="cmdCopy">Копировать код</button>
+              <label class="cmd-file-label">Загрузить код<input type="file" id="cmdImport" accept=".txt,text/plain"></label>
+            </div>
+          </div>
+        </section>
+        <section class="cmd-tools cmd-files" id="cmdLibrary">
+          <h3>Свои объекты</h3>
+          <p>Сохраните код как новый командный блок в третьей вкладке панели объектов.</p>
+          <div class="cmd-btns"><button id="cmdSaveTemplate" title="Создать шаблон в третьей вкладке «Свои объекты»">В свои объекты</button></div>
+        </section>
+        <section id="cmdAssist" class="cmd-help-actions"><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button></section>
+        <section id="cmdOutput">
+          <h3>Консоль <small id="cmdCount"></small></h3>
+          <div class="branch">
+            <div id="cmdConsole"></div>
+            <button id="cmdClear">Очистить</button>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
   <div id="cmdCoordinateBar" hidden><span role="status" id="cmdCoordinateStatus"></span><button id="cmdCoordinateCancel">Отмена</button></div>

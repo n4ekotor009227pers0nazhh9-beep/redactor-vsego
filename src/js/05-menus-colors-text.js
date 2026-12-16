@@ -1,5 +1,4 @@
 /* ===== МЕНЮ ДОЛГОГО НАЖАТИЯ (общее для объектов и своих кнопок) ===== */
-var deleteHandle = null;
 function mkBtn(text, bg, fg, fn) {
   var b = document.createElement('button');
   b.textContent = text; b.style.background = bg; b.style.color = fg;
@@ -21,26 +20,73 @@ function mkCheck(label, checked) {
   l.onpointerdown = function (e) { e.stopPropagation(); };
   return { el: l, input: c };
 }
-function beginDeleteMenu() {
+// Переключаем только видимость, оставляя поля и черновики на месте.
+function showSettingsPage(id) {
+  const page = $(id);
+  const space = page.closest('.settings-space');
+  for (const button of space.querySelectorAll('nav button[aria-controls]')) {
+    const panel = $(button.getAttribute('aria-controls'));
+    panel.hidden = panel !== page;
+    button.setAttribute('aria-current', panel === page ? 'page' : 'false');
+    if (panel === page) button.closest('details').open = true;
+  }
+  page.parentElement.scrollTop = 0;
+}
+document.querySelectorAll('.settings-tree button').forEach(button => {
+  button.onclick = () => showSettingsPage(button.getAttribute('aria-controls'));
+});
+
+// Вложенные разделы меню. Значение справа видно и в свёрнутом виде.
+function menuSection(parent, label, value, open = false) {
+  const section = document.createElement('details');
+  const summary = document.createElement('summary');
+  const hint = document.createElement('small');
+  hint.textContent = value;
+  summary.append(label, hint);
+  section.open = open;
+  const body = document.createElement('div');
+  body.className = 'branch';
+  section.append(summary, body);
+  parent.append(section);
+  return body;
+}
+function beginDeleteMenu(title, position = '') {
   deleteActions.innerHTML = '';
-  deleteActions.classList.remove('command-object-menu');
-  deleteHandle = document.createElement('div'); deleteHandle.className = 'drag-handle side';
-  deleteHandle.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>';
-  deleteActions.appendChild(deleteHandle);
-  var wrapper = document.createElement('div'); wrapper.className = 'delete-buttons-wrapper';
-  deleteActions.appendChild(wrapper);
+  const header = document.createElement('div');
+  header.className = 'log-header';
+  header.innerHTML = '<div class="log-drag-handle">' + '<i class="dot"></i>'.repeat(6) + '</div>';
+  const name = document.createElement('div'), coords = document.createElement('small');
+  name.className = 'log-title';
+  name.textContent = title;
+  coords.textContent = position;
+  const close = mkBtn('×', '#ffebee', '#c62828', hideDeleteLayer);
+  close.title = 'Закрыть';
+  close.setAttribute('aria-label', 'Отмена');
+  header.append(name, coords, close);
+  makeDraggablePanel(deleteActions, header);
+  const wrapper = document.createElement('div');
+  wrapper.className = 'delete-buttons-wrapper';
+  deleteActions.append(header, wrapper);
   return wrapper;
 }
 function openDeleteMenu(cx, cy) {
   deleteLayer.classList.add('show');
-  deleteActions.style.position = 'fixed'; deleteActions.style.transform = 'none';
-  var bx = Math.max(10, Math.min(cx - 100, window.innerWidth - deleteActions.offsetWidth - 10));
-  var by = Math.max(10, Math.min(cy - 50, window.innerHeight - deleteActions.offsetHeight - 10));
-  deleteActions.style.left = bx + 'px'; deleteActions.style.top = by + 'px';
-  var isD = false, sx, sy, sL, sT, dh = deleteHandle;
-  dh.onpointerdown = function (e) { if (e.button !== 0) return; e.stopPropagation(); isD = true; sx = e.clientX; sy = e.clientY; var r = deleteActions.getBoundingClientRect(); sL = r.left; sT = r.top; dh.setPointerCapture(e.pointerId); };
-  dh.onpointermove = function (e) { if (!isD) return; placePanelInViewport(deleteActions, sL + e.clientX - sx, sT + e.clientY - sy); };
-  dh.onpointerup = function () { isD = false; }; dh.onpointercancel = function () { isD = false; };
+  deleteActions.style.transform = 'none';
+  const width = deleteActions.offsetWidth;
+  const left = cx + width + 24 <= innerWidth ? cx + 18 :
+    cx >= width + 24 ? cx - width - 18 : (innerWidth - width) / 2;
+  placePanelInViewport(deleteActions, left, Math.min(cy - 18, innerHeight - deleteActions.offsetHeight - 8));
+}
+// При раскрытии разделов и восстановлении перетащенных окон не теряем нижние кнопки.
+if (typeof ResizeObserver !== 'undefined') {
+  const fitPanels = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      if (!target.offsetWidth || target.style.transform !== 'none') continue;
+      const rect = target.getBoundingClientRect();
+      placePanelInViewport(target, rect.left, rect.top);
+    }
+  });
+  [deleteActions, instBox, $('cmdBox')].forEach(panel => fitPanels.observe(panel));
 }
 function hideDeleteLayer() { deleteLayer.classList.remove('show'); pendingDelete = null; }
 deleteLayer.addEventListener('pointerdown', function (e) { if (e.target === deleteLayer) { e.preventDefault(); hideDeleteLayer(); } });
@@ -48,9 +94,9 @@ deleteLayer.addEventListener('pointerdown', function (e) { if (e.target === dele
 // меню своего объекта: «цвет ячейки» - только цвет кнопки во вкладке 3, не группа
 function showDeleteForTemplate(slotIdx, cx, cy) {
   var tpl = customSlots[slotIdx]; if (!tpl) return;
-  var wrapper = beginDeleteMenu();
+  var wrapper = beginDeleteMenu(tpl.name || 'Свой объект');
   var r1 = mkRow(), r2 = mkRow('2px'), r3 = mkRow('2px');
-  r1.appendChild(mkBtn('Отмена', '#f2f2f2', '#333', hideDeleteLayer));
+
   r1.appendChild(editorActionButton('copy', 'Копировать', function () { hideDeleteLayer(); copyCustomTemplate(slotIdx); }));
   r1.appendChild(mkBtn('Удалить', '#d32f2f', '#fff', function () {
     hideDeleteLayer();
@@ -79,7 +125,8 @@ function showDeleteForTemplate(slotIdx, cx, cy) {
     showConfirm('Удалить все объекты?', 'Будет удалено своих объектов: ' + cnt + '.', deleteAllTemplates);
   });
   allBtn.style.flex = '1'; r3.appendChild(allBtn);
-  wrapper.appendChild(r1); wrapper.appendChild(r2); wrapper.appendChild(r3);
+  wrapper.append(r1, r2);
+  menuSection(wrapper, 'Дополнительно', '').append(r3);
   openDeleteMenu(cx, cy);
 }
 

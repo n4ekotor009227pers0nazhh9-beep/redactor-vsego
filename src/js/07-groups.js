@@ -142,8 +142,6 @@ function openRemoveFromGroups(obj) {
 }
 function addGroupRows(wrapper, obj) {
   var cnt = (obj.groups || []).length;
-  var sep = document.createElement('div'); sep.style.cssText = 'height:1px;background:#ddd;margin:5px 0 2px;';
-  wrapper.appendChild(sep);
   var rg = mkRow('4px');
   var addB = mkBtn('Добавить в группу', '#ffc107', '#111', function () { hideDeleteLayer(); openAddToGroups(obj); });
   addB.style.flex = '1';
@@ -151,6 +149,7 @@ function addGroupRows(wrapper, obj) {
   remB.style.flex = '1';
   if (!cnt) remB.disabled = true;
   rg.appendChild(addB); rg.appendChild(remB); wrapper.appendChild(rg);
+  if (cnt <= 3) return;
   var gt = document.createElement('div');
   gt.style.cssText = 'font-size:11px;font-weight:600;color:#555;text-align:center;padding:3px 2px;white-space:normal;max-width:260px;';
   var list = (obj.groups || []).slice().sort(function (a, b) { return a - b; });

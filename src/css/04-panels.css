@@ -1,0 +1,148 @@
+/* Общая структура плавающих панелей */
+:is(#instBox, #cmdBox, #deleteActions) {
+  --line: #e1e6ed;
+  --ink: #203854;
+  color: var(--ink);
+  border: 1px solid #cdd5de;
+  box-shadow: 0 6px 24px #172e482b;
+  transition: none;
+}
+:is(#cmdOverlay, #instOverlay):not(.minimized) { background: #182b422b; }
+:is(#instBox, #cmdBox, #deleteActions) .log-header {
+  background: #f5f8fc; border-bottom: 1px solid var(--line); padding: 5px 8px;
+}
+:is(#instBox, #cmdBox, #deleteActions) .log-title {
+  color: #172f51; font-size: 13px; font-weight: 700; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+:is(#instBox, #cmdBox, #deleteActions) details { flex: none; border-top: 1px solid var(--line); }
+:is(#instBox, #cmdBox, #deleteActions) summary {
+  display: flex; align-items: center; gap: 8px; padding: 5px 6px; min-height: 31px;
+  color: var(--ink); cursor: pointer; border-radius: 5px; font: 650 12px/1.35 system-ui,sans-serif;
+}
+:is(#instBox, #cmdBox, #deleteActions) summary::-webkit-details-marker { display: none; }
+:is(#instBox, #cmdBox, #deleteActions) summary::before {
+  content: ''; width: 6px; height: 6px; border: solid #56718c; border-width: 0 2px 2px 0;
+  transform: rotate(-45deg); margin: 0 3px 0 1px;
+}
+:is(#instBox, #cmdBox, #deleteActions) details[open] > summary::before { transform: rotate(45deg) translateY(-2px); }
+:is(#instBox, #cmdBox, #deleteActions) summary:hover { background: #edf4fc; }
+:is(#instBox, #cmdBox, #deleteActions) small {
+  margin-left: auto; font: 550 11px/1.3 system-ui,sans-serif; color: #506983; font-variant-numeric: tabular-nums;
+}
+:is(#instBox, #cmdBox, #deleteActions) .branch {
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 0 0 7px 10px; padding: 2px 0 2px 10px; border-left: 2px solid #cdddeb;
+}
+#deleteActions {
+  position: fixed; flex-direction: column; width: min(320px, 96vw);
+  white-space: normal; gap: 0; padding: 0; overscroll-behavior: contain;
+}
+#deleteActions .log-header { position: sticky; top: 0; gap: 6px; z-index: 1; }
+#deleteActions .log-title { padding: 0; }
+#deleteActions .log-title::first-letter, #instItemName::first-letter { text-transform: uppercase; }
+#deleteActions .log-drag-handle { width: 14px; gap: 3px; }
+#deleteActions .dot { width: 4px; height: 4px; }
+#deleteActions .log-header button { font: 20px/1 system-ui; width: 27px; padding: 0; }
+.delete-buttons-wrapper { padding: 7px 8px 4px; gap: 5px; }
+#deleteActions .delete-row { margin: 0 !important; gap: 5px; }
+#deleteActions button { min-width: 0; min-height: 27px; font-family: inherit; overflow-wrap: anywhere; }
+#deleteActions .delete-row button { flex: 1; }
+#deleteActions button:enabled:hover { filter: brightness(.94); }
+#deleteActions .field-object-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#deleteActions .menu-main button:first-child { background: #ffebee !important; color: #b31b2a !important; order: 1; }
+#deleteActions .menu-main button:only-child { flex: none; width: 100%; }
+#deleteActions .menu-main button:nth-child(2) { background: #e0efff !important; color: #124e88 !important; }
+#deleteActions .branch button:disabled, #deleteActions .editor-color:disabled {
+  background: #eff1f4 !important; color: #737d89 !important; opacity: 1;
+}
+#instBox .inst-body { gap: 0; }
+#instBox .inst-body { padding: 4px 10px; }
+#instBox details:first-of-type { border: 0; }
+#instBox .inst-line .inst-btn { flex: 0 0 43%; font-size: 12px; padding: 7px 5px; }
+#instBox #instPreview { width: 70px; height: 70px; }
+#instPreview[hidden], #instBox details[hidden] { display: none; }
+#instWhereBtn { background: #e0efff; color: #124e88; }
+#instItemName { font-size: 12px; overflow-wrap: anywhere; }
+#instBox .inst-check { justify-content: flex-start; }
+#instBox .inst-footer { padding: 6px 10px; }
+#cmdBox .cmd-body { gap: 3px; padding: 8px; }
+#cmdBox .cmd-code { height: 44dvh; max-height: 55dvh; flex-shrink: 1; }
+#cmdBox .cmd-body > .cmd-btns { margin: 4px 0; }
+#cmdBox .cmd-tools .cmd-btns { margin: 0; }
+#cmdBox .cmd-help-actions { margin: 3px 0; }
+#cmdBox .cmd-help-actions button { min-height: 28px; font-size: 12px; }
+#cmdBox #cmdCount.has-errors { color: #bf202d; }
+#cmdClear { align-self: flex-end; cursor: pointer; }
+#cmdConsole { height: auto; max-height: 18dvh; min-height: 32px; overflow-wrap: anywhere; }
+#cmdConsole:empty::before { content: 'Здесь появятся результаты проверки и выполнения.'; color: #ccc; }
+@media (pointer: coarse), (max-width: 560px) {
+  :is(#instBox, #cmdBox, #deleteActions) summary,
+  #deleteActions button, #instBox .inst-btn, #cmdBox .cmd-help-actions button { min-height: 39px; }
+  #deleteActions .log-header button, :is(#instBox, #cmdBox) .log-icon-btn { width: 36px; height: 36px; }
+  #cmdBox .log-header { flex-basis: 48px; }
+  #cmdBox .cmd-btns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #cmdBox .cmd-help-actions button { flex: 1; }
+  #cmdBox.minimized, #instBox.minimized { height: 50px; }
+}
+
+/* 82% по каждой оси оставляют около трети поля вокруг окна. */
+:is(#cmdBox, #instBox):not(.minimized) {
+  width: 82vw; max-width: none; height: 82dvh; max-height: none;
+}
+:is(#cmdBox, #instBox).minimized .settings-space, .settings-space [hidden] { display: none !important; }
+.settings-space {
+  display: grid; flex: 1; min-height: 0;
+  grid-template-columns: clamp(155px, 21%, 280px) minmax(0, 1fr);
+}
+.settings-tree {
+  background: #f7f9fc; border-right: 1px solid #dfe6ee; overflow: auto;
+  padding: 8px; overscroll-behavior: contain;
+}
+.settings-tree button {
+  text-align: left; font: 550 13px/1.35 system-ui,sans-serif; padding: 7px 9px;
+  color: #364d67; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+}
+.settings-tree button:hover { background: #e7eef7; }
+.settings-tree button[aria-current=page] { background: #dcecff; color: #104c89; box-shadow: inset 3px 0 #1e88e5; }
+.settings-space section { flex: none; }
+.settings-space section h3 { margin: 4px 0 12px; font-size: 15px; }
+.settings-space section p, #groupEntries { font-size: 14px; line-height: 1.5; color: #495f76; margin: 0 0 14px; }
+#groupEntries { margin-top: 14px; }
+#groupEntries div { border-top: 1px solid #e1e6ed; padding: 8px 0; }
+#instBox .inst-body { padding: clamp(12px, 2vw, 32px); }
+#instBox .inst-body section { max-width: 640px; }
+#instBox .inst-line { gap: 12px; margin: 10px 0; }
+#instBox .inst-line .inst-btn { flex: 0 1 auto; padding: 9px 14px; font-size: 13px; }
+#instBox .inst-check { font-size: 14px; margin: 12px 0; }
+#instBox .inst-check input { flex: none; }
+#instGrpPicked { text-align: left; margin: 10px 0; }
+#instPickHint { white-space: normal; }
+#cmdBox .cmd-body { padding: 12px; gap: 6px; }
+#cmdBox section { border-top: 1px solid #e1e6ed; padding-top: 8px; }
+#cmdBox .cmd-body > .cmd-btns { flex: none; }
+#cmdBox .cmd-body > .cmd-btns button { flex-basis: 0; }
+#cmdBox #cmdOutput h3 { margin-bottom: 4px; }
+#cmdBox #cmdOutput .branch { margin: 0; border: 0; padding: 0; }
+@media (max-width: 740px) {
+  :is(#cmdBox, #instBox):not(.minimized) { width: 94vw; height: 71dvh; }
+  .settings-space { grid-template-columns: clamp(97px, 29%, 144px) minmax(0,1fr); }
+  .settings-tree { padding: 3px; }
+  :is(#cmdBox,#instBox) .settings-tree .branch { margin-left: 5px; padding-left: 4px; gap: 2px; }
+  :is(#cmdBox,#instBox) .settings-tree summary { padding: 5px 2px; gap: 3px; font-size: 11px; }
+  .settings-tree button { font-size: 12px; padding: 6px; min-height: 39px; }
+  #instBox .inst-body, #cmdBox .cmd-body { padding: 6px; }
+  #instBox .inst-line:not(:has(input)) { flex-wrap: wrap; }
+  #instBox .inst-line .inst-btn { flex: 1 1 125px !important; padding: 8px; }
+  #cmdBox .cmd-body .cmd-btns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,108px),1fr)); }
+  #cmdBox .cmd-body .cmd-btns > * { min-width: 0; padding: 4px; overflow-wrap: anywhere; }
+  #cmdBox .cmd-code { height: 31dvh; }
+  #cmdBox #cmdNums { flex-basis: 3ch; min-width: 24px; padding-inline: 3px; }
+}
+#targetEntries > div { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 13px; }
+#targetEntries button { border: none; border-radius: 6px; cursor: pointer; padding: 7px; }
+#instBox #instGrpParentBox { align-items: flex-start; }
+#instBox #instGrpParentBox > div { text-align: left; }
+#instBox #instGrpParentBox > button { margin-top: 6px; }
+#instBox .inst-line .inst-btn { max-width: 190px; }
+#cmdBox .cmd-body:has(#cmdAssist:not([hidden])) .cmd-code:not([style*="height"]) { flex-grow: 1; max-height: none; }

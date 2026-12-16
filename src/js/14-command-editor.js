@@ -57,7 +57,19 @@ function refreshCommandLines() {
   syncCommandLines();
 }
 
+function updateConsolePanel(lines) {
+  const errors = lines.filter(line => line.cls === 'err').length;
+  $('cmdCount').textContent = errors ? 'Ошибок: ' + errors : lines.length ? 'Записей: ' + lines.length : 'Пусто';
+  $('cmdCount').classList.toggle('has-errors', errors > 0);
+  $('cmdClear').disabled = !lines.length;
+  if (lines.length) {
+    if (!$('cmdDebug').hidden) $('cmdOutput').hidden = false;
+    else showSettingsPage('cmdOutput');
+  } else if (!$('cmdDebug').hidden) $('cmdOutput').hidden = true;
+}
+
 function cmdConsoleClear() {
+  updateConsolePanel([]);
   $('cmdConsole').textContent = '';
   commandErrors.clear();
   commandFocusLine = null;
@@ -77,6 +89,7 @@ function cmdGotoLine(line) {
 }
 
 function cmdConsoleLines(lines) {
+  updateConsolePanel(lines);
   $('cmdConsole').textContent = '';
   commandErrors = new Set();
   for (const item of lines) {
@@ -94,6 +107,7 @@ function cmdConsoleLines(lines) {
 
 function openCommandSettings(dec) {
   commandTarget = dec;
+  showSettingsPage('cmdAssist');
   $('cmdText').value = dec.code || '';
   $('cmdSafe').checked = !!dec.commandSafe;
   $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
@@ -102,8 +116,8 @@ function openCommandSettings(dec) {
   try {
     const saved = JSON.parse(localStorage.getItem('editorCommandWindow'));
     if (saved) {
-      $('cmdBox').style.width = saved.width + 'px';
-      $('cmdCode').style.height = saved.height + 'px';
+      // Размер окна зависит от экрана, сохраняем положение и высоту области кода.
+      if (saved.height) $('cmdCode').style.height = saved.height + 'px';
       $('cmdBox').style.transform = 'none';
       placePanelInViewport($('cmdBox'), saved.left, saved.top);
     }
@@ -111,7 +125,7 @@ function openCommandSettings(dec) {
   const saveLayout = () => {
     if (!$('cmdOverlay').classList.contains('show') || $('cmdBox').classList.contains('minimized')) return;
     const rect = $('cmdBox').getBoundingClientRect();
-    try { localStorage.setItem('editorCommandWindow', JSON.stringify({ width: rect.width, left: rect.left, top: rect.top, height: $('cmdCode').offsetHeight })); } catch (_) {}
+    try { localStorage.setItem('editorCommandWindow', JSON.stringify({ left: rect.left, top: rect.top, height: parseFloat($('cmdCode').style.height) || null })); } catch (_) {}
   };
   if (typeof ResizeObserver !== 'undefined') {
     commandLayoutObserver = new ResizeObserver(saveLayout);

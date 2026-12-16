@@ -3,6 +3,7 @@
   "src/css/01-main.css",
   "src/css/02-command.css",
   "src/css/03-import-responsive.css",
+  "src/css/04-panels.css",
   "src/html/02-body.html",
   "src/js/01-core.js",
   "src/js/02-library-and-view.js",

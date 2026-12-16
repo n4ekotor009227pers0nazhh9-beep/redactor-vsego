@@ -9,13 +9,37 @@ function resetInstBoxPos() { instBox.style.left = '50%'; instBox.style.top = '50
 function updateInstUI() {
   var s = instSession; if (!s) return;
   var isG = (s.mode === 'group');
-  ['instWhereBtn', 'instCoords', 'instWhatBtn', 'instPreview'].forEach(function (id) { $(id).style.display = isG ? 'none' : ''; });
-  $('instGrpBlock').style.display = isG ? 'flex' : 'none';
+  $('placeTree').hidden = isG;
+  $('groupTree').hidden = !isG;
   if (isG) {
     $('instConnectRow').style.display = 'none'; $('instTextRow').style.display = 'none';
     var g = s.gopt;
-    $('instGrpPicked').textContent = 'Область: ' + (s.g1 && s.g2 ? 'задана' : 'не задана') + ' · Объектов в списке: ' + targetObjs(s.targets).length;
-    $('instGrpTotal').textContent = 'Всего создано групп: ' + s.reg.size;
+    const targets = targetObjs(s.targets);
+    $('targetList').hidden = !g.next || !targets.length;
+    $('targetEntries').replaceChildren();
+    for (const obj of targets) {
+      const row = document.createElement('div'), pos = objCenter(obj);
+      const name = obj.isLabel ? 'Подпись' : obj.ax != null ? (obj.isWire ? 'Провод' : 'Отрезок') :
+        obj.type ? DECO_NAMES[obj.type] : 'Точка';
+      row.textContent = name + ' ' + fmtXY(pos.gx, pos.gy);
+      const remove = mkBtn('Убрать', '#ffebee', '#b31b2a', () => {
+        s.targets = s.targets.filter(id => id !== oidOf(obj));
+        updateInstUI();
+      });
+      row.append(remove);
+      $('targetEntries').append(row);
+    }
+    $('instGrpPicked').textContent = 'Область: ' + (s.g1 && s.g2 ? fmtXY(s.g1.gx, s.g1.gy) + ' — ' + fmtXY(s.g2.gx, s.g2.gy) : 'не задана') + ' · Объектов в списке: ' + targets.length;
+    $('instGrpTotal').textContent = s.reg.size;
+    const list = $('groupEntries');
+    list.textContent = s.reg.size ? '' : 'Групп пока нет';
+    for (const [num, data] of [...s.reg].sort((a, b) => a[0] - b[0])) {
+      const row = document.createElement('div');
+      row.textContent = 'Группа #' + num + (data.parent == null ? '' : ' · Родитель #' + data.parent);
+      list.append(row);
+    }
+    $('clearGroupArea').hidden = !g.next || !s.g1;
+    $('instGrpPicked').hidden = !g.next;
     $('instGrpNext').checked = !!g.next;
     $('instGrpNextBtns').style.display = g.next ? 'flex' : 'none';
     $('instGrpParent').checked = !!g.parentOn;
@@ -27,7 +51,10 @@ function updateInstUI() {
   }
   instCoords.textContent = s.tg ? 'Клетка: (' + s.tg.gx + '; ' + s.tg.gy + ')' : 'Клетка не выбрана';
   var it = s.item;
+  $('instItemName').textContent = it ? itemText(it) : 'Не выбран';
+  instPreview.hidden = !it;
   var isPt = !!(it && it.kind === 'point'), isTx = !!(it && it.kind === 'deco' && it.type === 'text');
+  $('instOptions').hidden = !isPt && !isTx;
   if (it) {
     // одиночный предмет: окно ровно 1,5 x 1,5 клетки, предмет по центру в натуральную величину;
     // свой объект: подгоняется по размеру и центрируется (не меньше 1,5 клетки)
@@ -52,6 +79,8 @@ function openInstSettings(dec) {
     reg: cloneReg(groupReg), gopt: safeClone(dec.gopt || defaultGopt()),
     g1: safeClone(dec.g1 || null), g2: safeClone(dec.g2 || null), targets: (dec.targets || []).slice()
   };
+  showSettingsPage(isG ? 'instList' : 'instPlacement');
+  $('instOptions').open = true;
   instBox.querySelector('.log-title').textContent = isG ? 'Группы блоков' : 'Установщик блоков';
   instBox.classList.remove('minimized'); instOverlay.classList.remove('minimized');
   resetInstBoxPos(); updateInstUI();
@@ -73,9 +102,11 @@ function endInstPick() {
 }
 $('instToggleBtn').addEventListener('click', function (e) {
   e.stopPropagation();
+  if (instPick) { endInstPick(); return; }
   var m = instBox.classList.toggle('minimized'); instOverlay.classList.toggle('minimized', m);
 });
-$('instWhereBtn').addEventListener('click', function () {
+$('instWhereBtn').addEventListener('click', () => beginInstPick('cell'));
+function beginInstPick(mode) {
   if (!instSession) return;
   instBox.classList.add('minimized'); instOverlay.classList.add('minimized');
   instBox.style.transform = 'none';
@@ -84,17 +115,27 @@ $('instWhereBtn').addEventListener('click', function () {
   closePaste(); closeCustomPlacement();
   if (selectMode) setSelectMode(false);
   placementMode = null; firstPoint = null; secondPoint = null; updateButtonStates();
-  instPick = { gx: null, gy: null, clickCount: 0 };
-  $('instPickHint').textContent = 'Клетка: два нажатия';
+  instPick = { mode, gx: null, gy: null, clickCount: 0 };
+  if (mode === 'objects') instPick.sel = new Set(targetObjs(instSession.targets));
+  $('instPickHint').textContent = mode === 'objects' ? 'Выбрано: ' + instPick.sel.size :
+    mode === 'area' ? 'Первый угол · два нажатия' : 'Клетка: два нажатия';
   resetFloatingPanel(instPickActions); instPickOverlay.classList.add('show');
   render();
-});
+}
 $('instPickCancel').addEventListener('click', function (e) { e.stopPropagation(); endInstPick(); });
 $('instPickConfirm').addEventListener('click', function (e) {
   e.stopPropagation();
   if (!instPick || !instSession) return;
+  if (instPick.mode === 'objects') {
+    instSession.targets = Array.from(instPick.sel, ensureOid);
+    endInstPick(); return;
+  }
   if (instPick.gx == null || instPick.clickCount < 2) { showInfo('Ещё клик', 'Кликните второй раз в ту же клетку: появится «2/2».'); return; }
-  instSession.tg = { gx: instPick.gx, gy: instPick.gy };
+  const cell = { gx: instPick.gx, gy: instPick.gy };
+  if (instPick.mode === 'area') {
+    instSession.g1 = instPick.first;
+    instSession.g2 = cell;
+  } else instSession.tg = cell;
   endInstPick();
 });
 $('instWhatBtn').addEventListener('click', function () { if (instSession) openInvPicker(); });
@@ -145,8 +186,12 @@ $('instGrpNext').addEventListener('change', function () {
   if (!instSession || instSession.mode !== 'group') return;
   instSession.gopt.next = this.checked; updateInstUI();
 });
-$('instGrpAreaBtn').addEventListener('click', function () { showInfo('Выбрать область', 'Эта новая функция 5_2 пока не восстановлена.'); });
-$('instGrpObjBtn').addEventListener('click', function () { showInfo('Добавить объекты', 'Эта новая функция 5_2 пока не восстановлена.'); });
+$('instGrpAreaBtn').addEventListener('click', () => beginInstPick('area'));
+$('instGrpObjBtn').addEventListener('click', () => beginInstPick('objects'));
+$('clearGroupArea').addEventListener('click', () => {
+  instSession.g1 = instSession.g2 = null;
+  updateInstUI();
+});
 $('instGrpParent').addEventListener('change', function () {
   if (!instSession || instSession.mode !== 'group') return;
   instSession.gopt.parentOn = this.checked; updateInstUI();

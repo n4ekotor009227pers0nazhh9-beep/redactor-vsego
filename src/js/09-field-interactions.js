@@ -4,10 +4,24 @@ function handleTap(cx, cy) {
   if (uiBlocked()) return;
 
   if (instPick) { // выбор клетки для установщика: 1/2, затем 2/2
+    if (instPick.mode === 'objects') {
+      const hit = hitTestAll(cx, cy);
+      if (!hit) return;
+      const obj = hit.kind === 'label' ? textObj(hit.point) : hit.point || hit.segment || hit.deco;
+      if (obj && !instPick.sel.delete(obj)) instPick.sel.add(obj);
+      $('instPickHint').textContent = 'Выбрано: ' + instPick.sel.size;
+      render(); return;
+    }
     var wi = screenToWorld(cx, cy), pi = worldToGrid(wi.wx, wi.wy);
     if (instPick.gx == null) { instPick.gx = pi.gx; instPick.gy = pi.gy; instPick.clickCount = 1; }
     else if (instPick.gx === pi.gx && instPick.gy === pi.gy) instPick.clickCount = 2;
     else { instPick.gx = pi.gx; instPick.gy = pi.gy; instPick.clickCount = 1; }
+    if (instPick.mode === 'area' && !instPick.first && instPick.clickCount === 2) {
+      instPick.first = pi;
+      instPick.gx = instPick.gy = null;
+      instPick.clickCount = 0;
+      $('instPickHint').textContent = 'Второй угол · два нажатия';
+    }
     render(); return;
   }
 
@@ -120,9 +134,12 @@ function showDeleteFor(hit, cx, cy) {
   else if (hit.kind === 'segment') target = { kind: 'segment', segment: hit.segment };
   if (!target) return;
   pendingDelete = target;
-  var wrapper = beginDeleteMenu(), row1 = mkRow();
-  if (target.deco?.type === 'command') deleteActions.classList.add('command-object-menu');
-  row1.appendChild(mkBtn('Отмена', '#f2f2f2', '#333', hideDeleteLayer));
+  const name = target.deco ? DECO_NAMES[target.deco.type] : target.segment ?
+    (target.segment.isWire ? 'Провод' : 'Отрезок') : target.kind === 'label' ? 'Подпись' : 'Точка';
+  const center = objCenter(target.deco || target.segment || target.point);
+  const wrapper = beginDeleteMenu(name || 'Объект', fmtXY(center.gx, center.gy));
+  const row1 = mkRow();
+  row1.classList.add('menu-main');
 
   if (target.kind === 'point') {
     var pt = target.point;
@@ -132,7 +149,7 @@ function showDeleteFor(hit, cx, cy) {
   }
   wrapper.appendChild(row1);
 
-  // Кнопка: «Отмена», «Удалить», «Нажать» на 1 строке; «Зажать»/«Отжать» и «Выйти из цикла» на 2 строке
+  let signals;
   if (target.kind === 'decoration' && target.deco.type === 'command') {
     var command = target.deco, commandRow = mkRow('4px');
     row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openCommandSettings(command); }));
@@ -147,7 +164,8 @@ function showDeleteFor(hit, cx, cy) {
     });
     previewButton.disabled = !previewOn && !cmdHasPreview(command, command.code || '', command.commandSafe);
     commandRow.appendChild(previewButton);
-    wrapper.appendChild(commandRow);
+    signals = menuSection(wrapper, 'Провод и предпросмотр', previewOn ? 'Включён' : '', previewOn || !!wireStartDeco);
+    signals.append(commandRow);
   }
   if (target.kind === 'decoration' && target.deco.type === 'button') {
     var d = target.deco, rb = mkRow('4px');
@@ -195,8 +213,6 @@ function showDeleteFor(hit, cx, cy) {
     wb.style.flex = '1'; rw.appendChild(wb); wrapper.appendChild(rw);
   }
 
-  // Установщик блоков и Группы блоков: 1 строка «Отмена», «Удалить», «Настройки»; 2 строка «Соединить провод»;
-  // 3 строка «Предварительное действие» (или «Отключить действие», если включено); 4 строка «Все действия триггеров» (или «Отключить все действия»)
   if (target.kind === 'decoration' && (target.deco.type === 'installer' || target.deco.type === 'group')) {
     var idc = target.deco, ri = mkRow('4px'), ib, r3i = mkRow('4px'), r4i = mkRow('4px');
     row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));
@@ -205,19 +221,20 @@ function showDeleteFor(hit, cx, cy) {
     } else {
       ib = mkBtn('Соединить провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireTo(idc); });
     }
-    ib.style.flex = '1'; ri.appendChild(ib); wrapper.appendChild(ri);
     var pvOn = previewSet.has(idc);
+    signals = menuSection(wrapper, 'Провод и предпросмотр', pvOn || allPreview ? 'Включён' : '', pvOn || allPreview || !!wireStartDeco);
+    ri.appendChild(ib); signals.append(ri);
     var pvB = mkBtn(pvOn ? 'Отключить действие' : 'Предварительное действие', pvOn ? '#e0e0e0' : '#00acc1', pvOn ? '#333' : '#fff', function () {
       hideDeleteLayer();
       if (pvOn) hideInstPreview(idc); else showInstPreview(idc);
     });
     pvB.disabled = !pvOn && !triggerHasPreview(idc);
-    pvB.style.flex = '1'; r3i.appendChild(pvB); wrapper.appendChild(r3i);
+    pvB.style.flex = '1'; r3i.appendChild(pvB); signals.append(r3i);
     var alB = mkBtn(allPreview ? 'Отключить все действия' : 'Все действия триггеров', allPreview ? '#e0e0e0' : '#00897b', allPreview ? '#333' : '#fff', function () {
       hideDeleteLayer(); allPreview = !allPreview; render();
     });
     alB.disabled = !allPreview && !Array.from(decorations.values()).some(triggerHasPreview);
-    alB.style.flex = '1'; r4i.appendChild(alB); wrapper.appendChild(r4i);
+    alB.style.flex = '1'; r4i.appendChild(alB); signals.append(r4i);
   }
 
   if (target.kind === 'label' && target.point.label && !target.point.noDot) {
@@ -257,11 +274,13 @@ function showDeleteFor(hit, cx, cy) {
   const colorButton = editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); });
   colorButton.disabled = isColorLocked(colorItem);
   objectRow.appendChild(colorButton);
-  wrapper.appendChild(objectRow);
+  if (signals) row1.after(objectRow);
+  else wrapper.appendChild(objectRow);
 
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
-  addGroupRows(wrapper, gObj);
+  const groups = gObj.groups || [];
+  addGroupRows(menuSection(wrapper, 'Группы', groups.length ? fmtGroups(groups.slice(0, 3), 3) + (groups.length > 3 ? ' …' : '') : 'Нет'), gObj);
 
   openDeleteMenu(cx, cy);
 }

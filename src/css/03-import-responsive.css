@@ -88,12 +88,6 @@
 #fieldActionCancel { border: 1px solid #c5ced8; padding: 6px 9px; border-radius: 6px; background: #f3f6f9; color: #263648; cursor: pointer; }
 #aboutModal .modal-box { min-width: min(320px, 94vw) !important; }
 #infoText,#aboutText { overflow-wrap: anywhere; }
-#deleteActions .field-object-actions { flex-wrap: wrap; }
-
-#deleteActions.command-object-menu { width: min(625px, calc(100vw - 20px)); }
-.command-object-menu .delete-buttons-wrapper { flex: 1; min-width: 0; }
-.command-object-menu .delete-row, .field-object-actions { flex-wrap: wrap; }
-.command-object-menu .delete-row > button { flex: 1 1 auto; }
 #deleteActions .editor-move { background: #1e88e5; color: #fff; }
 #deleteActions .editor-copy { background: #fdd835; color: #111; }
 #deleteActions .editor-new { background: #fb8c00; color: #fff; }
