@@ -146,3 +146,43 @@
 #instBox #instGrpParentBox > button { margin-top: 6px; }
 #instBox .inst-line .inst-btn { max-width: 190px; }
 #cmdBox .cmd-body:has(#cmdAssist:not([hidden])) .cmd-code:not([style*="height"]) { flex-grow: 1; max-height: none; }
+
+/* Палитра редактора и размеры кнопок */
+.log-header, :is(#instBox,#cmdBox,#deleteActions) .log-header { background: #e8e8e8; }
+.log-title, :is(#instBox,#cmdBox,#deleteActions) .log-title { color: #292929; }
+.modal-box { position: relative; }
+.modal-box > .title, .modal-box > h3 { padding-right: 32px; }
+.window-close { position: absolute; right: 9px; top: 8px; width: 30px; height: 30px; border: 0; border-radius: 7px; color: #d32f2f; background: #ffebee; font: 24px/1 system-ui; cursor: pointer; z-index: 1; }
+:is(.modal-box,.cmd-body,.log-footer) .btn-row > button,
+#cmdBox .cmd-btns > *, #deleteActions .delete-row button,
+#cmdBox .cmd-help-actions button { flex: 0 0 auto !important; width: auto; }
+#cmdBox .cmd-body .cmd-btns, #cmdBox .cmd-btns { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+#cmdBox .cmd-body .cmd-btns > * { padding: 7px 12px; }
+#deleteActions { width: min(33.333vw, 640px); min-width: min(310px,96vw); }
+#deleteActions .field-object-actions { display: flex; flex-wrap: wrap; }
+#deleteActions .delete-row { justify-content: flex-start; flex-wrap: wrap; align-items: flex-start; }
+#deleteActions .menu-main button:nth-child(2) { background: #9e9e9e !important; color: white !important; }
+#deleteActions .delete-row button { padding: 6px 10px; }
+#deleteActions .menu-main button:only-child { width: auto; }
+#deleteActions .menu-main button:first-child { background: #d32f2f !important; color: white !important; }
+.settings-tree { background: #fafafa; }
+.settings-tree button { background: var(--section-color); display: flex; align-items: center; gap: 7px; }
+.settings-tree button[aria-current=page] { background: var(--section-color); color: #222; box-shadow: inset 3px 0 #666; font-weight: 750; }
+.settings-tree button:hover { filter: brightness(.96); }
+.section-icon { font-size: 17px; width: 18px; flex: none; text-align: center; }
+#cmdBox #cmdApply, #cmdBox #cmdCheck, .modal-box button.ok:not(#confirmYes),
+#infoOk,#ideaOk,#aboutOk { background: #4caf50 !important; color: white !important; }
+#cmdBox #cmdRun,#cmdBox #cmdRunTo,#cmdBox #cmdCoordinate,#importTextPlace { background: #fb8c00; color: white; }
+#cmdBox #cmdPreview,#cmdBox #cmdStep,#cmdBox #cmdHint,#buildExportAll,#buildExportSelection { background: #2196f3; color: white; }
+#cmdBox #cmdHelp,#cmdBox #cmdFormat { background: #8e24aa; color: white; }
+#cmdBox #cmdExport,#cmdBox #cmdSaveTemplate,#logExport,.construction-actions button { background: #4caf50; color: white; }
+#cmdBox #cmdCopy { background: #fdd835; color: #111; }
+#cmdBox .cmd-file-label,.construction-actions .cmd-file-label,.log-import { background: #fb8c00; color: white; }
+#importTextOriginal { background: #4caf50; color: white; }
+#importTextStatus { color: #308c35; font-weight: 750; }
+#importTextStatus.error { color: #d32f2f; }
+#logExportFormat { background: #e0e0e0; padding: 7px; border: 0; border-radius: 6px; }
+#logBox.minimized { height: 44px; width: min(330px,94vw); border-radius: 12px; }
+#logBox.minimized .log-header { padding: 5px 8px; height: 44px; border-radius: 12px; }
+#logBox .log-title { font-size: 13px; }
+#logBox .log-icon-btn { width: 28px; height: 28px; }

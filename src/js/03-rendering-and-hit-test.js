@@ -437,6 +437,7 @@ function renderNow() {
   }
   drawColorHighlights();
   drawCommandGhosts();
+  if (fieldAction?.kind === 'construction' && fieldAction.cell) drawPlaceMarker(fieldAction.cell.gx, fieldAction.cell.gy, '1/2');
   if (commandCoordinate) drawPlaceMarker(commandCoordinate.gx, commandCoordinate.gy, '1/2');
   if (arrowSession) drawWireOutline(arrowSession.seg, '#4caf50');
 

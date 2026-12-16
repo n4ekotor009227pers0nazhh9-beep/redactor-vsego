@@ -246,6 +246,13 @@ function pasteConstruction(source, dx, dy) {
 function placeConstruction(cx, cy) {
   if (fieldAction?.kind !== 'construction') return false;
   const world = screenToWorld(cx, cy), cell = worldToGrid(world.wx, world.wy);
+  if (!fieldAction.cell || fieldAction.cell.gx !== cell.gx || fieldAction.cell.gy !== cell.gy) {
+    fieldAction.cell = cell;
+    $('fieldActionBar').querySelector('span').textContent = '1/2 · Нажмите ещё раз на клетку (' + cell.gx + '; ' + cell.gy + ')';
+    render();
+    drawPlaceMarker(cell.gx, cell.gy, '1/2');
+    return true;
+  }
   const { data, anchor } = fieldAction;
   try {
     pasteConstruction(data, cell.gx - anchor.gx, cell.gy - anchor.gy);
