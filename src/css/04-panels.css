@@ -186,3 +186,5 @@
 #logBox.minimized .log-header { padding: 5px 8px; height: 44px; border-radius: 12px; }
 #logBox .log-title { font-size: 13px; }
 #logBox .log-icon-btn { width: 28px; height: 28px; }
+.modal-box #importTextPlace { background: #fb8c00 !important; color: white !important; }
+#cmdBox button:disabled, .construction-actions button:disabled { background: #e5e5e5 !important; color: #777 !important; opacity: 1; }
