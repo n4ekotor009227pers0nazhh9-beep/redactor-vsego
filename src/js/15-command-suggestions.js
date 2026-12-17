@@ -2,7 +2,7 @@ const CMD_GUIDE = [
   ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Активировать» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
   ['Координаты и ошибки', 'Координаты принимаются в двух видах: X;Y и X,Y. Например, «создать круг коорд=20,20». Если в коде есть ошибки, «Активировать» не запускает блок и показывает окно ошибки; после исправления нажмите «Проверить» или активируйте его снова.'],
   ['Актуальный синтаксис', 'Цель действия задаётся типом, координатой, группой или их сочетанием: «цвет квадрат коорд=30;0 заливка=#ad2839». «#1» — номер группы, не номер объекта. Переменная задаётся строкой «$имя = выражение» и затем используется как «$имя» в условиях, координатах, параметрах и поиске; в тексте доступны формы «{имя}» и «{$имя}». Старые примеры с позиционной целью следует переписать через «коорд=», «тип=», «область=», «группа=» или название типа. Несколько условий цели выбирают их пересечение.'],
-  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. После условия предлагаются операторы, значения и открывающая скобка; после «{» — тело блока с закрывающей «}», а после «}» — ветка «} иначе {». Многострочные варианты показываются с переносами и отступами. При вводе «#» или «rgb» в параметре цвета открывается палитра с оттенком, насыщенностью, яркостью, прозрачностью и точными каналами R/G/B/A. Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
+  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. После «если» и «иначе-если» предлагаются готовые условия, операторы, значения и открывающая скобка; после «{» — многострочное тело блока с закрывающей «}», а после «}» — «} иначе-если … {» или «} иначе {». Внутри вложенного блока подсказки снова предлагают команды с правильным отступом. В правой части сравнения «здесь» не предлагается: это адрес для форм «пусто здесь» и «занято здесь», а не лишний аргумент после числа. При вводе «#» или «rgb» в параметре цвета открывается палитра с оттенком, насыщенностью, яркостью, прозрачностью и точными каналами R/G/B/A. Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
   ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать отступы» ставит два пробела на каждый уровень внутри фигурных скобок. Например, строка внутри «если» получит два пробела. «Вставить координату» отмечает клетку при первом нажатии и вставляет координату при втором нажатии по той же клетке.'],
   ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В свои объекты» сохраняет шаблон из черновика. Он появится в третьей вкладке с плюсом. Чтобы поставить его на поле, выберите карточку и дважды нажмите на нужную клетку. «Загрузить код» читает файл TXT в черновик.'],
   ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Код примеров можно прочитать в этом окне и отдельно скопировать.']
@@ -358,7 +358,7 @@ $('cmdColorApply').addEventListener('click', () => {
   cmdCloseColorPicker(); input.focus(); input.dispatchEvent(new Event('input'));
 });
 
-function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
+function cmdSuggestionsFor(source, tokenIndex, valueOnly, blockDepth = 0) {
   const tokens = commandLineTokens(source);
   const head = tokens[0]?.text === '}' ? 1 : 0;
   const token = tokens[tokenIndex];
@@ -377,9 +377,14 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
   ];
   const blockTail = () => make('Тело блока', bodySamples);
   const conditionOperators = [' == ', ' != ', ' > ', ' < ', ' >= ', ' <= '];
-  const conditionValues = ['1', '0', '$значение', 'здесь'];
+  // «здесь» — адрес для унарных условий, но не правая часть сравнения.
+  // Его прежнее присутствие здесь подсказывало ошибочную конструкцию
+  // «если число == 5 здесь {».
+  const conditionValues = ['1', '0', '$значение'];
+  const branchCondition = command === 'иначе-если' || command === 'иначе' && tokens[head + 1]?.text.toLowerCase() === 'если';
+  const conditionStart = branchCondition && command === 'иначе' ? head + 2 : head + 1;
   const trimmed = source.trim();
-  if (trimmed === '}') return make('Продолжение блока', ['} иначе {'], source.search(/\S/), source.length);
+  if (trimmed === '}') return make('Продолжение блока', ['} иначе-если 1 == 1 {', '} иначе {'], source.search(/\S/), source.length);
   if (command?.startsWith('$')) {
     const variable = tokens[head]?.text || '';
     const inline = variable.match(/^\$[\p{L}_][\p{L}\p{N}_]*=/u);
@@ -390,12 +395,12 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
       return make('Значение переменной', [' 0', ' 1', ' ""', ' здесь', ' $другая'], position, position);
     }
   }
-  if (!command && !trimmed && /^\s{2,}/.test(source)) {
+  if (!command && !trimmed && (blockDepth > 0 || /^\s{2,}/.test(source))) {
     return make('Внутри блока', [...CMD_LINE_SAMPLES.filter(sample => !sample.endsWith('{')), '}', '} иначе {'], source.length, source.length);
   }
   if (!command || index === 0) {
     if (!command && (source.trimStart().startsWith('//') || source.trim() === '}')) return null;
-    if (command === 'иначе') return make('Ветка иначе', [' {', ' {\n  \n}']);
+    if (command === 'иначе' && !branchCondition) return make('Ветка иначе', [' {', ' {\n  \n}']);
     const indent = source.match(/^\s*/)[0];
     const opens = tokens.at(-1)?.text === '{';
     const samples = opens
@@ -405,12 +410,13 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
     return make('Команда', samples, start, tokens.at(-1)?.end ?? start);
   }
   if (text === '}' || index < 0) return null;
-  if (!token && tokens.at(-1)?.text === '{' && ['если', 'иначе', 'повторить', 'шаблон'].includes(command)) return blockTail();
-  if (command === 'иначе' && !token) return make('Ветка иначе', [' {', ' {\n  \n}']);
-  if (command === 'если' && !token) {
-    const condition = tokens.slice(head + 1).map(item => item.text);
+  if (!token && tokens.at(-1)?.text === '{' && (command === 'если' || command === 'иначе-если' || branchCondition || ['повторить', 'шаблон'].includes(command))) return blockTail();
+  if (command === 'иначе' && !branchCondition && !token) return make('Ветка иначе', [' {', ' {\n  \n}']);
+  if ((command === 'если' || branchCondition) && !token) {
+    const condition = tokens.slice(conditionStart).map(item => item.text);
     const last = condition.at(-1);
     if (last && ['==', '!=', '>', '<', '>=', '<='].includes(last)) return make('Значение условия', conditionValues.map(value => ' ' + value));
+    if (!condition.length) return make('Условие', [' пусто здесь', ' занято здесь', ' нажата здесь', ' есть тип=кнопка', ' 1 == 1']);
     if (condition.length === 1 || condition.length === 2 && ['занято', 'пусто', 'нажата', 'есть'].includes(condition[0])) {
       return make('Оператор условия', conditionOperators);
     }
@@ -475,7 +481,7 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
     if (/^["']/.test(text)) return make('Куда вывести сообщение', CMD_HINT_VALUES.режим.map(mode => mode + ' ' + text));
     return make('Куда вывести сообщение', CMD_HINT_VALUES.режим);
   }
-  if (command === 'если' && index === 1) {
+  if ((command === 'если' || branchCondition) && index === (conditionStart - head)) {
     const operand = tokens[tokenIndex + 1]?.text || 'здесь';
     const coord = cmdAddress(operand) ? operand : 'здесь';
     const selector = cmdCheckConditionSelector(operand) ? operand : 'тип=кнопка';
@@ -547,12 +553,12 @@ function cmdSuggestionIcon(value, label) {
   return icon;
 }
 
-function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false, offset = 0) {
+function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false, offset = 0, blockDepth = 0) {
   const input = $('cmdText'), menu = $('cmdSuggestions');
   cmdCloseColorPicker();
   const rows = input.value.split('\n'), source = rows[line];
   if (source === undefined) return;
-  const suggestions = cmdSuggestionsFor(source, tokenIndex, valueOnly);
+  const suggestions = cmdSuggestionsFor(source, tokenIndex, valueOnly, blockDepth);
   if (!suggestions?.values.length) { menu.hidden = true; return; }
   let values = suggestions.values;
   if (automatic) {
@@ -605,8 +611,9 @@ function cmdSuggestionsAtCursor(automatic = false) {
   const input = $('cmdText'), before = input.value.slice(0, input.selectionStart);
   if (automatic && (document.activeElement !== input || input.selectionStart !== input.selectionEnd)) return;
   const line = before.split('\n').length - 1, offset = before.length - (before.lastIndexOf('\n') + 1);
-  const source = input.value.split('\n')[line], tokens = commandLineTokens(source);
-  if (automatic && (!source.trim() || source.trimStart().startsWith('//') || offset < source.search(/\S/))) return;
+  const rows = input.value.split('\n'), source = rows[line], tokens = commandLineTokens(source);
+  const blockDepth = rows.slice(0, line).reduce((depth, row) => commandLineTokens(row).reduce((value, token) => value + (token.text === '{' ? 1 : token.text === '}' ? -1 : 0), depth), 0);
+  if (automatic && ((!source.trim() && blockDepth <= 0) || source.trimStart().startsWith('//') || offset < source.search(/\S/))) return;
   // На границе токена курсор уже начинает следующий фрагмент. Это важно для
   // подсказок после готового условия и после открывающей фигурной скобки.
   const token = tokens.findIndex(item => offset >= item.start && offset < item.end);
@@ -622,7 +629,7 @@ function cmdSuggestionsAtCursor(automatic = false) {
   cmdCloseColorPicker();
   const equal = tokens[token]?.text.indexOf('=') ?? -1;
   cmdOpenSuggestions(line, token < 0 ? tokens.length : token, equal > 0 && offset > tokens[token].start + equal,
-    Math.max(inputBox.left + 8, tokenBox.left), tokenBox.bottom, automatic, offset);
+    Math.max(inputBox.left + 8, tokenBox.left), tokenBox.bottom, automatic, offset, blockDepth);
 }
 $('cmdText').addEventListener('contextmenu', event => {
   clearTimeout(cmdAutoTimer);
@@ -638,9 +645,11 @@ $('cmdText').addEventListener('contextmenu', event => {
   const tokens = Array.from(row.querySelectorAll('.cmd-token'));
   const index = tokens.findIndex(atX);
   const value = tokens[index]?.querySelector('[data-value]');
-  if (!cmdSuggestionsFor($('cmdText').value.split('\n')[line], index < 0 ? tokens.length : index, value && atX(value))) return;
+  const rows = $('cmdText').value.split('\n');
+  const blockDepth = rows.slice(0, line).reduce((depth, row) => commandLineTokens(row).reduce((value, token) => value + (token.text === '{' ? 1 : token.text === '}' ? -1 : 0), depth), 0);
+  if (!cmdSuggestionsFor(rows[line], index < 0 ? tokens.length : index, value && atX(value), blockDepth)) return;
   event.preventDefault();
-  cmdOpenSuggestions(line, index < 0 ? tokens.length : index, value && atX(value), event.clientX, event.clientY);
+  cmdOpenSuggestions(line, index < 0 ? tokens.length : index, value && atX(value), event.clientX, event.clientY, false, 0, blockDepth);
 });
 $('cmdHint').addEventListener('click', () => cmdSuggestionsAtCursor());
 $('cmdText').addEventListener('input', event => {

@@ -175,6 +175,37 @@ function cmdValidate(code) {
   let count = 0;
   let previousBranch = null;
   const fail = (message) => { throw Error(message); };
+  // Условие разбирается одинаково для «если» и для каждой ветки
+  // «иначе-если». Раньше ветка проверялась только в switch, поэтому новая
+  // форма иначе-если считалась неизвестной командой, а одна ошибка в первой
+  // строке блока превращала все последующие скобки в каскад ложных ошибок.
+  const parseCondition = (parts, quoted, quotedOffset, opening) => {
+    if (!opening) fail('ожидалась «{».');
+    const result = {};
+    if (['занято', 'пусто', 'нажата', 'есть'].includes(parts[0])) {
+      result.test = parts.shift();
+      if (result.test === 'есть') {
+        result.sel = cmdReadSelector(parts);
+        if (parts.length) {
+          if (parts.shift()?.toLowerCase() !== 'в') fail('после условия «есть» ожидалось «в».');
+          result.area = cmdReadSelector(parts);
+        }
+      } else {
+        result.coord = cmdAddress(parts.shift()) || fail('ожидалась координата в формате X;Y или X,Y, например 20,20.');
+      }
+    } else {
+      const comparison = parts.findIndex((t, i) => !quoted.has(i + quotedOffset) && ['==', '!=', '>', '<', '>=', '<='].includes(t));
+      if (comparison < 1) fail('неверное условие. Пример: если $значение == 1 {');
+      const right = parts.slice(comparison + 1);
+      if (right.includes('здесь') && right.length > 1) fail('после сравнения не нужно «здесь»; используйте одно значение.');
+      result.left = cmdExpression(parts.slice(0, comparison), quoted, quotedOffset);
+      result.operator = parts[comparison];
+      result.right = cmdExpression(right, quoted, quotedOffset + comparison + 1);
+      parts.length = 0;
+    }
+    if (parts.length) fail('лишние части условия: ' + parts.join(' ') + '.');
+    return result;
+  };
   lines.forEach((raw, index) => {
     const line = index + 1;
     const source = cmdStripComment(raw);
@@ -199,7 +230,19 @@ function cmdValidate(code) {
         if (!closing) fail('ожидалась команда.');
         return;
       }
-      if (name === 'иначе') {
+      const isElseIf = name === 'иначе-если' || name === 'иначе' && tokens[0]?.toLowerCase() === 'если';
+      if (name === 'иначе' || isElseIf) {
+        if (isElseIf) {
+          if (name === 'иначе') tokens.shift();
+          if (previousBranch?.cmd !== 'если' || previousBranch.alternate) fail('ожидалось «иначе-если» после блока «если».');
+          const nested = { line, cmd: 'если' };
+          Object.assign(nested, parseCondition(tokens, quoted, name === 'иначе' ? 2 : 1, opening));
+          nested.body = [];
+          previousBranch.alternate = [nested];
+          stack.push({ body: nested.body, node: nested });
+          previousBranch = null;
+          return;
+        }
         if (!opening || tokens.length || previousBranch?.cmd !== 'если' || previousBranch.alternate) fail('ожидалось «иначе {» после блока «если».');
         previousBranch.alternate = [];
         stack.push({ body: previousBranch.alternate, node: { line, cmd: 'иначе' } });
@@ -474,21 +517,7 @@ function cmdValidate(code) {
           }
           break;
         case 'если':
-          if (!opening) fail('ожидалась «{».');
-          if (['занято', 'пусто', 'нажата', 'есть'].includes(tokens[0])) {
-            c.test = tokens.shift();
-            if (c.test === 'есть') {
-              c.sel = selector();
-              if (tokens.length) { word('в'); c.area = selector(); }
-            } else c.coord = address();
-          } else {
-            const comparison = tokens.findIndex((t, i) => !quoted.has(i + 1) && ['==', '!=', '>', '<', '>=', '<='].includes(t));
-            if (comparison < 1) fail('неверное условие.');
-            c.left = cmdExpression(tokens.slice(0, comparison), quoted, 1);
-            c.operator = tokens[comparison];
-            c.right = cmdExpression(tokens.slice(comparison + 1), quoted, comparison + 2);
-            tokens.length = 0;
-          }
+          Object.assign(c, parseCondition(tokens, quoted, 1, opening));
           break;
         case 'шаблон':
           if (!opening) fail('ожидалась «{».');

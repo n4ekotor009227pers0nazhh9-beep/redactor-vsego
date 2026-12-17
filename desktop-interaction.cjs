@@ -47,6 +47,8 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
 vm.runInNewContext(code,context);
 const a=context.api, board=nodes.get('board');
+assert(nodes.has('grpSectionSeparator'));
+assert(nodes.has('grpHelp'));
 // Сетка покрывает окно после сдвигов, включая координаты за границей прежнего прямоугольника.
 for(const k of [.05,.25,1,1.25,20])for(const pan of [-1000000.3,-123.5,0,981.2,1000000.3]) {
   Object.assign(a.view,{x:pan,y:-pan,k});a.applyView();
@@ -130,6 +132,13 @@ parsed = a.cmdValidate('$аб = 1\nесли $аб == 1 {\n  создать то�
 assert.equal(parsed.ok, true, parsed.errors.join('; '));
 assert.equal(a.cmdValidate('$строка="Готово"').ok, true);
 assert.equal(a.cmdValidate('$ошибка = 1 {').ok, false);
+// Ветки условия принимают и отдельные строки, и цепочку иначе-если. Слово
+// «здесь» после правой части сравнения намеренно считается ошибкой: это был
+// старый синтаксис, из-за которого одна строка ломала все последующие скобки.
+parsed = a.cmdValidate('$тест = 1\nесли $тест == 5 {\n  сообщить "нет"\n}\nиначе-если $тест == 1 {\n  сообщить "да"\n}\nиначе {\n  сообщить "тоже нет"\n}');
+assert.equal(parsed.ok, true, parsed.errors.join('; '));
+assert.equal(a.cmdValidate('$тест = 1\nесли $тест == 5 здесь {\n}').ok, false);
+assert.equal(a.cmdValidate('если 1 == 1 {\n}\nиначе если 1 == 2 {\n}\nиначе {\n}').ok, true);
 const cmd=a.newDeco('command',0,0);
 assert.equal(a.triggerIsConfigured(cmd),false);
 assert.equal(a.triggerIsConfigured({...cmd,code:'// только комментарий'}),false);
@@ -150,6 +159,13 @@ a.runCommandBlock(cmd);
 assert.equal(a.getPoint(500,0).label, '1');
 a.undo();
 assert.equal(a.getPoint(500,0), undefined);
+cmd.code='$ветка = 2\nесли $ветка == 1 {\n  создать точка коорд=502;0\n} иначе-если $ветка == 2 {\n  создать точка коорд=503;0 текст="else-if"\n} иначе {\n  создать точка коорд=504;0\n}';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(502,0), undefined);
+assert.equal(a.getPoint(503,0).label, 'else-if');
+assert.equal(a.getPoint(504,0), undefined);
+a.undo();
+assert.equal(a.getPoint(503,0), undefined);
 cmd.code='$цвет = "#ad2839"\n$размер = 24\nсоздать квадрат коорд=501;0 заливка=$цвет размер=$размер текст="Цвет $цвет"';
 a.runCommandBlock(cmd);
 assert.equal(a.getDeco(501,0).color, '#ad2839');
@@ -296,8 +312,12 @@ assert(a.cmdSuggestionsFor('слой последнее ', 2, false).values.some
 assert(a.cmdSuggestionsFor('если 1 == 1', 4, false).values.includes(' {'));
 assert(a.cmdSuggestionsFor('если 1 ', 2, false).values.includes(' == '));
 assert(a.cmdSuggestionsFor('если 1 == ', 3, false).values.includes(' 1'));
+assert(!a.cmdSuggestionsFor('если 1 == ', 3, false).values.includes(' здесь'));
+assert(a.cmdSuggestionsFor('иначе-если ', 1, false).values.some(value => value.trim() === '1 == 1'));
+assert(a.cmdSuggestionsFor('} иначе-если 1 == 1', 5, false).values.includes(' {'));
 assert(a.cmdSuggestionsFor('если 1 == 1 {', 5, false).values.some(value => value.includes('сообщить')));
 assert(a.cmdSuggestionsFor('}', 0, false).values.includes('} иначе {'));
+assert(a.cmdSuggestionsFor('', 0, false, 1).values.some(value => value.includes('сообщить')));
 assert(a.cmdSuggestionsFor('} иначе', 2, false).values.includes(' {'));
 assert(a.cmdSuggestionsFor('повторить 3 {', 3, false).values.some(value => value.includes('\n}')));
 const allTypes = a.cmdSuggestionsFor('создать ', 1, false).values.map(value => value.trim());
