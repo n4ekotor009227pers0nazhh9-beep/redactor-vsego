@@ -278,10 +278,13 @@ function cmdValidate(code) {
       };
       const destination = () => {
         const head = String(tokens[0] || '').toLowerCase();
-        if (head === 'в' || head === 'на') { tokens.shift(); return address(); }
-        const match = head.match(/^(?:в|на|смещение|коорд|координаты)=(.*)$/s);
-        if (match) { tokens.shift(); return cmdAddress(match[1]) || fail('неверное назначение.'); }
-        return address();
+        if (head === 'в' || head === 'на') { tokens.shift(); return { address: address(), relative: false }; }
+        const match = head.match(/^(в|на|смещение|коорд|координаты)=(.*)$/s);
+        if (match) {
+          tokens.shift();
+          return { address: cmdAddress(match[2]) || fail('неверное назначение.'), relative: match[1] === 'смещение' };
+        }
+        return { address: address(), relative: false };
       };
       const groupNumber = () => {
         const token = tokens.shift();
@@ -335,7 +338,13 @@ function cmdValidate(code) {
           for (const token of tokens.splice(0)) {
             const match = token.match(/^([^=]+)=(.*)$/s);
             if (match?.[1].toLowerCase() === 'текст') parts.push(match[2]);
-            else if (match?.[1].toLowerCase() === 'уровень') c.level = match[2].toLowerCase();
+            else if (match?.[1].toLowerCase() === 'уровень') {
+              const level = match[2].toLowerCase();
+              if (!['обычный', 'лог', 'предупреждение', 'предупредить', 'ошибка'].includes(level)) {
+                fail('уровень: обычный, лог, предупреждение или ошибка.');
+              }
+              c.level = level;
+            }
             else if (match?.[1].toLowerCase() === 'режим') {
               if (!['окно', 'консоль'].includes(match[2].toLowerCase())) fail('режим: окно или консоль.');
               c.mode = match[2].toLowerCase();
@@ -494,7 +503,11 @@ function cmdReadVariable(name) {
 
 function cmdCheckColor(value) {
   const hex = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value);
-  const rgb = /^rgba?\(\s*(?:\d{1,3}\s*,\s*){2}\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.test(value);
+  const rgbMatch = String(value).match(/^rgba?\((.*)\)$/i);
+  const channels = rgbMatch ? rgbMatch[1].split(',').map(part => part.trim()) : [];
+  const rgb = !!rgbMatch && (channels.length === 3 || channels.length === 4) &&
+    channels.slice(0, 3).every(part => /^\d+$/.test(part) && Number(part) <= 255) &&
+    (channels.length === 3 || /^(?:0|1|0?\.\d+)$/.test(channels[3]));
   const named = typeof CSS !== 'undefined' && /^[a-z]+$/i.test(value) && CSS.supports('color', value);
   if (!hex && !rgb && !named) throw Error('неверный цвет: «' + value + '».');
   return value;

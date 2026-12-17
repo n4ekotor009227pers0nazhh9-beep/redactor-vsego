@@ -146,7 +146,8 @@ function cmdItems(selector, ctx) {
   if (!selector) return [];
   if (selector.kind === 'intersection') {
     const lists = selector.filters.map(filter => cmdItems(filter, ctx));
-    return lists[0].filter(item => lists.slice(1).every(list => list.some(other => other.obj === item.obj)));
+    return lists[0].filter(item => lists.slice(1).every(list => list.some(other => other.obj === item.obj)))
+      .map(item => ({ ...item, asLabel: lists.some(list => list.some(other => other.obj === item.obj && other.asLabel)) }));
   }
   let sel = selector;
   if (sel.kind === 'dynamic') {
@@ -367,7 +368,7 @@ function cmdApplyOperation(c, ctx) {
   const emit = (cls, message) => cmdEmit(ctx, c, cls, message);
   const text = () => cmdInterpolate(c.text, ctx);
   const coord = () => cmdCoord(c.coord, ctx);
-  const mutating = ['удалить', 'очистить', 'копировать', 'дублировать', 'переместить', 'заменить', 'цвет', 'заливка', 'контур', 'шрифт', 'имя', 'группа', 'слой', 'повернуть', 'масштаб'];
+  const mutating = ['удалить', 'очистить', 'копировать', 'дублировать', 'переместить', 'заменить', 'цвет', 'заливка', 'контур', 'текст', 'шрифт', 'имя', 'группа', 'слой', 'повернуть', 'масштаб'];
   if (c.sel && !items.length && mutating.includes(c.cmd)) emit('warn', 'Объекты по указанным условиям не найдены. #N — номер группы; для клетки используйте коорд=X;Y.');
   if (mutating.includes(c.cmd)) {
     if (ctx.safe && ['удалить', 'очистить', 'заменить'].includes(c.cmd) && items.some(item => item.obj === ctx.block)) {
@@ -423,7 +424,14 @@ function cmdApplyOperation(c, ctx) {
     case 'копировать': case 'дублировать': case 'переместить': case 'масштаб': case 'повернуть': {
       if (!items.length) break;
       const origin = cmdOrigin(c.sel, items, ctx);
-      let dest = c.dest ? cmdCoord(c.dest, ctx) : origin;
+      let dest = c.dest ? cmdCoord(c.dest.address, ctx) : origin;
+      // «смещение=~X;Y» задаёт вектор от начала выбранного объекта/области.
+      // Раньше относительный адрес считался от командного блока, из-за чего
+      // перемещение выделения зависело от положения самого блока.
+      if (c.dest?.relative && String(c.dest.address).startsWith('~')) {
+        const offset = cmdParseCoord(String(c.dest.address).slice(1));
+        dest = { gx: origin.gx + offset.gx, gy: origin.gy + offset.gy };
+      }
       if (c.cmd === 'переместить' && c.sel.kind === 'group') dest = { gx: origin.gx + dest.gx, gy: origin.gy + dest.gy };
       const scale = c.scale || 1, angle = (c.angle || 0) * Math.PI / 180;
       const cos = Math.cos(angle) * scale, sin = Math.sin(angle) * scale;

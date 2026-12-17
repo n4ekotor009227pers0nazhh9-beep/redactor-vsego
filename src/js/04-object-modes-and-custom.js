@@ -229,7 +229,7 @@ function generateCustomIcon(tpl, opts) {
     }
   });
   tpl.decorations.filter(triggerIsConfigured).forEach(d => {
-    svg += '<text x="' + d.gx + '" y="' + (d.gy + (['command','installer','group'].includes(d.type) ? 0.1458 : 0)) + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
+    svg += '<text x="' + d.gx + '" y="' + d.gy + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
   });
   var iconPairs = buildPairs(tpl.segments);
   tpl.segments.forEach(function (s) {

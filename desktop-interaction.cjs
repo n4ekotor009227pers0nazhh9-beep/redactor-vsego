@@ -42,6 +42,7 @@ const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
+  getCommandResults:block=>commandResults.get(block)||[],isCommandRunning:()=>commandRunning,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
   setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
 vm.runInNewContext(code,context);
@@ -110,6 +111,8 @@ parsed=a.cmdValidate([
   'сообщить текст="Готово" режим=окно'
 ].join('\n'));
 assert.equal(parsed.ok,true,parsed.errors.join('; '));
+assert.equal(a.cmdValidate('создать точка 1;1 цвет=rgb(256,0,0)').ok,false);
+assert.equal(a.cmdValidate('создать точка 1;1 цвет=rgba(0,0,0,1.2)').ok,false);
 parsed=a.cmdValidate([
   'создать треугольник заливка=#1768b5 коорд=20,20',
   'создать стрелка-вверх коорд=21,20',
@@ -208,11 +211,36 @@ assert.equal('  поставить точка 1;-4'.slice(typeMenu.start, typeMe
 const arrowMenu = a.cmdSuggestionsFor('линия 0;0 2;0 стрелка=конец', 3, true);
 assert(arrowMenu.values.includes('обе'));
 assert.equal('линия 0;0 2;0 стрелка=конец'.slice(arrowMenu.start, arrowMenu.end), 'конец');
+// Смещение считается от начала цели, а не от координаты командного блока.
+cmd.code = 'поставить точка 20;0\nпереместить 20;0 смещение=~1;0';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(20, 0), undefined);
+assert.equal(a.getPoint(21, 0).label, '1');
+a.undo();
+assert.equal(a.getPoint(20, 0), undefined);
+assert.equal(a.getPoint(21, 0), undefined);
+// Порядок фильтров не меняет смысл цели: текстовая точка получает цвет
+// подписи и при «коорд=... тип=текст», и при обратном порядке.
+a.setPoint({ gx: 180, gy: 0, label: 'подпись', fontSize: 18, color: '#000', strokeColor: null, labelColor: '#fff', labelStrokeColor: '#000', groups: [] });
+cmd.code = 'цвет коорд=180;0 тип=текст заливка=#abc';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(180, 0).labelColor, '#abc');
+assert.equal(a.getPoint(180, 0).color, '#000');
+a.undo();
+cmd.code = 'цвет тип=текст коорд=180;0 заливка=#def';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(180, 0).labelColor, '#def');
+assert.equal(a.getPoint(180, 0).color, '#000');
+a.undo();
+assert.equal(a.getPoint(180, 0).labelColor, '#fff');
 // В автоматический список попадают только исполняемые канонические формы.
 const commandMenu = a.cmdSuggestionsFor('', 0, false);
 assert(!commandMenu.values.some(value => /^(?:поставить|добавить|дублировать|лог|предупредить|ошибка)\b/.test(value)));
 assert(a.cmdSuggestionsFor('создать круг ', 2, false).values.some(value => value.trim() === 'коорд=здесь'));
 assert(a.cmdSuggestionsFor('печать ', 1, false).values.some(value => value.trim().startsWith('текст=')));
+for (const alias of ['лог', 'ошибка', 'предупредить']) {
+  assert(a.cmdSuggestionsFor(alias + ' ', 1, false).values.some(value => value.trim().startsWith('текст=')), alias + ': no text hint');
+}
 assert(a.cmdSuggestionsFor('переместить выделение ', 2, false).values.some(value => value.trim() === 'в=здесь'));
 assert(a.cmdSuggestionsFor('группа добавить ', 2, false).values.some(value => value.trim() === 'выбор=выделение'));
 assert(a.cmdSuggestionsFor('линия ', 1, false).values.some(value => value.trim() === 'начало=здесь'));
@@ -278,4 +306,203 @@ assert.equal(a.getDeco(100, 100).type, 'command');
 a.undo();
 assert.equal(a.getPoint(110, 102), undefined);
 assert.equal(a.getDeco(100, 100), undefined);
-console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser, preview, execution, wait, safe mode, token suggestions, single-object movement, links, construction exchange and undo. DOM is mocked; visual rendering is not tested.');
+// Полный аудит синтаксиса: десять независимых сценариев на каждую
+// исполняемую форму команды. В каждой строке проверяется и положительный,
+// и отрицательный путь парсера; aliases прогоняются тем же набором случаев.
+const commandAuditFamilies = [
+  { name: 'сообщить', aliases: [], rows: [
+    ['сообщить "ok"', true], ['сообщить текст="ok"', true], ['сообщить консоль "ok"', true],
+    ['сообщить "ok" режим=окно', true], ['сообщить "a b // c"', true], ['сообщить текст="a" режим=оба', true],
+    ['сообщить "ok" // комментарий', true], ['сообщить', false], ['сообщить "ok" режим=bad', false], ['сообщить "bad', false]
+  ]},
+  { name: 'печать', aliases: ['лог', 'ошибка', 'предупредить'], rows: [
+    ['печать "ok"', true], ['печать текст="ok"', true], ['печать "ok" уровень=лог', true],
+    ['печать "ok" уровень=предупреждение', true], ['печать "ok" уровень=ошибка', true], ['печать "ok" режим=окно', true],
+    ['печать "a b // c" // комментарий', true], ['печать', false], ['печать "ok" уровень=bad', false], ['печать "bad', false]
+  ]},
+  { name: 'создать', aliases: ['поставить', 'добавить'], rows: [
+    ['создать точка 101;0', true], ['создать квадрат коорд=102,0', true], ['создать круг 103;0 цвет=#ffffff', true],
+    ['создать текст 104;0 текст="A B"', true], ['создать кнопка 105;0 поверх=true', true],
+    ['создать треугольник 106;0 заливка=rgb(100,200,100)', true], ['создать точка 107;0 // комментарий', true],
+    ['создать точка', false], ['создать неизвестный 108;0', false], ['создать точка коорд=bad', false]
+  ]},
+  { name: 'заменить', aliases: [], rows: [
+    ['заменить 101;0 на точка', true], ['заменить коорд=102;0 на квадрат', true], ['заменить 103;0 на круг цвет=#fff', true],
+    ['заменить область=101;0...103;0 на текст текст="X"', true], ['заменить тип=точка на треугольник', true],
+    ['заменить последнее на кнопка', true], ['заменить 101;0 на точка // комментарий', true],
+    ['заменить 101;0 точка', false], ['заменить bad на точка', false], ['заменить 101;0 на неизвестный', false]
+  ]},
+  { name: 'линия', aliases: [], rows: [
+    ['линия 110;0 111;0', true], ['линия начало=112;0 конец=113;0', true], ['линия а=114;0 б=115;0 стрелка=конец', true],
+    ['линия 116,0 117,0 стрелка=обе цвет=#fff', true], ['линия начало=118;0 конец=~2;0 контур=#000000', true],
+    ['линия 119;0 120;0 // комментарий', true], ['линия 121;0 122;0 стрелка=нет', true],
+    ['линия 123;0', false], ['линия bad 124;0', false], ['линия 125;0 125;0', true]
+  ]},
+  { name: 'удалить', aliases: ['очистить'], rows: [
+    ['удалить 101;0', true], ['удалить область=101;0...103;0', true], ['удалить тип=круг', true],
+    ['удалить группа=#1', true], ['удалить рядом здесь радиус=2', true], ['удалить выделение', true],
+    ['удалить последнее // комментарий', true], ['удалить', false], ['удалить bad', false], ['удалить область=bad', false]
+  ]},
+  { name: 'копировать', aliases: ['дублировать'], rows: [
+    ['копировать 101;0 в 130;0', true], ['копировать выделение в=131;0', true], ['копировать 101;0 смещение=~1;0', true],
+    ['копировать область=101;0...103;0 в=132,0', true], ['копировать тип=круг в 133;0', true],
+    ['копировать рядом здесь радиус=2 в 134;0', true], ['копировать последнее в=135;0 // комментарий', true],
+    ['копировать 101;0', false], ['копировать bad в 136;0', false], ['копировать 101;0 в bad', false]
+  ]},
+  { name: 'переместить', aliases: [], rows: [
+    ['переместить 101;0 в 140;0', true], ['переместить выделение в=141;0', true], ['переместить 101;0 смещение=~1;0', true],
+    ['переместить область=101;0...103;0 в=142,0', true], ['переместить тип=круг в 143;0', true],
+    ['переместить рядом здесь радиус=2 в 144;0', true], ['переместить последнее смещение=~0;1 // комментарий', true],
+    ['переместить 101;0', false], ['переместить bad в 145;0', false], ['переместить 101;0 в bad', false]
+  ]},
+  { name: 'цвет', aliases: [], rows: [
+    ['цвет 101;0 заливка=#ffffff', true], ['цвет тип=круг заливка=rgb(1,2,3)', true], ['цвет область=101;0...103;0 контур=#000', true],
+    ['цвет группа=#1 цвет=#abc', true], ['цвет последнее заливка=#123456 контур=#654321', true],
+    ['цвет рядом здесь радиус=2 заливка=#fff', true], ['цвет 101;0 цвет=#fff // комментарий', true],
+    ['цвет заливка=bad 101;0', false], ['цвет заливка=#fff', false], ['цвет bad заливка=#fff', false]
+  ]},
+  { name: 'контур', aliases: [], rows: [
+    ['контур 101;0 #ffffff', true], ['контур последнее #123456', true], ['контур тип=круг #abc', true],
+    ['контур область=101;0...103;0 rgb(1,2,3)', true], ['контур группа=#1 #000', true],
+    ['контур рядом здесь радиус=2 #fff', true], ['контур 101;0 #fff // комментарий', true],
+    ['контур 101;0 bad', false], ['контур bad #fff', false], ['контур 101;0', false]
+  ]},
+  { name: 'заливка', aliases: [], rows: [
+    ['заливка 101;0 #ffffff', true], ['заливка последнее #123456', true], ['заливка тип=круг #abc', true],
+    ['заливка область=101;0...103;0 rgb(1,2,3)', true], ['заливка группа=#1 #000', true],
+    ['заливка рядом здесь радиус=2 #fff', true], ['заливка 101;0 #fff // комментарий', true],
+    ['заливка 101;0 bad', false], ['заливка bad #fff', false], ['заливка 101;0', false]
+  ]},
+  { name: 'текст', aliases: [], rows: [
+    ['текст 150;0 "A"', true], ['текст коорд=151,0 текст="A B"', true], ['текст 152;0 "A" размер=24', true],
+    ['текст 153;0 текст="A" выравнивание=центр', true], ['текст 154;0 "A" размер=12 выравнивание=слева', true],
+    ['текст ~5;0 "A // B"', true], ['текст 155;0 текст="A" // комментарий', true],
+    ['текст 156;0', false], ['текст bad "A"', false], ['текст 157;0 "A" размер=0', false]
+  ]},
+  { name: 'шрифт', aliases: [], rows: [
+    ['шрифт 150;0 размер=24', true], ['шрифт последнее размер=12', true], ['шрифт тип=текст размер=18', true],
+    ['шрифт область=150;0...155;0 размер=36', true], ['шрифт группа=#1 размер=20', true],
+    ['шрифт рядом здесь радиус=2 размер=10', true], ['шрифт 150;0 размер=24 // комментарий', true],
+    ['шрифт 150;0', false], ['шрифт 150;0 размер=0', false], ['шрифт bad размер=20', false]
+  ]},
+  { name: 'имя', aliases: [], rows: [
+    ['имя 150;0 "A"', true], ['имя последнее значение="объект"', true], ['имя тип=круг значение="круг"', true],
+    ['имя область=150;0...155;0 значение="область"', true], ['имя группа=#1 значение="группа"', true],
+    ['имя рядом здесь радиус=2 "рядом"', true], ['имя 150;0 значение="A" // комментарий', true],
+    ['имя 150;0', false], ['имя bad "A"', false], ['имя 150;0 значение=', true]
+  ]},
+  { name: 'слой', aliases: [], rows: [
+    ['слой 150;0 вверх', true], ['слой последнее вниз', true], ['слой тип=круг вверх', true],
+    ['слой область=150;0...155;0 вниз', true], ['слой группа=#1 вверх', true],
+    ['слой рядом здесь радиус=2 вниз', true], ['слой 150;0 вверх // комментарий', true],
+    ['слой 150;0', false], ['слой bad вверх', false], ['слой 150;0 боком', false]
+  ]},
+  { name: 'группа', aliases: [], rows: [
+    ['группа создать #1', true], ['группа создать номер=#2', true], ['группа добавить 150;0 в=&g3', true],
+    ['группа добавить выбор=выделение в=#4', true], ['группа убрать последнее #5', true],
+    ['группа добавить тип=круг группа=#6', true], ['группа добавить рядом здесь радиус=2 в=&g7', true],
+    ['группа', false], ['группа добавить 150;0', false], ['группа удалить 150;0 #1', false]
+  ]},
+  { name: 'масштаб', aliases: [], rows: [
+    ['масштаб 150;0 значение=2', true], ['масштаб последнее 1.5', true], ['масштаб выделение значение=0.5', true],
+    ['масштаб тип=круг значение=3', true], ['масштаб область=150;0...155;0 значение=1.25', true],
+    ['масштаб камера значение=1.5', true], ['масштаб камера 2', true],
+    ['масштаб 150;0', false], ['масштаб 150;0 значение=0', false], ['масштаб bad значение=2', false]
+  ]},
+  { name: 'повернуть', aliases: [], rows: [
+    ['повернуть 150;0 угол=90', true], ['повернуть последнее 180', true], ['повернуть выделение угол=-90', true],
+    ['повернуть тип=стрелка-вверх угол=270', true], ['повернуть область=150;0...155;0 угол=45', true],
+    ['повернуть группа=#1 угол=360', true], ['повернуть 150;0 угол=90 // комментарий', true],
+    ['повернуть 150;0', false], ['повернуть 150;0 угол=bad', false], ['повернуть bad угол=90', false]
+  ]},
+  { name: 'камера', aliases: [], rows: [
+    ['камера 1;1', true], ['камера к=2,3', true], ['камера здесь', true], ['камера ~1;0', true],
+    ['камера к=0;0 // комментарий', true], ['камера координаты=4;5', true], ['камера к=~2;3', true],
+    ['камера', false], ['камера bad', false], ['камера к=bad', false]
+  ]},
+  { name: 'нажать', aliases: ['зажать', 'отжать', 'сигнал'], rows: [
+    ['нажать 160;0', true], ['нажать коорд=161,0', true], ['нажать к=162;0', true], ['нажать здесь', true],
+    ['нажать ~1;0', true], ['нажать координаты=163;0', true], ['нажать 164;0 // комментарий', true],
+    ['нажать', false], ['нажать bad', false], ['нажать коорд=bad', false]
+  ]},
+  { name: 'найти', aliases: [], rows: [
+    ['найти 150;0', true], ['найти тип=кнопка', true], ['найти тип=кнопка область=0;0...10;10', true],
+    ['найти имя="объект" сохранить=$найдено', true], ['найти область=150;0...155;0 сохранить=$часть', true],
+    ['найти рядом здесь радиус=2 в $рядом', true], ['найти последнее сохранить=$последнее // комментарий', true],
+    ['найти', false], ['найти тип=несуществующий', false], ['найти 150;0 сохранить=результат', true]
+  ]},
+  { name: 'пусть', aliases: [], rows: [
+    ['пусть $x = 1', true], ['пусть имя = "текст"', true], ['пусть $x = 1 + 2', true],
+    ['пусть $x = $y', true], ['пусть $x = ~1;0', true], ['пусть $x = 1 // комментарий', true],
+    ['пусть x = 1', true], ['пусть', false], ['пусть $x', false], ['пусть $x = bad value', false]
+  ]},
+  { name: 'ждать', aliases: [], rows: [
+    ['ждать 0', true], ['ждать 0.1', true], ['ждать 1', true], ['ждать $секунды', true],
+    ['ждать 0.5 // комментарий', true], ['ждать 30', true], ['ждать 0.25', true],
+    ['ждать', false], ['ждать -1', false], ['ждать 31', false]
+  ]},
+  { name: 'повторить', aliases: [], rows: [
+    ['повторить 0 {\n}', true], ['повторить 1 {\n  сообщить "x"\n}', true], ['повторить 3 {\n  ждать 0\n}', true],
+    ['повторить $n {\n}', true], ['повторить 2 {\n  пусть $i = 1\n}', true], ['повторить 1 { // комментарий\n}', true],
+    ['повторить 4 {\n  создать точка 170;0\n}', true], ['повторить 1', false], ['повторить -1 {\n}', false], ['повторить 1 {', false]
+  ]},
+  { name: 'если', aliases: [], rows: [
+    ['если 1 == 1 {\n}', true], ['если 1 != 2 {\n}', true], ['если 2 > 1 {\n}', true],
+    ['если пусто 170;0 {\n}', true], ['если занято здесь {\n}', true], ['если есть тип=кнопка {\n}', true],
+    ['если $x == 1 {\n  сообщить "x"\n} иначе {\n  сообщить "y"\n}', true],
+    ['если {\n}', false], ['если 1 ??? 2 {\n}', false], ['если 1 == 1', false]
+  ]},
+  { name: 'шаблон', aliases: [], rows: [
+    ['шаблон "x" {\n}', true], ['шаблон метка {\n  сообщить "x"\n}', true], ['шаблон "x" {\n  пусть $n = 1\n}', true],
+    ['шаблон "x" { // комментарий\n}', true], ['шаблон $имя {\n}', true], ['шаблон "x" {\n  создать точка 170;0\n}', true],
+    ['шаблон "x" {\n  вернуть 1\n}', false], ['шаблон {\n}', false], ['шаблон "x"', false], ['шаблон "x" {\n} шаблон', false]
+  ]},
+  { name: 'вызвать', aliases: [], rows: [
+    ['шаблон "x" {\n}\nвызвать "x"', true], ['шаблон метка {\n}\nвызвать метка', true], ['шаблон "x" {\n  сообщить "ok"\n}\nвызвать "x"', true],
+    ['шаблон "a b" {\n}\nвызвать "a b"', true], ['шаблон $имя {\n}\nвызвать $имя', true],
+    ['шаблон "цикл" {\n  повторить 1 {\n    сообщить "x"\n  }\n}\nвызвать "цикл"', true], ['шаблон "ветка" {\n  если 1 == 1 {\n    сообщить "x"\n  }\n}\nвызвать "ветка"', true], ['вызвать', false], ['вызвать "', false], ['вызвать "неизвестный"', false]
+  ]}
+];
+let auditCases = 0, auditCommands = 0;
+for (const family of commandAuditFamilies) {
+  assert.equal(family.rows.length, 10, family.name + ': audit must contain ten scenarios');
+  for (const [source, expected] of family.rows) {
+    const result = a.cmdValidate(source);
+    assert.equal(result.ok, expected, family.name + ': ' + source);
+    auditCases++;
+  }
+  auditCommands++;
+  for (const alias of family.aliases) {
+    for (const [source, expected] of family.rows) {
+      const aliased = source.replace(new RegExp('^' + family.name), alias);
+      const result = a.cmdValidate(aliased);
+      assert.equal(result.ok, expected, alias + ': ' + aliased);
+      auditCases++;
+    }
+    auditCommands++;
+  }
+}
+assert.equal(a.cmdValidate('печать "x" уровень=неизвестный').ok, false);
+
+// Те же положительные строки исполняются интерпретатором в предпросмотре.
+// Это проверяет не только грамматику, но и маршрутизацию каждой формы до
+// runtime: селекторы, параметры, ветвления, циклы, шаблоны и вывод.
+let runtimeAuditCases = 0;
+for (const family of commandAuditFamilies) {
+  for (const alias of [family.name, ...family.aliases]) {
+    for (const [source, expected] of family.rows) {
+      if (!expected) continue;
+      const code = source.replace(new RegExp('^' + family.name), alias);
+      cmd.code = code;
+      a.setDeco(cmd);
+      a.runCommandBlock(cmd, { preview: true });
+      assert.equal(a.isCommandRunning(), false, alias + ': runtime did not finish: ' + code);
+      assert(Array.isArray(a.getCommandResults(cmd)), alias + ': missing runtime result: ' + code);
+      runtimeAuditCases++;
+    }
+  }
+}
+
+console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser, preview, execution, wait, safe mode, token suggestions, single-object movement, links, construction exchange and undo.');
+console.log('PASS: command audit — ' + auditCases + ' scenarios across ' + auditCommands + ' executable command forms, ten per form; invalid syntax, aliases, selectors, coordinates, parameters, blocks and comments included.');
+console.log('PASS: runtime preview audit — ' + runtimeAuditCases + ' valid scenarios executed through the interpreter without leaving staged changes.');

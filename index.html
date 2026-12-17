@@ -246,7 +246,12 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #grpFound { flex-shrink: 0; font-size: 13px; font-weight: 800; text-align: center; margin-bottom: 4px; }
 #grpLegend { flex-shrink: 0; font-size: 11px; font-weight: 600; text-align: center; color: #555; margin-bottom: 4px; }
 #grpListWrap { flex: 1 1 auto; min-height: 80px; max-height: 34dvh; overflow-y: scroll; border: 1px solid #eee; border-radius: 8px; padding: 6px; background: #fafafa; }
-#grpList { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+#grpList { display: grid; grid-template-columns: repeat(20, minmax(30px, 1fr)); gap: 4px; min-width: max-content; }
+#grpListWrap { overflow-x: auto; overflow-y: scroll; scrollbar-gutter: stable; }
+.grp-list-heading { display:flex; align-items:center; gap:9px; margin:8px 0 5px; font-size:12px; color:#30465e; }
+.grp-list-heading span { height:1px; background:#d9dfe6; flex:1; order:2; }
+#grpSummary { flex-shrink:0; color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin-top:4px; }
+#grpHelp { background:#8e24aa; color:white; }
 #grpList .grp-item { padding: 5px 0; min-height: 34px; min-width: 0; border: 1px solid #c9a000; border-radius: 6px; font-size: 10px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #grpList .grp-item .sub { font-size: 8px; font-weight: 600; }
 #grpList .grp-item.long { font-size: 8px; }
@@ -1236,9 +1241,12 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     </div>
     <div id="grpFound"></div>
     <div id="grpLegend">Золотая: обычная · малиновая: родитель · белая: подчинённая</div>
+    <div class="grp-list-heading"><span></span><strong>Список существующих групп:</strong></div>
     <div id="grpListWrap"><div id="grpList"></div></div>
     <div id="grpTotal"></div>
+    <div id="grpSummary" role="status"></div>
     <div class="btn-row">
+      <button id="grpHelp" type="button">Инструкция по группам</button>
       <button class="cancel" id="grpCancel">Отмена</button>
       <button id="grpDone">Готово</button>
     </div>
@@ -2401,7 +2409,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     drawMultilineText(g, String(dec.text || 'txt'), 0, 0, decoFontSize(dec), col.fill, col.stroke, dec.align || 'center');
   }
   if (triggerIsConfigured(dec)) {
-    const badge = mk('text', { x: 0, y: ['command', 'installer', 'group'].includes(t) ? 7 : 0,
+    const badge = mk('text', { x: 0, y: 0,
       'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 18,
       'font-weight': 800, fill: '#fff', stroke: '#888', 'stroke-width': 2,
       'paint-order': 'stroke', 'pointer-events': 'none', 'class': 'trigger-configured' });
@@ -3086,7 +3094,7 @@ function generateCustomIcon(tpl, opts) {
     }
   });
   tpl.decorations.filter(triggerIsConfigured).forEach(d => {
-    svg += '<text x="' + d.gx + '" y="' + (d.gy + (['command','installer','group'].includes(d.type) ? 0.1458 : 0)) + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
+    svg += '<text x="' + d.gx + '" y="' + d.gy + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
   });
   var iconPairs = buildPairs(tpl.segments);
   tpl.segments.forEach(function (s) {
@@ -4197,6 +4205,13 @@ function renderGrpList() {
   });
   box.appendChild(frag);
   $('grpTotal').textContent = 'Всего создано групп: ' + d.reg.size + (d.multi ? ' · Выбрано: ' + d.sel.size : '');
+  const selected = Array.from(d.sel).map(Number);
+  $('grpSummary').textContent = selected.length ? selected.map(n => {
+    const role = groupRole(d.reg, n);
+    const hasMembers = d.memberSet && d.memberSet.has(n);
+    return 'Группа #' + n + (role.parent != null ? ', подчинена #' + role.parent : '') +
+      (role.hasChildren ? ', родительская' : '') + (d.memberSet ? hasMembers ? ', содержит выбранные объекты' : ', выбранных объектов нет' : '');
+  }).join(' · ') : 'Выберите группу для краткой сводки.';
 }
 function openGrpDialog(o) {
   grpDlg = { mode: o.mode, reg: o.reg, listFn: o.listFn, multi: !!o.multi, allowNew: !!o.allowNew, onDone: o.onDone, onPick: o.onPick,
@@ -4249,6 +4264,9 @@ $('grpDone').addEventListener('click', function () {
   var cb = d.onDone, res = { sel: sel, reg: d.reg, newNums: d.newNums.slice() };
   closeGrpDialog();
   if (cb) cb(res);
+});
+$('grpHelp').addEventListener('click', function () {
+  showInfo('Инструкция по группам', 'Золотая кнопка — обычная группа, малиновая — родительская, белая — подчинённая. Чёрная обводка внутри кнопки показывает текущий выбор в этом окне. Пунктирная рамка на поле выделяет объекты, входящие в выбранные группы.\n\nНажмите группу, чтобы выбрать её для текущего действия; в режиме создания или просмотра нажатия ничего не выбирают. Сводка под списком объясняет роль выбранной группы и наличие выбранных объектов. Строка поиска фильтрует номера. Для иерархии укажите одну родительскую и минимум две подчинённые группы; циклические связи запрещены.');
 });
 
 /* ===== ГРУППЫ ОБЪЕКТОВ: «Добавить в группу» и «Убрать из групп» ===== */
@@ -5766,10 +5784,13 @@ function cmdValidate(code) {
       };
       const destination = () => {
         const head = String(tokens[0] || '').toLowerCase();
-        if (head === 'в' || head === 'на') { tokens.shift(); return address(); }
-        const match = head.match(/^(?:в|на|смещение|коорд|координаты)=(.*)$/s);
-        if (match) { tokens.shift(); return cmdAddress(match[1]) || fail('неверное назначение.'); }
-        return address();
+        if (head === 'в' || head === 'на') { tokens.shift(); return { address: address(), relative: false }; }
+        const match = head.match(/^(в|на|смещение|коорд|координаты)=(.*)$/s);
+        if (match) {
+          tokens.shift();
+          return { address: cmdAddress(match[2]) || fail('неверное назначение.'), relative: match[1] === 'смещение' };
+        }
+        return { address: address(), relative: false };
       };
       const groupNumber = () => {
         const token = tokens.shift();
@@ -5823,7 +5844,13 @@ function cmdValidate(code) {
           for (const token of tokens.splice(0)) {
             const match = token.match(/^([^=]+)=(.*)$/s);
             if (match?.[1].toLowerCase() === 'текст') parts.push(match[2]);
-            else if (match?.[1].toLowerCase() === 'уровень') c.level = match[2].toLowerCase();
+            else if (match?.[1].toLowerCase() === 'уровень') {
+              const level = match[2].toLowerCase();
+              if (!['обычный', 'лог', 'предупреждение', 'предупредить', 'ошибка'].includes(level)) {
+                fail('уровень: обычный, лог, предупреждение или ошибка.');
+              }
+              c.level = level;
+            }
             else if (match?.[1].toLowerCase() === 'режим') {
               if (!['окно', 'консоль'].includes(match[2].toLowerCase())) fail('режим: окно или консоль.');
               c.mode = match[2].toLowerCase();
@@ -5982,7 +6009,11 @@ function cmdReadVariable(name) {
 
 function cmdCheckColor(value) {
   const hex = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value);
-  const rgb = /^rgba?\(\s*(?:\d{1,3}\s*,\s*){2}\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.test(value);
+  const rgbMatch = String(value).match(/^rgba?\((.*)\)$/i);
+  const channels = rgbMatch ? rgbMatch[1].split(',').map(part => part.trim()) : [];
+  const rgb = !!rgbMatch && (channels.length === 3 || channels.length === 4) &&
+    channels.slice(0, 3).every(part => /^\d+$/.test(part) && Number(part) <= 255) &&
+    (channels.length === 3 || /^(?:0|1|0?\.\d+)$/.test(channels[3]));
   const named = typeof CSS !== 'undefined' && /^[a-z]+$/i.test(value) && CSS.supports('color', value);
   if (!hex && !rgb && !named) throw Error('неверный цвет: «' + value + '».');
   return value;
@@ -6135,7 +6166,8 @@ function cmdItems(selector, ctx) {
   if (!selector) return [];
   if (selector.kind === 'intersection') {
     const lists = selector.filters.map(filter => cmdItems(filter, ctx));
-    return lists[0].filter(item => lists.slice(1).every(list => list.some(other => other.obj === item.obj)));
+    return lists[0].filter(item => lists.slice(1).every(list => list.some(other => other.obj === item.obj)))
+      .map(item => ({ ...item, asLabel: lists.some(list => list.some(other => other.obj === item.obj && other.asLabel)) }));
   }
   let sel = selector;
   if (sel.kind === 'dynamic') {
@@ -6356,7 +6388,7 @@ function cmdApplyOperation(c, ctx) {
   const emit = (cls, message) => cmdEmit(ctx, c, cls, message);
   const text = () => cmdInterpolate(c.text, ctx);
   const coord = () => cmdCoord(c.coord, ctx);
-  const mutating = ['удалить', 'очистить', 'копировать', 'дублировать', 'переместить', 'заменить', 'цвет', 'заливка', 'контур', 'шрифт', 'имя', 'группа', 'слой', 'повернуть', 'масштаб'];
+  const mutating = ['удалить', 'очистить', 'копировать', 'дублировать', 'переместить', 'заменить', 'цвет', 'заливка', 'контур', 'текст', 'шрифт', 'имя', 'группа', 'слой', 'повернуть', 'масштаб'];
   if (c.sel && !items.length && mutating.includes(c.cmd)) emit('warn', 'Объекты по указанным условиям не найдены. #N — номер группы; для клетки используйте коорд=X;Y.');
   if (mutating.includes(c.cmd)) {
     if (ctx.safe && ['удалить', 'очистить', 'заменить'].includes(c.cmd) && items.some(item => item.obj === ctx.block)) {
@@ -6412,7 +6444,14 @@ function cmdApplyOperation(c, ctx) {
     case 'копировать': case 'дублировать': case 'переместить': case 'масштаб': case 'повернуть': {
       if (!items.length) break;
       const origin = cmdOrigin(c.sel, items, ctx);
-      let dest = c.dest ? cmdCoord(c.dest, ctx) : origin;
+      let dest = c.dest ? cmdCoord(c.dest.address, ctx) : origin;
+      // «смещение=~X;Y» задаёт вектор от начала выбранного объекта/области.
+      // Раньше относительный адрес считался от командного блока, из-за чего
+      // перемещение выделения зависело от положения самого блока.
+      if (c.dest?.relative && String(c.dest.address).startsWith('~')) {
+        const offset = cmdParseCoord(String(c.dest.address).slice(1));
+        dest = { gx: origin.gx + offset.gx, gy: origin.gy + offset.gy };
+      }
       if (c.cmd === 'переместить' && c.sel.kind === 'group') dest = { gx: origin.gx + dest.gx, gy: origin.gy + dest.gy };
       const scale = c.scale || 1, angle = (c.angle || 0) * Math.PI / 180;
       const cos = Math.cos(angle) * scale, sin = Math.sin(angle) * scale;
@@ -6599,13 +6638,13 @@ const commandResults = new WeakMap();
 const CMD_EXAMPLES = [
   ['Сообщение', 'сообщить текст="Готово" режим=окно'],
   ['Печать и уровни', 'печать текст="Результат"\nпечать текст="Проверьте поле" уровень=предупреждение'],
-  ['Копирование', 'копировать 0;0...10;5 в=5;7'],
+  ['Копирование', 'копировать область=0;0...10;5 в=5;7'],
   ['Условие', 'если занято здесь {\n  сообщить текст="Занято"\n} иначе {\n  создать точка коорд=здесь\n}'],
   ['Цикл', 'повторить 3 {\n  сообщить текст="Шаг {i}"\n  ждать 0.2\n}'],
   ['Текст', 'текст коорд=~1;0 текст="Привет" размер=20'],
   ['Поиск', 'найти тип=кнопка область=0;0...10;10 сохранить=$кнопки\nсообщить текст="Кнопок: {кнопки}"'],
   ['Шаблон в коде', 'шаблон "метка" {\n  создать точка коорд=~1;0 текст="A"\n}\nвызвать "метка"'],
-  ['Оформление', 'имя выделение значение="место"\nцвет имя="место" заливка=#00aa55\nслой имя="место" вверх'],
+  ['Оформление', 'имя выделение значение="место"\nцвет имя="место" заливка=#00aa55\nцвет квадрат коорд=30;0 заливка=#ad2839\nслой имя="место" вверх'],
   ['Группы и сигнал', 'группа добавить выбор=0;0...5;3 в=&g7\nсигнал коорд=2;2'],
   ['Камера', 'камера к=здесь\nмасштаб камера значение=1.5'],
   ['Комментарии', '// строки с двумя косыми чертами игнорируются\nсообщить текст="Комментарий выше"']
@@ -7087,6 +7126,7 @@ $('logImport').addEventListener('change', async (event) => {
 const CMD_GUIDE = [
   ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Активировать» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
   ['Координаты и ошибки', 'Координаты принимаются в двух видах: X;Y и X,Y. Например, «создать круг коорд=20,20». Если в коде есть ошибки, «Активировать» не запускает блок и показывает окно ошибки; после исправления нажмите «Проверить» или активируйте его снова.'],
+  ['Актуальный синтаксис', 'Цель действия задаётся типом, координатой, группой или их сочетанием: «цвет квадрат коорд=30;0 заливка=#ad2839». «#1» — номер группы, не номер объекта. Старые примеры с позиционной целью следует переписать через «коорд=», «тип=», «область=», «группа=» или название типа. Несколько условий цели выбирают их пересечение.'],
   ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
   ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать отступы» ставит два пробела на каждый уровень внутри фигурных скобок. Например, строка внутри «если» получит два пробела. «Вставить координату» отмечает клетку при первом нажатии и вставляет координату при втором нажатии по той же клетке.'],
   ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В свои объекты» сохраняет шаблон из черновика. Он появится в третьей вкладке с плюсом. Чтобы поставить его на поле, выберите карточку и дважды нажмите на нужную клетку. «Загрузить код» читает файл TXT в черновик.'],
@@ -7202,6 +7242,7 @@ const CMD_HINT_PARAMS = {
   отжать: ['коорд'],
   сигнал: ['коорд']
 };
+for (const key of ['лог', 'ошибка', 'предупредить']) CMD_HINT_PARAMS[key] = CMD_HINT_PARAMS.печать;
 for (const key of ['поставить', 'добавить', 'заменить']) CMD_HINT_PARAMS[key] = CMD_HINT_PARAMS.создать;
 const CMD_HINT_COORDS = ['здесь', '~1;0', '~0;1', '0;0'];
 const CMD_HINT_SELECTORS = [...new Set([

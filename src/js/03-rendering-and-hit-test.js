@@ -145,7 +145,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     drawMultilineText(g, String(dec.text || 'txt'), 0, 0, decoFontSize(dec), col.fill, col.stroke, dec.align || 'center');
   }
   if (triggerIsConfigured(dec)) {
-    const badge = mk('text', { x: 0, y: ['command', 'installer', 'group'].includes(t) ? 7 : 0,
+    const badge = mk('text', { x: 0, y: 0,
       'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 18,
       'font-weight': 800, fill: '#fff', stroke: '#888', 'stroke-width': 2,
       'paint-order': 'stroke', 'pointer-events': 'none', 'class': 'trigger-configured' });

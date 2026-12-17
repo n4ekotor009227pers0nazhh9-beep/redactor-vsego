@@ -89,6 +89,13 @@ function renderGrpList() {
   });
   box.appendChild(frag);
   $('grpTotal').textContent = 'Всего создано групп: ' + d.reg.size + (d.multi ? ' · Выбрано: ' + d.sel.size : '');
+  const selected = Array.from(d.sel).map(Number);
+  $('grpSummary').textContent = selected.length ? selected.map(n => {
+    const role = groupRole(d.reg, n);
+    const hasMembers = d.memberSet && d.memberSet.has(n);
+    return 'Группа #' + n + (role.parent != null ? ', подчинена #' + role.parent : '') +
+      (role.hasChildren ? ', родительская' : '') + (d.memberSet ? hasMembers ? ', содержит выбранные объекты' : ', выбранных объектов нет' : '');
+  }).join(' · ') : 'Выберите группу для краткой сводки.';
 }
 function openGrpDialog(o) {
   grpDlg = { mode: o.mode, reg: o.reg, listFn: o.listFn, multi: !!o.multi, allowNew: !!o.allowNew, onDone: o.onDone, onPick: o.onPick,
@@ -141,6 +148,9 @@ $('grpDone').addEventListener('click', function () {
   var cb = d.onDone, res = { sel: sel, reg: d.reg, newNums: d.newNums.slice() };
   closeGrpDialog();
   if (cb) cb(res);
+});
+$('grpHelp').addEventListener('click', function () {
+  showInfo('Инструкция по группам', 'Золотая кнопка — обычная группа, малиновая — родительская, белая — подчинённая. Чёрная обводка внутри кнопки показывает текущий выбор в этом окне. Пунктирная рамка на поле выделяет объекты, входящие в выбранные группы.\n\nНажмите группу, чтобы выбрать её для текущего действия; в режиме создания или просмотра нажатия ничего не выбирают. Сводка под списком объясняет роль выбранной группы и наличие выбранных объектов. Строка поиска фильтрует номера. Для иерархии укажите одну родительскую и минимум две подчинённые группы; циклические связи запрещены.');
 });
 
 /* ===== ГРУППЫ ОБЪЕКТОВ: «Добавить в группу» и «Убрать из групп» ===== */
