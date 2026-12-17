@@ -719,8 +719,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #cmdBox #cmdApply, #cmdBox #cmdCheck, .modal-box button.ok:not(#confirmYes),
 #infoOk,#ideaOk,#aboutOk { background: #4caf50 !important; color: white !important; }
 #cmdBox #cmdRun,#cmdBox #cmdRunTo,#cmdBox #cmdCoordinate,#importTextPlace { background: #fb8c00; color: white; }
-#cmdBox #cmdPreview,#cmdBox #cmdStep,#cmdBox #cmdHint,#buildExportAll,#buildExportSelection { background: #2196f3; color: white; }
-#cmdBox #cmdHelp,#cmdBox #cmdFormat { background: #8e24aa; color: white; }
+#cmdBox #cmdPreview,#cmdBox #cmdStep,#cmdBox #cmdHint,#buildExportAll,#buildExportSelection { background: #2196f3 !important; color: white !important; }
+#cmdBox #cmdHelp,#cmdBox #cmdFormat { background: #8e24aa !important; border-color: #6a1b9a !important; color: white !important; }
 #cmdBox #cmdExport,#cmdBox #cmdSaveTemplate,#logExport,.construction-actions button { background: #4caf50; color: white; }
 #cmdBox #cmdCopy { background: #fdd835; color: #111; }
 #cmdBox .cmd-file-label,.construction-actions .cmd-file-label,.log-import { background: #fb8c00; color: white; }
@@ -1244,7 +1244,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         <details open>
           <summary>Код</summary>
           <div class="branch">
-            <button aria-controls="cmdDebug">Редактор</button>
+            <button aria-controls="cmdOutput">Редактор</button>
+            <button aria-controls="cmdDebug">Отладка</button>
           </div>
         </details>
         <details open>
@@ -6118,7 +6119,11 @@ function cmdOrigin(selector, items, ctx) {
 function cmdPlace(type, coord, params, ctx) {
   const { gx, gy } = coord;
   const collection = type === 'point' ? points : decorations;
-  if (['false', 'нет'].includes(params.поверх) && collection.has(key(gx, gy))) return;
+  const occupied = collection.has(key(gx, gy));
+  if (occupied && ['false', 'нет'].includes(params.поверх)) return;
+  if (occupied && !['true', 'да'].includes(params.поверх)) {
+    throw Error('Координата ' + gx + ';' + gy + ' уже занята объектом того же типа. Используйте поверх=true или замените объект явно.');
+  }
   const item = type === 'point'
     ? { gx, gy, label: '1', fontSize: textBaseFont, color: '#000', strokeColor: null, labelColor: '#fff', labelStrokeColor: '#000', textDir: defaultTextDir, groups: [] }
     : newDeco(type, gx, gy);
@@ -6489,7 +6494,7 @@ function cmdConsoleLines(lines) {
 
 function openCommandSettings(dec) {
   commandTarget = dec;
-  showSettingsPage('cmdDebug');
+  showSettingsPage('cmdOutput');
   $('cmdText').value = dec.code || '';
   $('cmdSafe').checked = !!dec.commandSafe;
   $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
