@@ -251,6 +251,13 @@ assert(a.cmdSuggestionsFor('ждать ', 1, false).values.some(value => value.t
 assert(a.cmdSuggestionsFor('повторить ', 1, false).values.some(value => value.trim() === '3 {'));
 assert(a.cmdSuggestionsFor('контур последнее ', 2, false).values.some(value => value.trim() === '#1768b5'));
 assert(a.cmdSuggestionsFor('слой последнее ', 2, false).values.some(value => value.trim() === 'вверх'));
+assert(a.cmdSuggestionsFor('если 1 == 1', 4, false).values.includes(' {'));
+assert(a.cmdSuggestionsFor('если 1 ', 2, false).values.includes(' == '));
+assert(a.cmdSuggestionsFor('если 1 == ', 3, false).values.includes(' 1'));
+assert(a.cmdSuggestionsFor('если 1 == 1 {', 5, false).values.some(value => value.includes('сообщить')));
+assert(a.cmdSuggestionsFor('}', 0, false).values.includes('} иначе {'));
+assert(a.cmdSuggestionsFor('} иначе', 2, false).values.includes(' {'));
+assert(a.cmdSuggestionsFor('повторить 3 {', 3, false).values.some(value => value.includes('\n}')));
 const allTypes = a.cmdSuggestionsFor('создать ', 1, false).values.map(value => value.trim());
 for (const type of ['точка', 'стрелка-вверх', 'стрелка-вниз', 'стрелка-влево', 'стрелка-вправо', 'квадрат', 'круг', 'треугольник', 'вертикальная-палка', 'горизонтальная-палка', 'троеточие', 'текст', 'кнопка', 'провод', 'установщик', 'группа', 'командный-блок']) {
   assert(allTypes.includes(type), 'нет подсказки типа ' + type);
