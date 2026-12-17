@@ -241,13 +241,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #grpListWrap { flex: 1 1 auto; min-height: 80px; max-height: 34dvh; overflow-y: scroll; border: 1px solid #eee; border-radius: 8px; padding: 6px; background: #fafafa; }
 #grpList { display: grid; grid-template-columns: repeat(20, minmax(30px, 1fr)); gap: 4px; min-width: max-content; }
 #grpListWrap { overflow-x: auto; overflow-y: scroll; scrollbar-gutter: stable; }
-.grp-section-separator { height:1px; flex:0 0 1px; width:100%; margin:8px 0 5px; background:#d9dfe6; }
-.grp-list-heading { display:flex; align-items:center; margin:0 0 5px; font-size:13px; color:#30465e; }
-#grpSummary { flex-shrink:0; color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin-top:4px; }
-#grpHelp { background:#8e24aa; color:white; }
-#grpFooter { display:flex; flex-wrap:wrap; gap:6px; justify-content:stretch; margin-top:8px; padding-top:8px; border-top:1px solid #e1e6ed; }
-#grpFooter #grpHelp { flex:1 1 100%; }
-#grpFooter #grpCancel, #grpFooter #grpDone { flex:1 1 0; }
+.grp-list-heading { display:flex; align-items:center; gap:9px; margin:8px 0 5px; font-size:12px; color:#30465e; }
+.grp-list-heading span { height:1px; background:#d9dfe6; flex:1; order:2; }
 #grpList .grp-item { padding: 5px 0; min-height: 34px; min-width: 0; border: 1px solid #c9a000; border-radius: 6px; font-size: 10px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #grpList .grp-item .sub { font-size: 8px; font-weight: 600; }
 #grpList .grp-item.long { font-size: 8px; }

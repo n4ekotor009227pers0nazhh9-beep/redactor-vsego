@@ -44,7 +44,15 @@ function updateInstUI() {
         chip.disabled = true;
         list.append(chip);
       });
+      const configured = [...triggerGroups].filter(num => s.reg.has(num)).sort((a, b) => a - b);
+      $('instGrpSummary').textContent = configured.length
+        ? 'Группы триггера: ' + configured.map(num => {
+          const role = groupRole(s.reg, num);
+          return '#' + num + (role.parent != null ? ' · подчинённая #' + role.parent : role.hasChildren ? ' · родительская' : '');
+        }).join(', ')
+        : 'Группы триггера пока не выбраны.';
     }
+    if (!s.reg.size) $('instGrpSummary').textContent = 'Группы триггера пока не выбраны.';
     $('clearGroupArea').hidden = !g.next || !s.g1;
     $('instGrpPicked').hidden = !g.next;
     $('instGrpNext').checked = !!g.next;
@@ -188,6 +196,9 @@ $('instGrpDelBtn').addEventListener('click', function () {
       updateInstUI();
     }
   });
+});
+$('instGrpHelp').addEventListener('click', function () {
+  showInfo('Инструкция по группам', 'Золотой чип — обычная группа, малиновый — родительская, белый — подчинённая. Чёрная обводка показывает группы, настроенные у этого триггера. Список содержит все существующие группы и прокручивается по горизонтали; сводка под ним показывает выбранные группы и их роль. Для иерархии сначала выберите родительскую группу, затем минимум две подчинённые. Циклические связи запрещены.');
 });
 $('instGrpNext').addEventListener('change', function () {
   if (!instSession || instSession.mode !== 'group') return;

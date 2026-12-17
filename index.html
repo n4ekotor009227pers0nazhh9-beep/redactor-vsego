@@ -248,13 +248,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #grpListWrap { flex: 1 1 auto; min-height: 80px; max-height: 34dvh; overflow-y: scroll; border: 1px solid #eee; border-radius: 8px; padding: 6px; background: #fafafa; }
 #grpList { display: grid; grid-template-columns: repeat(20, minmax(30px, 1fr)); gap: 4px; min-width: max-content; }
 #grpListWrap { overflow-x: auto; overflow-y: scroll; scrollbar-gutter: stable; }
-.grp-section-separator { height:1px; flex:0 0 1px; width:100%; margin:8px 0 5px; background:#d9dfe6; }
-.grp-list-heading { display:flex; align-items:center; margin:0 0 5px; font-size:13px; color:#30465e; }
-#grpSummary { flex-shrink:0; color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin-top:4px; }
-#grpHelp { background:#8e24aa; color:white; }
-#grpFooter { display:flex; flex-wrap:wrap; gap:6px; justify-content:stretch; margin-top:8px; padding-top:8px; border-top:1px solid #e1e6ed; }
-#grpFooter #grpHelp { flex:1 1 100%; }
-#grpFooter #grpCancel, #grpFooter #grpDone { flex:1 1 0; }
+.grp-list-heading { display:flex; align-items:center; gap:9px; margin:8px 0 5px; font-size:12px; color:#30465e; }
+.grp-list-heading span { height:1px; background:#d9dfe6; flex:1; order:2; }
 #grpList .grp-item { padding: 5px 0; min-height: 34px; min-width: 0; border: 1px solid #c9a000; border-radius: 6px; font-size: 10px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #grpList .grp-item .sub { font-size: 8px; font-weight: 600; }
 #grpList .grp-item.long { font-size: 8px; }
@@ -875,7 +870,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instBox .inst-line { flex-wrap:wrap;gap:6px; }
 #instBox #instGrpParentBox > button { align-self:flex-start;padding:6px 10px; }
 @media(pointer:coarse){#instBox .inst-line .inst-btn{min-height:38px;}}
-#groupEntries.group-chip-list { display:flex; flex-wrap:wrap; gap:7px; padding:4px 0; }
+#instGrpListSeparator { height:1px; flex:0 0 1px; width:100%; margin:8px 0 5px; background:#d9dfe6; }
+.inst-list-heading { display:flex; align-items:center; margin:0 0 5px; font-size:13px; color:#30465e; }
+#instGrpListWrap { max-width:100%; max-height:34dvh; overflow-x:auto; overflow-y:auto; scrollbar-gutter:stable; border:1px solid #e1e6ed; border-radius:8px; background:#fafafa; }
+#groupEntries.group-chip-list { display:grid; grid-template-columns:repeat(20,minmax(30px,1fr)); gap:4px; min-width:max-content; padding:6px; }
 #groupEntries.group-chip-list .grp-item { width:42px; min-height:38px; padding:4px; border:1px solid #c9a000; border-radius:7px; font-size:11px; font-weight:800; line-height:1.1; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 #groupEntries.group-chip-list .grp-item:disabled { opacity:1; cursor:default; }
 #groupEntries.group-chip-list .grp-item.gold { background:#ffc107; color:#111; border-color:#c9a000; }
@@ -883,6 +881,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #groupEntries.group-chip-list .grp-item.child { background:#fff; color:#111; border-color:#999; }
 #groupEntries.group-chip-list .grp-item.member { box-shadow:inset 0 0 0 3px #000; }
 #groupEntries.group-chip-list .sub { font-size:7px; font-weight:600; }
+#instGrpSummary { color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin:6px 0 4px; }
+#instGrpHelp { align-self:center; background:#8e24aa; color:#fff; }
 </style>
 </head>
 <body>
@@ -1223,7 +1223,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
             <button class="inst-btn" id="instGrpAddBtn" style="flex:1">Добавить группу</button>
             <button class="inst-btn" id="instGrpDelBtn" style="flex:1">Удалить группу</button>
           </div>
-          <div id="groupEntries"></div>
+          <div id="instGrpListSeparator" class="inst-section-separator" role="separator" aria-hidden="true"></div>
+          <div class="inst-list-heading"><strong>Список существующих групп:</strong></div>
+          <div id="instGrpListWrap"><div id="groupEntries"></div></div>
+          <div id="instGrpSummary" role="status">Группы триггера пока не выбраны.</div>
+          <button id="instGrpHelp" class="inst-btn inst-help" type="button">Инструкция по группам</button>
         </section>
         <section id="instCreation">
           <h3>Создание группы</h3>
@@ -1273,13 +1277,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     </div>
     <div id="grpFound"></div>
     <div id="grpLegend">Золотая: обычная · малиновая: родитель · белая: подчинённая</div>
-    <div id="grpSectionSeparator" class="grp-section-separator" role="separator" aria-hidden="true"></div>
-    <div class="grp-list-heading"><strong>Список существующих групп:</strong></div>
+    <div class="grp-list-heading"><span></span><strong>Список существующих групп:</strong></div>
     <div id="grpListWrap"><div id="grpList"></div></div>
     <div id="grpTotal"></div>
-    <div id="grpSummary" role="status"></div>
-    <div class="btn-row" id="grpFooter">
-      <button id="grpHelp" type="button">Инструкция по группам</button>
+    <div class="btn-row">
       <button class="cancel" id="grpCancel">Отмена</button>
       <button id="grpDone">Готово</button>
     </div>
@@ -4257,13 +4258,6 @@ function renderGrpList() {
   });
   box.appendChild(frag);
   $('grpTotal').textContent = 'Всего создано групп: ' + d.reg.size + (d.multi ? ' · Выбрано: ' + d.sel.size : '');
-  const selected = Array.from(d.sel).map(Number);
-  $('grpSummary').textContent = selected.length ? selected.map(n => {
-    const role = groupRole(d.reg, n);
-    const hasMembers = d.memberSet && d.memberSet.has(n);
-    return 'Группа #' + n + (role.parent != null ? ', подчинена #' + role.parent : '') +
-      (role.hasChildren ? ', родительская' : '') + (d.memberSet ? hasMembers ? ', содержит выбранные объекты' : ', выбранных объектов нет' : '');
-  }).join(' · ') : 'Выберите группу для краткой сводки.';
 }
 function openGrpDialog(o) {
   grpDlg = { mode: o.mode, reg: o.reg, listFn: o.listFn, multi: !!o.multi, allowNew: !!o.allowNew, onDone: o.onDone, onPick: o.onPick,
@@ -4317,10 +4311,6 @@ $('grpDone').addEventListener('click', function () {
   closeGrpDialog();
   if (cb) cb(res);
 });
-$('grpHelp').addEventListener('click', function () {
-  showInfo('Инструкция по группам', 'Золотая кнопка — обычная группа, малиновая — родительская, белая — подчинённая. Чёрная обводка внутри кнопки показывает текущий выбор в этом окне. Пунктирная рамка на поле выделяет объекты, входящие в выбранные группы.\n\nНажмите группу, чтобы выбрать её для текущего действия; в режиме создания или просмотра нажатия ничего не выбирают. Сводка под списком объясняет роль выбранной группы и наличие выбранных объектов. Строка поиска фильтрует номера. Для иерархии укажите одну родительскую и минимум две подчинённые группы; циклические связи запрещены.');
-});
-
 /* ===== ГРУППЫ ОБЪЕКТОВ: «Добавить в группу» и «Убрать из групп» ===== */
 function openAddToGroups(obj) {
   var cur = (obj.groups || []).slice();
@@ -4448,7 +4438,15 @@ function updateInstUI() {
         chip.disabled = true;
         list.append(chip);
       });
+      const configured = [...triggerGroups].filter(num => s.reg.has(num)).sort((a, b) => a - b);
+      $('instGrpSummary').textContent = configured.length
+        ? 'Группы триггера: ' + configured.map(num => {
+          const role = groupRole(s.reg, num);
+          return '#' + num + (role.parent != null ? ' · подчинённая #' + role.parent : role.hasChildren ? ' · родительская' : '');
+        }).join(', ')
+        : 'Группы триггера пока не выбраны.';
     }
+    if (!s.reg.size) $('instGrpSummary').textContent = 'Группы триггера пока не выбраны.';
     $('clearGroupArea').hidden = !g.next || !s.g1;
     $('instGrpPicked').hidden = !g.next;
     $('instGrpNext').checked = !!g.next;
@@ -4592,6 +4590,9 @@ $('instGrpDelBtn').addEventListener('click', function () {
       updateInstUI();
     }
   });
+});
+$('instGrpHelp').addEventListener('click', function () {
+  showInfo('Инструкция по группам', 'Золотой чип — обычная группа, малиновый — родительская, белый — подчинённая. Чёрная обводка показывает группы, настроенные у этого триггера. Список содержит все существующие группы и прокручивается по горизонтали; сводка под ним показывает выбранные группы и их роль. Для иерархии сначала выберите родительскую группу, затем минимум две подчинённые. Циклические связи запрещены.');
 });
 $('instGrpNext').addEventListener('change', function () {
   if (!instSession || instSession.mode !== 'group') return;

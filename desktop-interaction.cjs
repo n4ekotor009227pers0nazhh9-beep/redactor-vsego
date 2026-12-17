@@ -47,8 +47,8 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
 vm.runInNewContext(code,context);
 const a=context.api, board=nodes.get('board');
-assert(nodes.has('grpSectionSeparator'));
-assert(nodes.has('grpHelp'));
+assert(nodes.has('instGrpListSeparator'));
+assert(nodes.has('instGrpHelp'));
 // Сетка покрывает окно после сдвигов, включая координаты за границей прежнего прямоугольника.
 for(const k of [.05,.25,1,1.25,20])for(const pan of [-1000000.3,-123.5,0,981.2,1000000.3]) {
   Object.assign(a.view,{x:pan,y:-pan,k});a.applyView();
