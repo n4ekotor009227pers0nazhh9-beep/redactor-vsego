@@ -16,6 +16,46 @@ function ancestorsOf(reg, n) {
   while (cur != null && !out.has(cur)) { out.add(cur); cur = reg.get(cur) ? reg.get(cur).parent : null; }
   return out;
 }
+function groupGraphValid(reg) {
+  var valid = true;
+  reg.forEach(function (entry, n) {
+    if (!entry || entry.parent == null) return;
+    if (!reg.has(entry.parent) || entry.parent === n || ancestorsOf(reg, entry.parent).has(n)) valid = false;
+  });
+  return valid;
+}
+function triggerHierarchyValid(reg, parent, subs) {
+  if (parent == null) return true;
+  if (!reg.has(parent)) return false;
+  var seen = new Set([parent]);
+  for (var i = 0; i < subs.length; i++) {
+    var n = subs[i];
+    if (!reg.has(n) || n === parent || ancestorsOf(reg, n).has(parent) || seen.has(n)) return false;
+    seen.add(n);
+  }
+  return true;
+}
+function normalizeGroupMembership(reg) {
+  var valid = new Set(reg.keys());
+  allObjs().forEach(function (obj) { obj.groups = (obj.groups || []).filter(function (n) { return valid.has(n); }); });
+}
+function groupRole(reg, n) {
+  var e = reg.get(n), parent = e && e.parent != null ? e.parent : null;
+  var hasChildren = false;
+  reg.forEach(function (v) { if (v && v.parent === n) hasChildren = true; });
+  return { parent: parent, hasChildren: hasChildren };
+}
+function makeGroupChip(reg, n, selected, member) {
+  var b = document.createElement('button'), role = groupRole(reg, n);
+  var cls = role.hasChildren ? 'parent' : role.parent != null ? 'child' : 'gold';
+  b.type = 'button';
+  b.className = 'grp-item ' + cls + (selected ? ' sel' : '') + (member ? ' member' : '');
+  b.dataset.group = String(n);
+  b.title = role.parent != null ? 'Группа #' + n + ', родитель #' + role.parent : 'Группа #' + n;
+  b.appendChild(document.createTextNode('#' + n));
+  if (role.parent != null) { var sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = 'родитель #' + role.parent; b.appendChild(sub); }
+  return b;
+}
 function closeGrpDialog() { grpDlg = null; $('grpModal').classList.remove('show'); }
 function renderGrpList() {
   var d = grpDlg; if (!d) return;
@@ -37,11 +77,7 @@ function renderGrpList() {
   }
   var frag = document.createDocumentFragment();
   list.forEach(function (n) {
-    var e = d.reg.get(n), b = document.createElement('button');
-    var cls = parents.has(n) ? 'parent' : ((e && e.parent != null) ? 'child' : 'gold');
-    b.className = 'grp-item ' + cls + (n >= 10000 ? ' long' : '') + (d.sel.has(n) ? ' sel' : '') + (d.mode === 'create' ? ' dim' : '');
-    b.appendChild(document.createTextNode('#' + n));
-    if (e && e.parent != null) { var sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = '(#' + e.parent + ')'; b.appendChild(sub); }
+    var b = makeGroupChip(d.reg, n, d.sel.has(n), d.memberSet && d.memberSet.has(n));
     b.addEventListener('click', function () {
       if (d.mode === 'create' || d.mode === 'view') return;
       if (d.onPick) { showConfirm(d.confirmTitle, d.confirmText, function () { d.onPick(n); renderGrpList(); }, 'Да', 'Нет'); return; }
@@ -56,7 +92,7 @@ function renderGrpList() {
 }
 function openGrpDialog(o) {
   grpDlg = { mode: o.mode, reg: o.reg, listFn: o.listFn, multi: !!o.multi, allowNew: !!o.allowNew, onDone: o.onDone, onPick: o.onPick,
-    confirmTitle: o.confirmTitle, confirmText: o.confirmText, emptyText: o.emptyText, sel: new Set(o.preSel || []), query: '', newNums: [] };
+    confirmTitle: o.confirmTitle, confirmText: o.confirmText, emptyText: o.emptyText, sel: new Set(o.preSel || []), memberSet: new Set(o.members || []), query: '', newNums: [] };
   $('grpTitle').textContent = o.title;
   $('grpNewRow').style.display = o.allowNew ? '' : 'none';
   $('grpDone').style.display = o.hideDone ? 'none' : '';
@@ -111,7 +147,7 @@ $('grpDone').addEventListener('click', function () {
 function openAddToGroups(obj) {
   var cur = (obj.groups || []).slice();
   openGrpDialog({
-    mode: 'add', title: 'В какие группы добавить объект?', reg: cloneReg(groupReg), multi: true, allowNew: true,
+    mode: 'add', title: 'В какие группы добавить объект?', reg: cloneReg(groupReg), multi: true, allowNew: true, members: cur,
     emptyText: 'Объект уже состоит во всех группах.',
     listFn: function (d) { var a = []; d.reg.forEach(function (v, k) { if (cur.indexOf(k) === -1) a.push(k); }); return a; },
     onDone: function (r) {
@@ -128,7 +164,7 @@ function openAddToGroups(obj) {
 }
 function openRemoveFromGroups(obj) {
   openGrpDialog({
-    mode: 'remove', title: 'Выберите группу, из которой хотите убрать объект', reg: groupReg, hideDone: true,
+    mode: 'remove', title: 'Выберите группу, из которой хотите убрать объект', reg: groupReg, hideDone: true, members: obj.groups || [],
     emptyText: 'Объект не состоит ни в одной группе.',
     listFn: function () { return (obj.groups || []).slice(); },
     confirmTitle: 'Убрать из группы?', confirmText: 'Вы точно хотите убрать объект из этой группы?',
@@ -169,7 +205,7 @@ function addGroupRows(wrapper, obj) {
 // только просмотр: поиск, цвета групп, «Выйти»
 function openViewGroups(obj) {
   openGrpDialog({
-    mode: 'view', title: 'Объект состоит в группах', reg: groupReg, hideDone: true, cancelText: 'Выйти',
+    mode: 'view', title: 'Объект состоит в группах', reg: groupReg, hideDone: true, cancelText: 'Выйти', members: obj.groups || [],
     listFn: function () { return (obj.groups || []).slice(); }
   });
 }

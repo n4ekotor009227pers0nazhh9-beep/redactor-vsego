@@ -34,11 +34,15 @@ function updateInstUI() {
     $('instGrpPicked').textContent = 'Область: ' + (s.g1 && s.g2 ? fmtXY(s.g1.gx, s.g1.gy) + ' — ' + fmtXY(s.g2.gx, s.g2.gy) : 'не задана') + ' · Объектов в списке: ' + targets.length;
     $('instGrpTotal').textContent = s.reg.size;
     const list = $('groupEntries');
-    list.textContent = s.reg.size ? '' : 'Групп пока нет';
-    for (const [num, data] of [...s.reg].sort((a, b) => a[0] - b[0])) {
-      const row = document.createElement('div');
-      row.textContent = 'Группа #' + num + (data.parent == null ? '' : ' · Родитель #' + data.parent);
-      list.append(row);
+    list.textContent = '';
+    if (!s.reg.size) list.textContent = 'Групп пока нет';
+    else {
+      list.className = 'group-chip-list';
+      [...s.reg.keys()].sort((a, b) => a - b).forEach(num => {
+        const chip = makeGroupChip(s.reg, num, false, false);
+        chip.disabled = true;
+        list.append(chip);
+      });
     }
     $('clearGroupArea').hidden = !g.next || !s.g1;
     $('instGrpPicked').hidden = !g.next;
@@ -207,6 +211,7 @@ $('instGrpParentBtn').addEventListener('click', function () {
     listFn: function (d) { return Array.from(d.reg.keys()); },
     onDone: function (r) {
       var p = r.sel[0];
+      if (p == null) return;
       s.gopt.parent = p;
       var anc = ancestorsOf(s.reg, p);
       s.gopt.subs = s.gopt.subs.filter(function (x) { return x !== p && !anc.has(x); });
@@ -255,6 +260,7 @@ function finishGroup(s) {
   var dec = s.dec, g = s.gopt;
   if (g.parent != null && !s.reg.has(g.parent)) g.parent = null;
   g.subs = g.subs.filter(function (n) { return s.reg.has(n) && n !== g.parent; });
+  if (!groupGraphValid(s.reg) || (g.parentOn && !triggerHierarchyValid(s.reg, g.parent, g.subs))) { showInfo('Неверная иерархия', 'Нельзя создать циклическую связь между группами.'); return; }
   if (g.parentOn) {
     if (g.parent == null) { showInfo('Не выбрана родительская группа', 'Нажмите «Родительская группа» и выберите группу из существующих.'); return; }
     if (g.subs.length < 2) { showInfo('Мало подчиняемых групп', 'Нажмите «Список подчиняемых групп» и выберите минимум 2 группы.'); return; }
@@ -276,6 +282,7 @@ function finishGroup(s) {
       allObjs().forEach(strip);
     }
     groupReg = draft;
+    normalizeGroupMembership(groupReg);
     var regN = regSnap();
     var changed = JSON.stringify([og, regO, dec.g1, dec.g2, dec.targets || []]) !== JSON.stringify([ng, regN, s.g1, s.g2, s.targets]) || objs.length > 0;
     dec.gopt = safeClone(ng);
