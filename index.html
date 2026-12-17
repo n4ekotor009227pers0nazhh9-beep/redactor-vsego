@@ -7131,7 +7131,7 @@ const CMD_GUIDE = [
   ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Активировать» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
   ['Координаты и ошибки', 'Координаты принимаются в двух видах: X;Y и X,Y. Например, «создать круг коорд=20,20». Если в коде есть ошибки, «Активировать» не запускает блок и показывает окно ошибки; после исправления нажмите «Проверить» или активируйте его снова.'],
   ['Актуальный синтаксис', 'Цель действия задаётся типом, координатой, группой или их сочетанием: «цвет квадрат коорд=30;0 заливка=#ad2839». «#1» — номер группы, не номер объекта. Старые примеры с позиционной целью следует переписать через «коорд=», «тип=», «область=», «группа=» или название типа. Несколько условий цели выбирают их пересечение.'],
-  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
+  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. После условия предлагаются операторы, значения и открывающая скобка; после «{» — тело блока с закрывающей «}», а после «}» — ветка «} иначе {». Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
   ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать отступы» ставит два пробела на каждый уровень внутри фигурных скобок. Например, строка внутри «если» получит два пробела. «Вставить координату» отмечает клетку при первом нажатии и вставляет координату при втором нажатии по той же клетке.'],
   ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В свои объекты» сохраняет шаблон из черновика. Он появится в третьей вкладке с плюсом. Чтобы поставить его на поле, выберите карточку и дважды нажмите на нужную клетку. «Загрузить код» читает файл TXT в черновик.'],
   ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Код примеров можно прочитать в этом окне и отдельно скопировать.']
@@ -7333,9 +7333,24 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
   const position = token?.start ?? tokens.at(-1)?.end ?? source.trimEnd().length;
   const end = token?.end ?? position;
   const make = (label, values, start = position, stop = end) => ({ label, values, start, end: stop });
+  const bodySamples = [
+    '\n  сообщить текст="Готово"\n}',
+    '\n  печать текст="Результат"\n}',
+    '\n  создать точка коорд=здесь\n}',
+    '\n  если пусто здесь {\n    сообщить текст="Пусто"\n  }\n}',
+    '\n}'
+  ];
+  const blockTail = () => make('Тело блока', bodySamples);
+  const conditionOperators = [' == ', ' != ', ' > ', ' < ', ' >= ', ' <= '];
+  const conditionValues = ['1', '0', '$значение', 'здесь'];
+  const trimmed = source.trim();
+  if (trimmed === '}') return make('Продолжение блока', ['} иначе {'], source.search(/\S/), source.length);
+  if (!command && !trimmed && /^\s{2,}/.test(source)) {
+    return make('Внутри блока', [...CMD_LINE_SAMPLES.filter(sample => !sample.endsWith('{')), '}', '} иначе {'], source.length, source.length);
+  }
   if (!command || index === 0) {
     if (!command && (source.trimStart().startsWith('//') || source.trim() === '}')) return null;
-    if (command === 'иначе') return null;
+    if (command === 'иначе') return make('Ветка иначе', [' {', ' {\n  \n}']);
     const indent = source.match(/^\s*/)[0];
     const opens = tokens.at(-1)?.text === '{';
     const samples = opens
@@ -7344,7 +7359,20 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
     const start = tokens[head]?.start ?? source.length;
     return make('Команда', samples, start, tokens.at(-1)?.end ?? start);
   }
-  if (text === '{' || text === '}' || index < 0) return null;
+  if (text === '}' || index < 0) return null;
+  if (!token && tokens.at(-1)?.text === '{' && ['если', 'иначе', 'повторить', 'шаблон'].includes(command)) return blockTail();
+  if (command === 'иначе' && !token) return make('Ветка иначе', [' {', ' {\n  \n}']);
+  if (command === 'если' && !token) {
+    const condition = tokens.slice(head + 1).map(item => item.text);
+    const last = condition.at(-1);
+    if (last && ['==', '!=', '>', '<', '>=', '<='].includes(last)) return make('Значение условия', conditionValues.map(value => ' ' + value));
+    if (condition.length === 1 || condition.length === 2 && ['занято', 'пусто', 'нажата', 'есть'].includes(condition[0])) {
+      return make('Оператор условия', conditionOperators);
+    }
+    if (condition.length >= 2) return make('Блок условия', [' {', ' {\n  \n}']);
+  }
+  if (!token && command === 'повторить' && index > 1 && tokens.at(-1)?.text !== '{') return make('Блок цикла', [' {', ' {\n  \n}']);
+  if (!token && command === 'шаблон' && index > 1 && tokens.at(-1)?.text !== '{') return make('Тело шаблона', [' {', ' {\n  \n}']);
   const param = text.match(/^([\p{L}_-]+)=(.*)$/u);
   const parameterCandidates = CMD_HINT_PARAMS[command] || [];
   const hintValue = key => key === 'значение' && command === 'имя' ? CMD_HINT_VALUES.имя[0] : CMD_HINT_VALUES[key]?.[0];
@@ -7531,7 +7559,9 @@ function cmdSuggestionsAtCursor(automatic = false) {
   const line = before.split('\n').length - 1, offset = before.length - (before.lastIndexOf('\n') + 1);
   const source = input.value.split('\n')[line], tokens = commandLineTokens(source);
   if (automatic && (!source.trim() || source.trimStart().startsWith('//') || offset < source.search(/\S/))) return;
-  const token = tokens.findIndex(item => offset >= item.start && offset <= item.end);
+  // На границе токена курсор уже начинает следующий фрагмент. Это важно для
+  // подсказок после готового условия и после открывающей фигурной скобки.
+  const token = tokens.findIndex(item => offset >= item.start && offset < item.end);
   const inputBox = input.getBoundingClientRect();
   const mirrorRow = $('cmdHighlight').children[line];
   const tokenBox = mirrorRow?.querySelector('[data-token="' + token + '"]')?.getBoundingClientRect() || mirrorRow?.getBoundingClientRect() || inputBox;
