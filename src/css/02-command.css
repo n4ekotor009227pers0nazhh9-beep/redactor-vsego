@@ -154,13 +154,20 @@
 .cmd-files .cmd-btns :is(button, .cmd-file-label) { background: #e6f6bf; border-color: #95bb55; color: #324900; }
 #cmdHelp { background: #eee8ff; border-color: #c1adeb; color: #462787; }
 #cmdHint { background: #e1f3ff; border-color: #96c5e5; color: #064978; }
-#cmdReference .print-box { width: min(94vw, 940px); max-width: none; max-height: 89dvh; display: block; overflow: auto; }
+#cmdReference .print-box { width: min(94vw, 940px); max-width: none; max-height: 89dvh; display: block; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; border-radius: 14px; }
 #cmdGuide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 5px 16px; }
 #cmdExamples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); max-height: none; align-items: start; text-align: left; }
-.cmd-example { padding: 8px; border: 1px solid #c8d6e5; border-radius: 8px; background: var(--cmd-tint, #f8fafc); min-width: 0; }
+.cmd-example { padding: 8px; border: 1px solid #c8d6e5; border-radius: 8px; background: var(--cmd-tint, #f8fafc); min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .cmd-example h3 { margin: 0 0 5px; font-size: 13px; }
-.cmd-example pre { user-select: text; -webkit-user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 6px; font: 12px/1.45 ui-monospace, monospace; }
-#cmdReference .btn-row { position: sticky; bottom: 0; background: #fff; padding-top: 6px; }
+.cmd-example pre { user-select: text; -webkit-user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; font: 12px/1.45 ui-monospace, monospace; min-height: 2.9em; }
+#cmdReference .btn-row { position: static; background: transparent; padding-top: 10px; }
+#cmdBox #cmdOutput[hidden] { display: block !important; }
+#cmdBox > .settings-space #cmdOutput { margin-top: 2px; }
+#cmdBox > .settings-space .cmd-body > .cmd-btns { align-items: stretch; }
+#cmdBox > .settings-space .cmd-body > .cmd-btns #cmdHint,
+#cmdBox > .settings-space .cmd-body > .cmd-btns #cmdHelp { flex: 0 1 auto; }
+#cmdBox > .settings-space .cmd-body > .cmd-btns #cmdHint { background: #e1f3ff; color: #064978; }
+#cmdBox > .settings-space .cmd-body > .cmd-btns #cmdHelp { background: #eee8ff; color: #462787; }
 #cmdCoordinateBar[hidden] { display: none; }
 #cmdCoordinateBar { position: fixed; bottom: min(calc(var(--bottom-bar-height) + 10px), 48dvh); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px; max-width: 90vw; background: #fff; color: #124a70; box-shadow: 0 3px 16px #132f5144; border: 1px solid #7daccd; border-radius: 8px; pointer-events: auto; font-size: 13px; }
 #cmdCoordinateBar button { min-height: 32px; border: 1px solid #aaa; border-radius: 5px; cursor: pointer; }

@@ -74,6 +74,40 @@ const CMD_TYPES = new Map([
   ['провод', 'wire'], ['команда', 'command'], ['командный-блок', 'command'],
   ['группа', 'group'], ['установщик', 'installer']
 ]);
+
+// Единый публичный реестр языка. Парсер сохраняет короткие формы для
+// совместимости, а редактор, подсказки и документация используют эти записи
+// как источник названий, параметров и примеров.
+const CMD_REGISTRY = [
+  { name: 'создать', aliases: ['поставить', 'добавить'], category: 'create', target: 'тип + коорд', params: ['текст', 'размер', 'цвет', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'], example: 'создать квадрат коорд=11;1 цвет=#64c864' },
+  { name: 'линия', aliases: [], category: 'create', target: 'начало + конец', params: ['стрелка', 'цвет', 'заливка', 'контур'], example: 'линия начало=0;0 конец=5;0 стрелка=конец' },
+  { name: 'копировать', aliases: ['дублировать'], category: 'create', target: 'объект или выбор', params: ['в', 'смещение'], example: 'копировать выделение в=5;7' },
+  { name: 'удалить', aliases: ['очистить'], category: 'remove', target: 'объект или область', params: [], example: 'удалить область=0;0...5;3' },
+  { name: 'сообщить', aliases: [], category: 'output', target: 'текст', params: ['режим', 'уровень'], example: 'сообщить текст="Готово" режим=окно' },
+  { name: 'печать', aliases: ['лог', 'предупредить', 'ошибка'], category: 'output', target: 'текст', params: ['уровень'], example: 'печать текст="Проверка" уровень=предупреждение' },
+  { name: 'отобразить', aliases: [], category: 'style', target: 'объект или выбор', params: ['видимость', 'подпись', 'режим'], example: 'отобразить выделение видимость=true' },
+  { name: 'изменить', aliases: [], category: 'style', target: 'объект или выбор', params: ['тип', 'свойство', 'значение'], example: 'изменить #7 тип=круг' },
+  { name: 'имя', aliases: [], category: 'style', target: 'объект или выбор', params: ['значение'], example: 'имя #7 значение="Дверь"' },
+  { name: 'окрасить', aliases: ['цвет', 'заливка', 'контур'], category: 'style', target: 'объект или выбор', params: ['заливка', 'контур'], example: 'окрасить #7 заливка=rgb(100,200,100)' },
+  { name: 'переместить', aliases: [], category: 'action', target: 'объект или выбор', params: ['в', 'смещение'], example: 'переместить выделение смещение=~2;0' },
+  { name: 'повернуть', aliases: [], category: 'action', target: 'объект или выбор', params: ['угол'], example: 'повернуть #7 угол=90' },
+  { name: 'масштаб', aliases: [], category: 'camera', target: 'камера, объект или выбор', params: ['значение'], example: 'масштаб камера значение=1.5' },
+  { name: 'группа', aliases: [], category: 'trigger', target: 'объект, выбор или группа', params: ['номер', 'имя', 'в', 'из'], example: 'группа добавить выбор=выделение в=&g7' },
+  { name: 'найти', aliases: [], category: 'camera', target: 'условие поиска', params: ['тип', 'имя', 'область', 'сохранить', 'камера'], example: 'найти тип=кнопка область=0;0...10;10 сохранить=$кнопки' },
+  { name: 'нажать', aliases: ['зажать', 'отжать', 'сигнал'], category: 'trigger', target: 'кнопка или триггер', params: ['объект'], example: 'нажать объект=#7' },
+  { name: 'камера', aliases: [], category: 'camera', target: 'координата или объект', params: ['к'], example: 'камера к=2;1' },
+  { name: 'параметры', aliases: [], category: 'action', target: 'объект или выбор', params: ['свойство', 'сохранить'], example: 'параметры объект=#7 свойство=имя сохранить=$имя' },
+  { name: 'пусть', aliases: [], category: 'control', target: 'переменная', params: [], example: 'пусть $тест = 5' },
+  { name: 'если', aliases: [], category: 'control', target: 'условие', params: [], example: 'если пусто здесь {' },
+  { name: 'иначе', aliases: ['иначе-если'], category: 'control', target: 'ветка условия', params: [], example: '} иначе {' },
+  { name: 'цикл', aliases: ['повторить'], category: 'control', target: 'число или коллекция', params: ['раз', 'для', 'из', 'пока'], example: 'цикл раз=3 {' },
+  { name: 'ждать', aliases: [], category: 'control', target: 'время', params: [], example: 'ждать время=0.5с' },
+  { name: 'функция', aliases: ['шаблон'], category: 'control', target: 'имя функции', params: [], example: 'функция метка() {' },
+  { name: 'вызвать', aliases: [], category: 'control', target: 'функция', params: [], example: 'вызвать метка()' },
+  { name: 'стоп', aliases: [], category: 'control', target: 'область выполнения', params: [], example: 'стоп цикл' },
+  { name: 'вернуть', aliases: [], category: 'control', target: 'значение', params: [], example: 'вернуть true' }
+];
+const CMD_COMMAND_NAMES = [...new Set(CMD_REGISTRY.flatMap(item => [item.name, ...item.aliases]))];
 Object.entries(DECO_NAMES).forEach(([type, label]) => {
   CMD_TYPES.set(type, type);
   CMD_TYPES.set(label.toLowerCase().replace(/\s+/g, '-'), type);

@@ -422,13 +422,20 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .cmd-files .cmd-btns :is(button, .cmd-file-label) { background: #e6f6bf; border-color: #95bb55; color: #324900; }
 #cmdHelp { background: #eee8ff; border-color: #c1adeb; color: #462787; }
 #cmdHint { background: #e1f3ff; border-color: #96c5e5; color: #064978; }
-#cmdReference .print-box { width: min(94vw, 940px); max-width: none; max-height: 89dvh; display: block; overflow: auto; }
+#cmdReference .print-box { width: min(94vw, 940px); max-width: none; max-height: 89dvh; display: block; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; border-radius: 14px; }
 #cmdGuide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 5px 16px; }
 #cmdExamples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); max-height: none; align-items: start; text-align: left; }
-.cmd-example { padding: 8px; border: 1px solid #c8d6e5; border-radius: 8px; background: var(--cmd-tint, #f8fafc); min-width: 0; }
+.cmd-example { padding: 8px; border: 1px solid #c8d6e5; border-radius: 8px; background: var(--cmd-tint, #f8fafc); min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .cmd-example h3 { margin: 0 0 5px; font-size: 13px; }
-.cmd-example pre { user-select: text; -webkit-user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 6px; font: 12px/1.45 ui-monospace, monospace; }
-#cmdReference .btn-row { position: sticky; bottom: 0; background: #fff; padding-top: 6px; }
+.cmd-example pre { user-select: text; -webkit-user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; font: 12px/1.45 ui-monospace, monospace; min-height: 2.9em; }
+#cmdReference .btn-row { position: static; background: transparent; padding-top: 10px; }
+#cmdBox #cmdOutput[hidden] { display: block !important; }
+#cmdBox > .settings-space #cmdOutput { margin-top: 2px; }
+#cmdBox > .settings-space .cmd-body > .cmd-btns { align-items: stretch; }
+#cmdBox > .settings-space .cmd-body > .cmd-btns #cmdHint,
+#cmdBox > .settings-space .cmd-body > .cmd-btns #cmdHelp { flex: 0 1 auto; }
+#cmdBox > .settings-space .cmd-body > .cmd-btns #cmdHint { background: #e1f3ff; color: #064978; }
+#cmdBox > .settings-space .cmd-body > .cmd-btns #cmdHelp { background: #eee8ff; color: #462787; }
 #cmdCoordinateBar[hidden] { display: none; }
 #cmdCoordinateBar { position: fixed; bottom: min(calc(var(--bottom-bar-height) + 10px), 48dvh); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px; max-width: 90vw; background: #fff; color: #124a70; box-shadow: 0 3px 16px #132f5144; border: 1px solid #7daccd; border-radius: 8px; pointer-events: auto; font-size: 13px; }
 #cmdCoordinateBar button { min-height: 32px; border: 1px solid #aaa; border-radius: 5px; cursor: pointer; }
@@ -631,6 +638,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   width: 82vw; max-width: none; height: 82dvh; max-height: none;
 }
 :is(#cmdBox, #instBox).minimized .settings-space, .settings-space [hidden] { display: none !important; }
+#cmdBox .settings-space #cmdOutput[hidden] { display: block !important; }
 .settings-space {
   display: grid; flex: 1; min-height: 0;
   grid-template-columns: clamp(155px, 21%, 280px) minmax(0, 1fr);
@@ -1236,9 +1244,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         <details open>
           <summary>Код</summary>
           <div class="branch">
-            <button aria-controls="cmdAssist">Редактор</button>
-            <button aria-controls="cmdDebug">Отладка</button>
-            <button aria-controls="cmdOutput">Консоль</button>
+            <button aria-controls="cmdDebug">Редактор</button>
           </div>
         </details>
         <details open>
@@ -1258,7 +1264,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
           </div>
         </div>
         <div class="cmd-btns">
-          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun" title="Выполнить текущий код">Активировать</button><button id="cmdPreview">Предпросмотр</button>
+          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun" title="Выполнить текущий код">Активировать</button><button id="cmdPreview">Предпросмотр</button><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button>
         </div>
         <section class="cmd-tools" id="cmdDebug">
           <h3>Отладка и правка</h3>
@@ -1283,7 +1289,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
           <p>Сохраните код как новый командный блок в третьей вкладке панели объектов.</p>
           <div class="cmd-btns"><button id="cmdSaveTemplate" title="Создать шаблон в третьей вкладке «Свои объекты»">В свои объекты</button></div>
         </section>
-        <section id="cmdAssist" class="cmd-help-actions"><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button></section>
         <section id="cmdOutput">
           <h3>Консоль <small id="cmdCount"></small></h3>
           <div class="branch">
@@ -1364,6 +1369,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   <div id="invBody"></div>
 </div>
 <script>
+
     (function () {
 'use strict';
 
@@ -5515,6 +5521,40 @@ const CMD_TYPES = new Map([
   ['провод', 'wire'], ['команда', 'command'], ['командный-блок', 'command'],
   ['группа', 'group'], ['установщик', 'installer']
 ]);
+
+// Единый публичный реестр языка. Парсер сохраняет короткие формы для
+// совместимости, а редактор, подсказки и документация используют эти записи
+// как источник названий, параметров и примеров.
+const CMD_REGISTRY = [
+  { name: 'создать', aliases: ['поставить', 'добавить'], category: 'create', target: 'тип + коорд', params: ['текст', 'размер', 'цвет', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'], example: 'создать квадрат коорд=11;1 цвет=#64c864' },
+  { name: 'линия', aliases: [], category: 'create', target: 'начало + конец', params: ['стрелка', 'цвет', 'заливка', 'контур'], example: 'линия начало=0;0 конец=5;0 стрелка=конец' },
+  { name: 'копировать', aliases: ['дублировать'], category: 'create', target: 'объект или выбор', params: ['в', 'смещение'], example: 'копировать выделение в=5;7' },
+  { name: 'удалить', aliases: ['очистить'], category: 'remove', target: 'объект или область', params: [], example: 'удалить область=0;0...5;3' },
+  { name: 'сообщить', aliases: [], category: 'output', target: 'текст', params: ['режим', 'уровень'], example: 'сообщить текст="Готово" режим=окно' },
+  { name: 'печать', aliases: ['лог', 'предупредить', 'ошибка'], category: 'output', target: 'текст', params: ['уровень'], example: 'печать текст="Проверка" уровень=предупреждение' },
+  { name: 'отобразить', aliases: [], category: 'style', target: 'объект или выбор', params: ['видимость', 'подпись', 'режим'], example: 'отобразить выделение видимость=true' },
+  { name: 'изменить', aliases: [], category: 'style', target: 'объект или выбор', params: ['тип', 'свойство', 'значение'], example: 'изменить #7 тип=круг' },
+  { name: 'имя', aliases: [], category: 'style', target: 'объект или выбор', params: ['значение'], example: 'имя #7 значение="Дверь"' },
+  { name: 'окрасить', aliases: ['цвет', 'заливка', 'контур'], category: 'style', target: 'объект или выбор', params: ['заливка', 'контур'], example: 'окрасить #7 заливка=rgb(100,200,100)' },
+  { name: 'переместить', aliases: [], category: 'action', target: 'объект или выбор', params: ['в', 'смещение'], example: 'переместить выделение смещение=~2;0' },
+  { name: 'повернуть', aliases: [], category: 'action', target: 'объект или выбор', params: ['угол'], example: 'повернуть #7 угол=90' },
+  { name: 'масштаб', aliases: [], category: 'camera', target: 'камера, объект или выбор', params: ['значение'], example: 'масштаб камера значение=1.5' },
+  { name: 'группа', aliases: [], category: 'trigger', target: 'объект, выбор или группа', params: ['номер', 'имя', 'в', 'из'], example: 'группа добавить выбор=выделение в=&g7' },
+  { name: 'найти', aliases: [], category: 'camera', target: 'условие поиска', params: ['тип', 'имя', 'область', 'сохранить', 'камера'], example: 'найти тип=кнопка область=0;0...10;10 сохранить=$кнопки' },
+  { name: 'нажать', aliases: ['зажать', 'отжать', 'сигнал'], category: 'trigger', target: 'кнопка или триггер', params: ['объект'], example: 'нажать объект=#7' },
+  { name: 'камера', aliases: [], category: 'camera', target: 'координата или объект', params: ['к'], example: 'камера к=2;1' },
+  { name: 'параметры', aliases: [], category: 'action', target: 'объект или выбор', params: ['свойство', 'сохранить'], example: 'параметры объект=#7 свойство=имя сохранить=$имя' },
+  { name: 'пусть', aliases: [], category: 'control', target: 'переменная', params: [], example: 'пусть $тест = 5' },
+  { name: 'если', aliases: [], category: 'control', target: 'условие', params: [], example: 'если пусто здесь {' },
+  { name: 'иначе', aliases: ['иначе-если'], category: 'control', target: 'ветка условия', params: [], example: '} иначе {' },
+  { name: 'цикл', aliases: ['повторить'], category: 'control', target: 'число или коллекция', params: ['раз', 'для', 'из', 'пока'], example: 'цикл раз=3 {' },
+  { name: 'ждать', aliases: [], category: 'control', target: 'время', params: [], example: 'ждать время=0.5с' },
+  { name: 'функция', aliases: ['шаблон'], category: 'control', target: 'имя функции', params: [], example: 'функция метка() {' },
+  { name: 'вызвать', aliases: [], category: 'control', target: 'функция', params: [], example: 'вызвать метка()' },
+  { name: 'стоп', aliases: [], category: 'control', target: 'область выполнения', params: [], example: 'стоп цикл' },
+  { name: 'вернуть', aliases: [], category: 'control', target: 'значение', params: [], example: 'вернуть true' }
+];
+const CMD_COMMAND_NAMES = [...new Set(CMD_REGISTRY.flatMap(item => [item.name, ...item.aliases]))];
 Object.entries(DECO_NAMES).forEach(([type, label]) => {
   CMD_TYPES.set(type, type);
   CMD_TYPES.set(label.toLowerCase().replace(/\s+/g, '-'), type);
@@ -6449,7 +6489,7 @@ function cmdConsoleLines(lines) {
 
 function openCommandSettings(dec) {
   commandTarget = dec;
-  showSettingsPage('cmdAssist');
+  showSettingsPage('cmdDebug');
   $('cmdText').value = dec.code || '';
   $('cmdSafe').checked = !!dec.commandSafe;
   $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
@@ -6835,7 +6875,7 @@ $('logImport').addEventListener('change', async (event) => {
 });
 const CMD_GUIDE = [
   ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Активировать» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
-  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Enter подтверждает его, Esc закрывает список. ПКМ по слову открывает варианты замены. Например, в «поставить точка 1;-4» нажмите по слову «точка», чтобы выбрать круг, квадрат или другой объект. В параметре «стрелка=конец» нажмите по слову «конец», чтобы поменять наконечник. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
+  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
   ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать отступы» ставит два пробела на каждый уровень внутри фигурных скобок. Например, строка внутри «если» получит два пробела. «Вставить координату» отмечает клетку при первом нажатии и вставляет координату при втором нажатии по той же клетке.'],
   ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В свои объекты» сохраняет шаблон из черновика. Он появится в третьей вкладке с плюсом. Чтобы поставить его на поле, выберите карточку и дважды нажмите на нужную клетку. «Загрузить код» читает файл TXT в черновик.'],
   ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Код примеров можно прочитать в этом окне и отдельно скопировать.']
@@ -6847,6 +6887,13 @@ for (const [title, description] of CMD_GUIDE) {
   section.appendChild(heading); section.appendChild(text);
   $('cmdGuide').appendChild(section);
 }
+
+const registrySection = document.createElement('section');
+const registryHeading = document.createElement('h3'), registryText = document.createElement('p');
+registryHeading.textContent = 'Реестр команд';
+registryText.textContent = 'Канонические имена, синонимы, тип воздействия и параметры собраны в CMD_REGISTRY. Текущие формы помечены в реестре, новые формы добавляются в подсказки только после подключения к исполнителю.';
+registrySection.append(registryHeading, registryText);
+$('cmdGuide').appendChild(registrySection);
 
 const CMD_LINE_SAMPLES = `
 сообщить "Готово"
@@ -7107,12 +7154,12 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false
   }
   const lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);
   const original = input.value;
-  cmdActiveSuggestion = -1;
+  cmdActiveSuggestion = automatic ? 0 : -1;
   menu.textContent = '';
   const title = document.createElement('strong');
   title.textContent = suggestions.label;
   menu.appendChild(title);
-  for (const value of values) {
+  for (const [valueIndex, value] of values.entries()) {
     const button = document.createElement('button');
     button.type = 'button';
     const category = suggestions.label === 'Команда' ? cmdCategory(value)
@@ -7120,7 +7167,7 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false
       : /объект|тип/i.test(suggestions.label) ? 'create'
       : /координат|адрес/i.test(suggestions.label) ? 'camera'
       : /групп/i.test(suggestions.label) ? 'trigger' : 'control';
-    button.className = 'cmd-cat-' + category;
+    button.className = 'cmd-cat-' + category + (valueIndex === cmdActiveSuggestion ? ' selected' : '');
     const caption = document.createElement('span');
     caption.textContent = value.split('\n')[0].trim();
     button.appendChild(cmdSuggestionIcon(value, suggestions.label));

@@ -89,6 +89,7 @@
   width: 82vw; max-width: none; height: 82dvh; max-height: none;
 }
 :is(#cmdBox, #instBox).minimized .settings-space, .settings-space [hidden] { display: none !important; }
+#cmdBox .settings-space #cmdOutput[hidden] { display: block !important; }
 .settings-space {
   display: grid; flex: 1; min-height: 0;
   grid-template-columns: clamp(155px, 21%, 280px) minmax(0, 1fr);

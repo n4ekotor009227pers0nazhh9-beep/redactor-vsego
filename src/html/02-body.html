@@ -412,9 +412,7 @@
         <details open>
           <summary>Код</summary>
           <div class="branch">
-            <button aria-controls="cmdAssist">Редактор</button>
-            <button aria-controls="cmdDebug">Отладка</button>
-            <button aria-controls="cmdOutput">Консоль</button>
+            <button aria-controls="cmdDebug">Редактор</button>
           </div>
         </details>
         <details open>
@@ -434,7 +432,7 @@
           </div>
         </div>
         <div class="cmd-btns">
-          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun" title="Выполнить текущий код">Активировать</button><button id="cmdPreview">Предпросмотр</button>
+          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun" title="Выполнить текущий код">Активировать</button><button id="cmdPreview">Предпросмотр</button><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button>
         </div>
         <section class="cmd-tools" id="cmdDebug">
           <h3>Отладка и правка</h3>
@@ -459,7 +457,6 @@
           <p>Сохраните код как новый командный блок в третьей вкладке панели объектов.</p>
           <div class="cmd-btns"><button id="cmdSaveTemplate" title="Создать шаблон в третьей вкладке «Свои объекты»">В свои объекты</button></div>
         </section>
-        <section id="cmdAssist" class="cmd-help-actions"><button id="cmdHint" type="button">Подсказки к коду</button><button id="cmdHelp" type="button">Инструкция и примеры</button></section>
         <section id="cmdOutput">
           <h3>Консоль <small id="cmdCount"></small></h3>
           <div class="branch">

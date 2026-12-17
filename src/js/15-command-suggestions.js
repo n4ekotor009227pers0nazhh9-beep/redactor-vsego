@@ -1,6 +1,6 @@
 const CMD_GUIDE = [
   ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Активировать» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
-  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Enter подтверждает его, Esc закрывает список. ПКМ по слову открывает варианты замены. Например, в «поставить точка 1;-4» нажмите по слову «точка», чтобы выбрать круг, квадрат или другой объект. В параметре «стрелка=конец» нажмите по слову «конец», чтобы поменять наконечник. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
+  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
   ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать отступы» ставит два пробела на каждый уровень внутри фигурных скобок. Например, строка внутри «если» получит два пробела. «Вставить координату» отмечает клетку при первом нажатии и вставляет координату при втором нажатии по той же клетке.'],
   ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В свои объекты» сохраняет шаблон из черновика. Он появится в третьей вкладке с плюсом. Чтобы поставить его на поле, выберите карточку и дважды нажмите на нужную клетку. «Загрузить код» читает файл TXT в черновик.'],
   ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Код примеров можно прочитать в этом окне и отдельно скопировать.']
@@ -12,6 +12,13 @@ for (const [title, description] of CMD_GUIDE) {
   section.appendChild(heading); section.appendChild(text);
   $('cmdGuide').appendChild(section);
 }
+
+const registrySection = document.createElement('section');
+const registryHeading = document.createElement('h3'), registryText = document.createElement('p');
+registryHeading.textContent = 'Реестр команд';
+registryText.textContent = 'Канонические имена, синонимы, тип воздействия и параметры собраны в CMD_REGISTRY. Текущие формы помечены в реестре, новые формы добавляются в подсказки только после подключения к исполнителю.';
+registrySection.append(registryHeading, registryText);
+$('cmdGuide').appendChild(registrySection);
 
 const CMD_LINE_SAMPLES = `
 сообщить "Готово"
@@ -272,12 +279,12 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false
   }
   const lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);
   const original = input.value;
-  cmdActiveSuggestion = -1;
+  cmdActiveSuggestion = automatic ? 0 : -1;
   menu.textContent = '';
   const title = document.createElement('strong');
   title.textContent = suggestions.label;
   menu.appendChild(title);
-  for (const value of values) {
+  for (const [valueIndex, value] of values.entries()) {
     const button = document.createElement('button');
     button.type = 'button';
     const category = suggestions.label === 'Команда' ? cmdCategory(value)
@@ -285,7 +292,7 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false
       : /объект|тип/i.test(suggestions.label) ? 'create'
       : /координат|адрес/i.test(suggestions.label) ? 'camera'
       : /групп/i.test(suggestions.label) ? 'trigger' : 'control';
-    button.className = 'cmd-cat-' + category;
+    button.className = 'cmd-cat-' + category + (valueIndex === cmdActiveSuggestion ? ' selected' : '');
     const caption = document.createElement('span');
     caption.textContent = value.split('\n')[0].trim();
     button.appendChild(cmdSuggestionIcon(value, suggestions.label));
