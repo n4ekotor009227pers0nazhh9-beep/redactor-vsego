@@ -248,7 +248,12 @@ function showColorChoice() {
   [['Заливку', 'fill'], ['Контур', 'stroke'], ['Обе', 'both']].forEach(function (p) {
     var b = document.createElement('button'); b.style.background = '#f2f2f2'; b.textContent = p[0];
     b.className = 'color-mode-' + p[1];
-    b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><rect x="4" y="4" width="16" height="16" rx="3" fill="' + (p[1] === 'stroke' ? 'none' : 'currentColor') + '" stroke="currentColor" stroke-width="2"/>' + (p[1] === 'both' ? '<path d="m8 12 3 3 6-7" fill="none" stroke="white" stroke-width="2"/>' : '') + '</svg> ' + p[0];
+    const icon = p[1] === 'fill'
+      ? '<path d="m4 10 7-7 9 9-7 7Z" fill="white" fill-opacity=".85"/><path d="m4 10 9 9 7-7M6 2l8 8" fill="none" stroke="white" stroke-width="1.8"/><path d="M5 15s-3 3-3 5a3 3 0 0 0 6 0c0-2-3-5-3-5Z" fill="white"/>'
+      : p[1] === 'stroke'
+      ? '<rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="white" stroke-width="2.2"/><path d="m14 4 6 6" stroke="white" stroke-width="2"/>'
+      : '<rect x="2" y="2" width="20" height="20" rx="3" fill="none" stroke="white" stroke-width="2"/><rect x="7" y="7" width="10" height="10" rx="1" fill="white"/>';
+    b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24">' + icon + '</svg> ' + p[0];
     b.onclick = function () { textColorMode = p[1]; textColorChoice.classList.remove('show'); colorPalette.classList.add('show'); render(); };
     row.appendChild(b);
   });

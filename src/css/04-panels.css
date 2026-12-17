@@ -254,3 +254,16 @@
 #colorChoiceButtons .color-mode-both { background:#8e24aa !important;color:white; }
 #fieldActionHint { cursor:grab;touch-action:none; }
 .color-window.draggable > .title { margin-left:-38px;padding-left:38px; }
+#selectActions { align-items:stretch;width:min(560px,calc(100vw - 20px));border:1px solid #bbb;border-radius:12px; }
+#selectActions > .drag-handle.side { display:none; }
+#selectActions .select-buttons-wrapper { flex-flow:row wrap; }
+#selectActions .select-buttons-wrapper button { flex:0 0 auto;padding:6px 10px;font-size:12px; }
+#selectActions .log-header { gap:6px;min-height:38px; }
+#selectActions .log-title { padding-left:6px;font-size:13px;font-weight:700; }
+#selectActions .log-header button { padding:0;width:28px;height:28px;font:22px/1 system-ui; }
+#selectActions .branch { flex-wrap:wrap;border-left:2px solid #cdddeb;margin:5px 0 5px 10px;padding-left:10px; }
+#selectActions summary { font:650 12px/1.35 system-ui;color:#203854;padding:5px 6px; }
+#selectActions .log-drag-handle { width:14px;gap:3px; }
+#selectActions .dot { width:4px;height:4px; }
+#colorChoiceButtons svg { flex:none;width:20px;height:20px; }
+@media(pointer:coarse){#selectActions .select-buttons-wrapper button{min-height:38px;}}

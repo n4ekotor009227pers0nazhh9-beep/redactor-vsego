@@ -67,6 +67,9 @@ selectionHeader.className = 'log-header';
 selectionHeader.innerHTML = '<span class="log-title">Выделенные объекты</span>';
 const selectionClose = mkBtn('×','#ffebee','#d32f2f',()=>$('selectCancel').click());
 selectionClose.setAttribute('aria-label','Закрыть выделение');
+const selectionGrip = $('selectDragHandle');
+selectionGrip.className = 'log-drag-handle';
+selectionHeader.prepend(selectionGrip);
 selectionHeader.append(selectionClose);
 $('selectActions').prepend(selectionHeader);
 makeDraggablePanel($('selectActions'), selectionHeader);
@@ -77,3 +80,5 @@ for (const id of ['textColorChoice','colorPalette']) {
   box.classList.add('color-window');
 }
 makeDraggablePanel($('fieldActionBar'), $('fieldActionHint'));
+
+$('selectNewObjBtn').textContent = '+ Новый объект';
