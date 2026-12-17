@@ -141,6 +141,7 @@ function cmdReadSelector(tokens) {
     if (type) return { kind: 'type', type };
     throw Error('неизвестный тип объекта.');
   }
+  if (CMD_TYPES.has(value?.toLowerCase())) return { kind: 'type', type: CMD_TYPES.get(value.toLowerCase()) };
   const address = cmdAddress(value);
   if (typeof address === 'string') return { kind: 'dynamic', address };
   const selector = cmdSelector(value);
@@ -238,8 +239,8 @@ function cmdValidate(code) {
             if (b) { rest.push(token); continue; }
             b = cmdAddress(value) || coordinateError();
           } else if (cmdAddress(token)) {
-            if (!a) a = token;
-            else if (!b) b = token;
+            if (!a) a = cmdAddress(token);
+            else if (!b) b = cmdAddress(token);
             else rest.push(token);
           } else rest.push(token);
         }
@@ -247,7 +248,26 @@ function cmdValidate(code) {
         if (!a || !b) coordinateError();
         return { a, b };
       };
-      const selector = () => cmdReadSelector(tokens);
+      const selector = () => {
+        // Именованные ограничения цели объединяются пересечением, в любом
+        // порядке относительно параметров действия. Назначение «в=» отдельно.
+        const keys = ['тип', 'коорд', 'координаты', 'объект', 'выбор'];
+        if (name !== 'группа') keys.push('группа');
+        if (name !== 'найти' && name !== 'если') keys.push('область');
+        const isTarget = token => keys.includes(String(token).split('=')[0].toLowerCase()) && token.includes('=');
+        if (tokens[0]?.includes('=') && !isTarget(tokens[0]) && !tokens[0].startsWith('имя=')) {
+          const at = tokens.findIndex(isTarget);
+          if (at >= 0) tokens.unshift(tokens.splice(at, 1)[0]);
+        }
+        const filters = [cmdReadSelector(tokens)];
+        const end = name === 'заменить' ? tokens.indexOf('на') : tokens.length;
+        for (let i = (end < 0 ? tokens.length : end) - 1; i >= 0; i--) {
+          // Старое коорд= в перемещении остаётся назначением.
+          if (['копировать', 'переместить', 'дублировать'].includes(name) && /^(коорд|координаты)=/.test(tokens[i])) continue;
+          if (isTarget(tokens[i])) filters.push(cmdReadSelector([tokens.splice(i, 1)[0]]));
+        }
+        return filters.length === 1 ? filters[0] : { kind: 'intersection', filters };
+      };
       const word = (expected) => { if (tokens.shift()?.toLowerCase() !== expected) fail('ожидалось «' + expected + '».'); };
       const text = () => tokens.length ? tokens.shift() : fail('нужен текст.');
       const keyedText = (keys = ['текст', 'значение']) => {
@@ -278,8 +298,7 @@ function cmdValidate(code) {
           const [, rawKey, val] = match;
           const key = rawKey.toLowerCase();
           if (!allowed.includes(key)) {
-            warnings.push({ line, cls: 'warn', text: 'Неизвестный параметр «' + key + '». Допустимы: ' + allowed.join(', ') + '.' });
-            continue;
+            fail('Неизвестный параметр «' + key + '». Допустимы: ' + allowed.join(', ') + '.');
           }
           if (['размер', 'масштаб'].includes(key) && (!(cmdParseNum(val) > 0) || Number(val) > 500)) fail('параметр «' + key + '» должен быть числом от 0 до 500.');
           if (['заливка', 'контур', 'цвет', 'обводка'].includes(key)) cmdCheckColor(val);

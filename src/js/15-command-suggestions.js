@@ -41,6 +41,8 @@ const CMD_LINE_SAMPLES = `
 камера к=здесь
 масштаб камера значение=1.5
 цвет последнее заливка=#1768b5
+цвет квадрат коорд=30;0 заливка=#ad2839
+цвет коорд=30;0 контур=#172b4d
 контур последнее #172b4d
 заливка последнее #1768b5
 текст коорд=~1;0 текст="Надпись"
@@ -96,7 +98,7 @@ for (const key of ['цвет', 'контур', 'обводка']) CMD_HINT_VALUE
 const CMD_HINT_PARAMS = {
   создать: ['коорд', 'текст', 'размер', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'],
   линия: ['начало', 'конец', 'стрелка', 'заливка', 'контур'],
-  цвет: ['заливка', 'контур'],
+  цвет: ['коорд', 'тип', 'заливка', 'контур'],
   текст: ['коорд', 'текст', 'размер', 'выравнивание'],
   шрифт: ['размер'],
   имя: ['значение'],
@@ -118,8 +120,11 @@ for (const key of ['поставить', 'добавить', 'заменить']
 const CMD_HINT_COORDS = ['здесь', '~1;0', '~0;1', '0;0'];
 const CMD_HINT_SELECTORS = [...new Set([
   ...CMD_HINT_COORDS, 'выделение', 'последнее', '0;0...2;2', '#1', 'имя="имя"', 'рядом здесь радиус=2',
-  ...CMD_HINT_TYPES.map(type => 'тип=' + type)
+  ...CMD_HINT_TYPES, ...CMD_HINT_TYPES.map(type => 'тип=' + type), ...CMD_HINT_COORDS.map(coord => 'коорд=' + coord)
 ])];
+for (const name of ['цвет', 'удалить', 'очистить', 'шрифт', 'имя', 'повернуть']) {
+  CMD_HINT_PARAMS[name] = [...new Set([...(CMD_HINT_PARAMS[name] || []), 'коорд', 'тип', 'область'])];
+}
 
 function commandLineTokens(source) {
   const content = cmdStripComment(source);
@@ -347,7 +352,7 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false
   let values = suggestions.values;
   if (automatic) {
     const prefix = source.slice(suggestions.start, offset).trim().toLowerCase();
-    values = values.filter(value => value.trim().toLowerCase().startsWith(prefix) && value.trim().toLowerCase() !== prefix).slice(0, 10);
+    values = values.filter(value => value.trim().toLowerCase().startsWith(prefix) && value.trim().toLowerCase() !== prefix);
     if (!values.length) { menu.hidden = true; return; }
   }
   const lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);

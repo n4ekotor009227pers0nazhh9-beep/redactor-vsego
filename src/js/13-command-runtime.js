@@ -144,6 +144,10 @@ function cmdInterpolate(text, ctx) {
 
 function cmdItems(selector, ctx) {
   if (!selector) return [];
+  if (selector.kind === 'intersection') {
+    const lists = selector.filters.map(filter => cmdItems(filter, ctx));
+    return lists[0].filter(item => lists.slice(1).every(list => list.some(other => other.obj === item.obj)));
+  }
   let sel = selector;
   if (sel.kind === 'dynamic') {
     const value = sel.address.startsWith('$') ? cmdVariable(sel.address.slice(1), ctx) : cmdCoord(sel.address, ctx);
@@ -364,6 +368,7 @@ function cmdApplyOperation(c, ctx) {
   const text = () => cmdInterpolate(c.text, ctx);
   const coord = () => cmdCoord(c.coord, ctx);
   const mutating = ['удалить', 'очистить', 'копировать', 'дублировать', 'переместить', 'заменить', 'цвет', 'заливка', 'контур', 'шрифт', 'имя', 'группа', 'слой', 'повернуть', 'масштаб'];
+  if (c.sel && !items.length && mutating.includes(c.cmd)) emit('warn', 'Объекты по указанным условиям не найдены. #N — номер группы; для клетки используйте коорд=X;Y.');
   if (mutating.includes(c.cmd)) {
     if (ctx.safe && ['удалить', 'очистить', 'заменить'].includes(c.cmd) && items.some(item => item.obj === ctx.block)) {
       throw Error('безопасный режим запрещает удаление или замену выполняемого блока.');

@@ -2400,6 +2400,13 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     }
     drawMultilineText(g, String(dec.text || 'txt'), 0, 0, decoFontSize(dec), col.fill, col.stroke, dec.align || 'center');
   }
+  if (triggerIsConfigured(dec)) {
+    const badge = mk('text', { x: 0, y: ['command', 'installer', 'group'].includes(t) ? 7 : 0,
+      'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 18,
+      'font-weight': 800, fill: '#fff', stroke: '#888', 'stroke-width': 2,
+      'paint-order': 'stroke', 'pointer-events': 'none', 'class': 'trigger-configured' });
+    badge.textContent = '+'; g.appendChild(badge);
+  }
   decoG.appendChild(g);
 }
 
@@ -2908,6 +2915,14 @@ function makeDeco(s, x, y, dx, dy) {
   if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
   return nd;
 }
+function triggerIsConfigured(d) {
+  if (!TRIGGER_TYPES.includes(d.type)) return false;
+  if (d.name || d.groups?.length) return true;
+  if (d.type === 'command') return !!d.commandSafe || String(d.code || '').split('\n').some(line => cmdStripComment(line));
+  if (d.type === 'installer') return !!(d.tg || d.item);
+  if (d.type === 'group') return !!(d.g1 || d.g2 || d.targets?.length || d.gopt?.next || d.gopt?.parentOn || d.gopt?.parent != null || d.gopt?.subs?.length);
+  return false;
+}
 function newDeco(type, gx, gy) {
   var d = { gx: gx, gy: gy, type: type, text: type === 'text' ? 'txt' : null, fontSize: type === 'text' ? textBaseFont : null,
             align: type === 'text' ? 'center' : null, color: null, strokeColor: null, isActive: false, toggleState: false, groups: [] };
@@ -3069,6 +3084,9 @@ function generateCustomIcon(tpl, opts) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
       svg += '<g transform="translate(' + x + ',' + y + ') rotate(' + a + ')"><path d="M 0 0.3333 L 0 -0.2083 M -0.1875 -0.0833 L 0 -0.3125 L 0.1875 -0.0833" fill="none" stroke="' + f + '" stroke-width="' + ARROW_LW_ICON + '" stroke-linecap="round" stroke-linejoin="round"/></g>';
     }
+  });
+  tpl.decorations.filter(triggerIsConfigured).forEach(d => {
+    svg += '<text x="' + d.gx + '" y="' + (d.gy + (['command','installer','group'].includes(d.type) ? 0.1458 : 0)) + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
   });
   var iconPairs = buildPairs(tpl.segments);
   tpl.segments.forEach(function (s) {
@@ -5611,6 +5629,7 @@ function cmdReadSelector(tokens) {
     if (type) return { kind: 'type', type };
     throw Error('неизвестный тип объекта.');
   }
+  if (CMD_TYPES.has(value?.toLowerCase())) return { kind: 'type', type: CMD_TYPES.get(value.toLowerCase()) };
   const address = cmdAddress(value);
   if (typeof address === 'string') return { kind: 'dynamic', address };
   const selector = cmdSelector(value);
@@ -5708,8 +5727,8 @@ function cmdValidate(code) {
             if (b) { rest.push(token); continue; }
             b = cmdAddress(value) || coordinateError();
           } else if (cmdAddress(token)) {
-            if (!a) a = token;
-            else if (!b) b = token;
+            if (!a) a = cmdAddress(token);
+            else if (!b) b = cmdAddress(token);
             else rest.push(token);
           } else rest.push(token);
         }
@@ -5717,7 +5736,26 @@ function cmdValidate(code) {
         if (!a || !b) coordinateError();
         return { a, b };
       };
-      const selector = () => cmdReadSelector(tokens);
+      const selector = () => {
+        // Именованные ограничения цели объединяются пересечением, в любом
+        // порядке относительно параметров действия. Назначение «в=» отдельно.
+        const keys = ['тип', 'коорд', 'координаты', 'объект', 'выбор'];
+        if (name !== 'группа') keys.push('группа');
+        if (name !== 'найти' && name !== 'если') keys.push('область');
+        const isTarget = token => keys.includes(String(token).split('=')[0].toLowerCase()) && token.includes('=');
+        if (tokens[0]?.includes('=') && !isTarget(tokens[0]) && !tokens[0].startsWith('имя=')) {
+          const at = tokens.findIndex(isTarget);
+          if (at >= 0) tokens.unshift(tokens.splice(at, 1)[0]);
+        }
+        const filters = [cmdReadSelector(tokens)];
+        const end = name === 'заменить' ? tokens.indexOf('на') : tokens.length;
+        for (let i = (end < 0 ? tokens.length : end) - 1; i >= 0; i--) {
+          // Старое коорд= в перемещении остаётся назначением.
+          if (['копировать', 'переместить', 'дублировать'].includes(name) && /^(коорд|координаты)=/.test(tokens[i])) continue;
+          if (isTarget(tokens[i])) filters.push(cmdReadSelector([tokens.splice(i, 1)[0]]));
+        }
+        return filters.length === 1 ? filters[0] : { kind: 'intersection', filters };
+      };
       const word = (expected) => { if (tokens.shift()?.toLowerCase() !== expected) fail('ожидалось «' + expected + '».'); };
       const text = () => tokens.length ? tokens.shift() : fail('нужен текст.');
       const keyedText = (keys = ['текст', 'значение']) => {
@@ -5748,8 +5786,7 @@ function cmdValidate(code) {
           const [, rawKey, val] = match;
           const key = rawKey.toLowerCase();
           if (!allowed.includes(key)) {
-            warnings.push({ line, cls: 'warn', text: 'Неизвестный параметр «' + key + '». Допустимы: ' + allowed.join(', ') + '.' });
-            continue;
+            fail('Неизвестный параметр «' + key + '». Допустимы: ' + allowed.join(', ') + '.');
           }
           if (['размер', 'масштаб'].includes(key) && (!(cmdParseNum(val) > 0) || Number(val) > 500)) fail('параметр «' + key + '» должен быть числом от 0 до 500.');
           if (['заливка', 'контур', 'цвет', 'обводка'].includes(key)) cmdCheckColor(val);
@@ -6096,6 +6133,10 @@ function cmdInterpolate(text, ctx) {
 
 function cmdItems(selector, ctx) {
   if (!selector) return [];
+  if (selector.kind === 'intersection') {
+    const lists = selector.filters.map(filter => cmdItems(filter, ctx));
+    return lists[0].filter(item => lists.slice(1).every(list => list.some(other => other.obj === item.obj)));
+  }
   let sel = selector;
   if (sel.kind === 'dynamic') {
     const value = sel.address.startsWith('$') ? cmdVariable(sel.address.slice(1), ctx) : cmdCoord(sel.address, ctx);
@@ -6316,6 +6357,7 @@ function cmdApplyOperation(c, ctx) {
   const text = () => cmdInterpolate(c.text, ctx);
   const coord = () => cmdCoord(c.coord, ctx);
   const mutating = ['удалить', 'очистить', 'копировать', 'дублировать', 'переместить', 'заменить', 'цвет', 'заливка', 'контур', 'шрифт', 'имя', 'группа', 'слой', 'повернуть', 'масштаб'];
+  if (c.sel && !items.length && mutating.includes(c.cmd)) emit('warn', 'Объекты по указанным условиям не найдены. #N — номер группы; для клетки используйте коорд=X;Y.');
   if (mutating.includes(c.cmd)) {
     if (ctx.safe && ['удалить', 'очистить', 'заменить'].includes(c.cmd) && items.some(item => item.obj === ctx.block)) {
       throw Error('безопасный режим запрещает удаление или замену выполняемого блока.');
@@ -6706,6 +6748,7 @@ function applyCommandCode() {
     ] });
   }
   cmdConsoleLines([{ cls: 'ok', text: 'Код сохранён.' }, ...parsed.warnings]);
+  render();
   return true;
 }
 
@@ -7084,6 +7127,8 @@ const CMD_LINE_SAMPLES = `
 камера к=здесь
 масштаб камера значение=1.5
 цвет последнее заливка=#1768b5
+цвет квадрат коорд=30;0 заливка=#ad2839
+цвет коорд=30;0 контур=#172b4d
 контур последнее #172b4d
 заливка последнее #1768b5
 текст коорд=~1;0 текст="Надпись"
@@ -7139,7 +7184,7 @@ for (const key of ['цвет', 'контур', 'обводка']) CMD_HINT_VALUE
 const CMD_HINT_PARAMS = {
   создать: ['коорд', 'текст', 'размер', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'],
   линия: ['начало', 'конец', 'стрелка', 'заливка', 'контур'],
-  цвет: ['заливка', 'контур'],
+  цвет: ['коорд', 'тип', 'заливка', 'контур'],
   текст: ['коорд', 'текст', 'размер', 'выравнивание'],
   шрифт: ['размер'],
   имя: ['значение'],
@@ -7161,8 +7206,11 @@ for (const key of ['поставить', 'добавить', 'заменить']
 const CMD_HINT_COORDS = ['здесь', '~1;0', '~0;1', '0;0'];
 const CMD_HINT_SELECTORS = [...new Set([
   ...CMD_HINT_COORDS, 'выделение', 'последнее', '0;0...2;2', '#1', 'имя="имя"', 'рядом здесь радиус=2',
-  ...CMD_HINT_TYPES.map(type => 'тип=' + type)
+  ...CMD_HINT_TYPES, ...CMD_HINT_TYPES.map(type => 'тип=' + type), ...CMD_HINT_COORDS.map(coord => 'коорд=' + coord)
 ])];
+for (const name of ['цвет', 'удалить', 'очистить', 'шрифт', 'имя', 'повернуть']) {
+  CMD_HINT_PARAMS[name] = [...new Set([...(CMD_HINT_PARAMS[name] || []), 'коорд', 'тип', 'область'])];
+}
 
 function commandLineTokens(source) {
   const content = cmdStripComment(source);
@@ -7390,7 +7438,7 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false
   let values = suggestions.values;
   if (automatic) {
     const prefix = source.slice(suggestions.start, offset).trim().toLowerCase();
-    values = values.filter(value => value.trim().toLowerCase().startsWith(prefix) && value.trim().toLowerCase() !== prefix).slice(0, 10);
+    values = values.filter(value => value.trim().toLowerCase().startsWith(prefix) && value.trim().toLowerCase() !== prefix);
     if (!values.length) { menu.hidden = true; return; }
   }
   const lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);

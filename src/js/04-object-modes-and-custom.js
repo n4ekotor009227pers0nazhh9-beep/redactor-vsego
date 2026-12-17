@@ -58,6 +58,14 @@ function makeDeco(s, x, y, dx, dy) {
   if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
   return nd;
 }
+function triggerIsConfigured(d) {
+  if (!TRIGGER_TYPES.includes(d.type)) return false;
+  if (d.name || d.groups?.length) return true;
+  if (d.type === 'command') return !!d.commandSafe || String(d.code || '').split('\n').some(line => cmdStripComment(line));
+  if (d.type === 'installer') return !!(d.tg || d.item);
+  if (d.type === 'group') return !!(d.g1 || d.g2 || d.targets?.length || d.gopt?.next || d.gopt?.parentOn || d.gopt?.parent != null || d.gopt?.subs?.length);
+  return false;
+}
 function newDeco(type, gx, gy) {
   var d = { gx: gx, gy: gy, type: type, text: type === 'text' ? 'txt' : null, fontSize: type === 'text' ? textBaseFont : null,
             align: type === 'text' ? 'center' : null, color: null, strokeColor: null, isActive: false, toggleState: false, groups: [] };
@@ -219,6 +227,9 @@ function generateCustomIcon(tpl, opts) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
       svg += '<g transform="translate(' + x + ',' + y + ') rotate(' + a + ')"><path d="M 0 0.3333 L 0 -0.2083 M -0.1875 -0.0833 L 0 -0.3125 L 0.1875 -0.0833" fill="none" stroke="' + f + '" stroke-width="' + ARROW_LW_ICON + '" stroke-linecap="round" stroke-linejoin="round"/></g>';
     }
+  });
+  tpl.decorations.filter(triggerIsConfigured).forEach(d => {
+    svg += '<text x="' + d.gx + '" y="' + (d.gy + (['command','installer','group'].includes(d.type) ? 0.1458 : 0)) + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
   });
   var iconPairs = buildPairs(tpl.segments);
   tpl.segments.forEach(function (s) {

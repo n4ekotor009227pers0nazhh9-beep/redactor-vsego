@@ -161,6 +161,7 @@ function applyCommandCode() {
     ] });
   }
   cmdConsoleLines([{ cls: 'ok', text: 'Код сохранён.' }, ...parsed.warnings]);
+  render();
   return true;
 }
 

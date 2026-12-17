@@ -41,7 +41,7 @@ const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||
 const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>0},requestAnimationFrame:()=>1,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
-  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,
+  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
   setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
 vm.runInNewContext(code,context);
@@ -121,6 +121,33 @@ parsed=a.cmdValidate('постваить точка 1;1');
 assert.equal(parsed.ok,false);
 assert.match(parsed.errors[0],/поставить/);
 const cmd=a.newDeco('command',0,0);
+assert.equal(a.triggerIsConfigured(cmd),false);
+assert.equal(a.triggerIsConfigured({...cmd,code:'// только комментарий'}),false);
+assert.equal(a.triggerIsConfigured({...cmd,code:'печать "Готово"'}),true);
+assert.equal(a.triggerIsConfigured(a.newDeco('group',1,0)),false);
+assert.equal(a.triggerIsConfigured({...a.newDeco('group',1,0),g1:{gx:0,gy:0}}),true);
+assert.equal(a.triggerIsConfigured({...a.newDeco('installer',1,0),item:{kind:'point'}}),true);
+assert.match(a.generateCustomIcon({points:[],segments:[],decorations:[{...cmd,code:'печать "Готово"'}]}),/>\+<\/text>/);
+a.setDeco(cmd);
+cmd.code='создать квадрат коорд=30;0\nсоздать круг коорд=31;0\nцвет квадрат заливка=#ad2839 коорд=30;0';
+a.runCommandBlock(cmd);
+assert.equal(a.getDeco(30,0).color,'#ad2839');
+assert.equal(a.getDeco(31,0).color,null);
+a.undo();
+assert.equal(a.getDeco(30,0),undefined);
+for (const source of [
+  'цвет заливка=#ad2839 коорд=30;0',
+  'цвет #1 заливка=#ad2839 коорд=30;0',
+  'удалить квадрат коорд=30;0',
+  'копировать тип=квадрат группа=&g1 в=40;0',
+  'переместить квадрат область=30;0...31;1 в=40;0',
+  'повернуть квадрат угол=90 коорд=30;0',
+  'шрифт текст размер=24 коорд=30;0',
+  'имя квадрат значение="Дом" коорд=30;0',
+  'слой квадрат вверх коорд=30;0',
+  'группа добавить квадрат коорд=30;0 в=&g1'
+]) assert.equal(a.cmdValidate(source).ok,true,source);
+assert.equal(a.cmdValidate('цвет коорд=30;0 заливака=#ad2839').ok,false);
 cmd.code='поставить точка 0;0 текст="A"\nпоставить точка 1;0 текст="B"\nкопировать 0;0...0;0 в 1;0\nПечать режим=окно "Готово!\\nДа"';
 a.setDeco(cmd);
 a.runCommandBlock(cmd);

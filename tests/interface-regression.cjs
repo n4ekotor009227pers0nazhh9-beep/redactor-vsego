@@ -115,6 +115,14 @@ const { createServer } = require('node:http');
     // редактора, поэтому остаются четыре раздела командного блока и пять
     // разделов установщика.
     assert.equal(await page.locator('.settings-tree button .section-icon svg').count(),9);
+    assert.equal(await page.locator('#decorations .trigger-configured').count(),3);
+    await page.locator('#cmdText').fill('');
+    assert.equal(await page.locator('#decorations .trigger-configured').count(),3, 'draft does not change saved marker');
+    await page.locator('#cmdApply').click();await settle();
+    assert.equal(await page.locator('#decorations .trigger-configured').count(),2, 'saving empty code clears marker');
+    await page.locator('#cmdText').fill('создать круг коорд=2;2');
+    await page.locator('#cmdApply').click();await settle();
+    assert.equal(await page.locator('#decorations .trigger-configured').count(),3);
     await page.locator('#cmdRun').click();await settle();
     assert((await saved()).d.some(d=>d.type==='circle'&&d.gx===2&&d.gy===2));
     await page.locator('#cmdText').fill('масштаб камеры 1.5');
