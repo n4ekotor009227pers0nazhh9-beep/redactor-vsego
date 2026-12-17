@@ -58,7 +58,7 @@ function cmdParseRange(v) {
   return { x1: Math.min(x1, x2), y1: Math.min(y1, y2), x2: Math.max(x1, x2), y2: Math.max(y1, y2) };
 }
 function cmdParseGroup(v) {
-  var m = String(v || '').match(/^#(\d+)$/);
+  var m = String(v || '').match(/^(?:#|&g)(\d+)$/i);
   return m && Number.isSafeInteger(Number(m[1])) ? Number(m[1]) : null;
 }
 function cmdSelector(v) {
@@ -84,7 +84,7 @@ const CMD_REGISTRY = [
   { name: 'копировать', aliases: ['дублировать'], category: 'create', target: 'объект или выбор', params: ['в', 'смещение'], example: 'копировать выделение в=5;7' },
   { name: 'удалить', aliases: ['очистить'], category: 'remove', target: 'объект или область', params: [], example: 'удалить область=0;0...5;3' },
   { name: 'сообщить', aliases: [], category: 'output', target: 'текст', params: ['режим', 'уровень'], example: 'сообщить текст="Готово" режим=окно' },
-  { name: 'печать', aliases: ['лог', 'предупредить', 'ошибка'], category: 'output', target: 'текст', params: ['уровень'], example: 'печать текст="Проверка" уровень=предупреждение' },
+  { name: 'печать', aliases: ['лог', 'предупредить', 'ошибка'], category: 'output', target: 'текст', params: ['режим', 'уровень'], example: 'печать текст="Проверка" уровень=предупреждение' },
   { name: 'отобразить', aliases: [], category: 'style', target: 'объект или выбор', params: ['видимость', 'подпись', 'режим'], example: 'отобразить выделение видимость=true' },
   { name: 'изменить', aliases: [], category: 'style', target: 'объект или выбор', params: ['тип', 'свойство', 'значение'], example: 'изменить #7 тип=круг' },
   { name: 'имя', aliases: [], category: 'style', target: 'объект или выбор', params: ['значение'], example: 'имя #7 значение="Дверь"' },
@@ -94,7 +94,7 @@ const CMD_REGISTRY = [
   { name: 'масштаб', aliases: [], category: 'camera', target: 'камера, объект или выбор', params: ['значение'], example: 'масштаб камера значение=1.5' },
   { name: 'группа', aliases: [], category: 'trigger', target: 'объект, выбор или группа', params: ['номер', 'имя', 'в', 'из'], example: 'группа добавить выбор=выделение в=&g7' },
   { name: 'найти', aliases: [], category: 'camera', target: 'условие поиска', params: ['тип', 'имя', 'область', 'сохранить', 'камера'], example: 'найти тип=кнопка область=0;0...10;10 сохранить=$кнопки' },
-  { name: 'нажать', aliases: ['зажать', 'отжать', 'сигнал'], category: 'trigger', target: 'кнопка или триггер', params: ['объект'], example: 'нажать объект=#7' },
+  { name: 'нажать', aliases: ['зажать', 'отжать', 'сигнал'], category: 'trigger', target: 'кнопка или триггер', params: ['коорд', 'объект'], example: 'нажать коорд=2;2' },
   { name: 'камера', aliases: [], category: 'camera', target: 'координата или объект', params: ['к'], example: 'камера к=2;1' },
   { name: 'параметры', aliases: [], category: 'action', target: 'объект или выбор', params: ['свойство', 'сохранить'], example: 'параметры объект=#7 свойство=имя сохранить=$имя' },
   { name: 'пусть', aliases: [], category: 'control', target: 'переменная', params: [], example: 'пусть $тест = 5' },
@@ -119,7 +119,11 @@ function cmdAddress(value) {
 }
 
 function cmdReadSelector(tokens) {
-  const value = tokens.shift();
+  let value = tokens.shift();
+  const keyed = String(value || '').match(/^([^=]+)=(.*)$/s);
+  if (keyed && ['объект', 'выбор', 'область', 'коорд', 'координаты', 'группа'].includes(keyed[1].toLowerCase())) {
+    value = keyed[2];
+  }
   if (value === 'рядом') {
     const center = cmdAddress(tokens.shift());
     const radius = tokens[0]?.match(/^радиус=(.+)$/i);
@@ -201,10 +205,34 @@ function cmdValidate(code) {
       if (closing) fail('после закрывающей скобки допускается «иначе {».');
       previousBranch = null;
       const c = { line, cmd: name };
-      const address = () => cmdAddress(tokens.shift()) || fail('неверная координата.');
+      const address = (keys = ['коорд', 'координаты', 'к']) => {
+        let token = tokens.shift();
+        const match = String(token || '').match(/^([^=]+)=(.*)$/s);
+        if (match && keys.includes(match[1].toLowerCase())) token = match[2];
+        return cmdAddress(token) || fail('неверная координата.');
+      };
       const selector = () => cmdReadSelector(tokens);
       const word = (expected) => { if (tokens.shift()?.toLowerCase() !== expected) fail('ожидалось «' + expected + '».'); };
       const text = () => tokens.length ? tokens.shift() : fail('нужен текст.');
+      const keyedText = (keys = ['текст', 'значение']) => {
+        const token = tokens[0];
+        const match = String(token || '').match(/^([^=]+)=(.*)$/s);
+        if (match && keys.includes(match[1].toLowerCase())) { tokens.shift(); return match[2]; }
+        return text();
+      };
+      const destination = () => {
+        const head = String(tokens[0] || '').toLowerCase();
+        if (head === 'в' || head === 'на') { tokens.shift(); return address(); }
+        const match = head.match(/^(?:в|на|смещение|коорд|координаты)=(.*)$/s);
+        if (match) { tokens.shift(); return cmdAddress(match[1]) || fail('неверное назначение.'); }
+        return address();
+      };
+      const groupNumber = () => {
+        const token = tokens.shift();
+        const match = String(token || '').match(/^(?:в|группа|номер)=(.*)$/s);
+        const value = match ? match[1] : token;
+        return cmdParseGroup(value) ?? fail('нужен номер группы #N или &gN.');
+      };
       const params = (allowed) => {
         c.args = [];
         c.params = {};
@@ -227,17 +255,42 @@ function cmdValidate(code) {
       };
       if (opening && !['если', 'повторить', 'шаблон'].includes(name)) fail('у этой команды нет блока.');
       switch (name) {
-        case 'сообщить':
-          c.mode = !quoted.has(1) && ['окно', 'консоль', 'оба'].includes(tokens[0]?.toLowerCase()) ? tokens.shift().toLowerCase() : 'консоль';
-          // Accept the original free-form message as well as a quoted string.
-          if (!tokens.length) fail('нужен текст.');
-          if (/^режим=(окно|консоль|оба)$/i.test(tokens.at(-1)) && tokens.length > 1) c.mode = tokens.pop().split('=')[1].toLowerCase();
-          c.text = tokens.splice(0).join(' ');
+        case 'сообщить': {
+          // «Сообщить» — пользовательское уведомление; для одной консоли
+          // предназначена команда «печать» или явный режим=консоль.
+          c.mode = 'окно';
+          const parts = [];
+          for (const token of tokens.splice(0)) {
+            const match = token.match(/^([^=]+)=(.*)$/s);
+            const k = match?.[1].toLowerCase(), v = match?.[2];
+            if (k === 'режим') {
+              if (!['окно', 'консоль', 'оба'].includes(v.toLowerCase())) fail('режим: окно, консоль или оба.');
+              c.mode = v.toLowerCase();
+            } else if (k === 'текст') parts.push(v);
+            else if (!parts.length && ['окно', 'консоль', 'оба'].includes(token.toLowerCase())) c.mode = token.toLowerCase();
+            else parts.push(token);
+          }
+          if (!parts.length) fail('нужен текст.');
+          c.text = parts.join(' ');
           break;
-        case 'печать': case 'лог': case 'ошибка': case 'предупредить':
-          if (!tokens.length) fail('нужен текст.');
-          c.text = tokens.splice(0).join(' ');
+        }
+        case 'печать': case 'лог': case 'ошибка': case 'предупредить': {
+          c.mode = 'консоль';
+          const parts = [];
+          for (const token of tokens.splice(0)) {
+            const match = token.match(/^([^=]+)=(.*)$/s);
+            if (match?.[1].toLowerCase() === 'текст') parts.push(match[2]);
+            else if (match?.[1].toLowerCase() === 'уровень') c.level = match[2].toLowerCase();
+            else if (match?.[1].toLowerCase() === 'режим') {
+              if (!['окно', 'консоль'].includes(match[2].toLowerCase())) fail('режим: окно или консоль.');
+              c.mode = match[2].toLowerCase();
+            }
+            else parts.push(token);
+          }
+          if (!parts.length) fail('нужен текст.');
+          c.text = parts.join(' ');
           break;
+        }
         case 'поставить': case 'создать': case 'добавить': case 'заменить':
           if (name === 'заменить') { c.sel = selector(); word('на'); }
           c.type = CMD_TYPES.get(tokens.shift()?.toLowerCase());
@@ -246,14 +299,14 @@ function cmdValidate(code) {
           params(['текст', 'размер', 'цвет', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание']);
           break;
         case 'линия':
-          c.a = address(); c.b = address();
+          c.a = address(['начало', 'а', 'коорд']); c.b = address(['конец', 'б', 'коорд']);
           params(['стрелка', 'цвет', 'заливка', 'контур']);
           break;
         case 'удалить': case 'очистить':
           c.sel = selector();
           break;
         case 'копировать': case 'дублировать': case 'переместить':
-          c.sel = selector(); word(name === 'копировать' ? 'в' : 'на'); c.dest = address();
+          c.sel = selector(); c.dest = destination();
           break;
         case 'цвет':
           c.sel = selector(); params(['заливка', 'контур', 'цвет', 'обводка']);
@@ -262,14 +315,14 @@ function cmdValidate(code) {
           c.sel = selector(); c.params = { [name]: cmdCheckColor(text()) };
           break;
         case 'текст':
-          c.coord = address(); c.text = text(); params(['размер', 'выравнивание']);
+          c.coord = address(); c.text = keyedText(); params(['размер', 'выравнивание']);
           break;
         case 'шрифт':
           c.sel = selector(); params(['размер']);
           if (!c.params.размер) fail('пример: шрифт здесь размер=24.');
           break;
         case 'имя':
-          c.sel = selector(); c.text = text();
+          c.sel = selector(); c.text = keyedText();
           break;
         case 'слой':
           c.sel = selector(); c.direction = text();
@@ -279,19 +332,24 @@ function cmdValidate(code) {
           c.action = text().toLowerCase();
           if (!['добавить', 'убрать', 'создать'].includes(c.action)) fail('группа: добавить, убрать или создать.');
           if (c.action !== 'создать') c.sel = selector();
-          c.group = cmdParseGroup(tokens.shift());
-          if (c.group == null) fail('нужен номер группы #N.');
+          c.group = groupNumber();
           break;
         case 'масштаб':
-          if (tokens[0] === 'камеры') {
-            tokens.shift(); c.cmd = 'масштаб камеры'; c.scale = cmdParseNum(tokens.shift());
+          if (tokens[0] === 'камеры' || tokens[0] === 'камера') {
+            tokens.shift(); c.cmd = 'масштаб камеры';
+            const scaleToken = tokens.shift(), scaleMatch = String(scaleToken || '').match(/^значение=(.*)$/s);
+            c.scale = cmdParseNum(scaleMatch ? scaleMatch[1] : scaleToken);
           } else {
-            c.sel = selector(); c.scale = cmdParseNum(tokens.shift());
+            c.sel = selector();
+            const scaleToken = tokens.shift(), scaleMatch = String(scaleToken || '').match(/^значение=(.*)$/s);
+            c.scale = cmdParseNum(scaleMatch ? scaleMatch[1] : scaleToken);
           }
           if (!(c.scale > 0 && c.scale <= 20)) fail('масштаб должен быть больше 0 и не больше 20.');
           break;
         case 'повернуть':
-          c.sel = selector(); c.angle = cmdParseNum(tokens.shift());
+          c.sel = selector();
+          const angleToken = tokens.shift(), angleMatch = String(angleToken || '').match(/^угол=(.*)$/s);
+          c.angle = cmdParseNum(angleMatch ? angleMatch[1] : angleToken);
           if (c.angle === null) fail('нужен угол в градусах.');
           break;
         case 'камера': case 'нажать': case 'зажать': case 'отжать': case 'сигнал':
@@ -303,8 +361,17 @@ function cmdValidate(code) {
           break;
         case 'найти':
           c.sel = selector();
-          if (tokens[0] === 'в' && (tokens[1]?.includes('...') || tokens[1] === 'выделение')) { tokens.shift(); c.area = selector(); }
-          if (tokens.length) { word('в'); c.variable = cmdReadVariable(tokens.shift()); }
+          if (tokens[0]?.match(/^область=/i)) c.area = selector();
+          else if (tokens[0] === 'в' && (tokens[1]?.includes('...') || tokens[1] === 'выделение' || tokens[1]?.match(/^(?:коорд|область|объект)=/i))) { tokens.shift(); c.area = selector(); }
+          if (tokens.length) {
+            const save = tokens.shift();
+            if (save === 'в') c.variable = cmdReadVariable(tokens.shift());
+            else {
+              const saveMatch = String(save).match(/^сохранить=(.*)$/s);
+              if (!saveMatch) fail('ожидалось «в» или «сохранить=$переменная».');
+              c.variable = cmdReadVariable(saveMatch[1]);
+            }
+          }
           else c.variable = 'найдено';
           break;
         case 'ждать': case 'повторить':
@@ -365,12 +432,15 @@ function cmdValidate(code) {
 }
 
 function cmdReadVariable(name) {
-  if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(name || '')) throw Error('неверное имя переменной.');
-  return name;
+  const normalized = String(name || '').replace(/^\$/, '');
+  if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(normalized)) throw Error('неверное имя переменной.');
+  return normalized;
 }
 
 function cmdCheckColor(value) {
-  if (!/^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)
-      && !(typeof CSS !== 'undefined' && /^[a-z]+$/i.test(value) && CSS.supports('color', value))) throw Error('неверный цвет: «' + value + '».');
+  const hex = /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(value);
+  const rgb = /^rgba?\(\s*(?:\d{1,3}\s*,\s*){2}\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.test(value);
+  const named = typeof CSS !== 'undefined' && /^[a-z]+$/i.test(value) && CSS.supports('color', value);
+  if (!hex && !rgb && !named) throw Error('неверный цвет: «' + value + '».');
   return value;
 }

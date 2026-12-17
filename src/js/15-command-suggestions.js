@@ -72,6 +72,7 @@ const CMD_HINT_VALUES = {
   режим: ['консоль', 'окно', 'оба'],
   размер: ['12', '18', '24', '36'],
   радиус: ['1', '2', '3', '5'],
+  коорд: ['0;0', 'здесь', '~1;0'],
   текст: ['"Надпись"', '""'],
   имя: ['"имя"', '""'],
   тип: CMD_HINT_TYPES,
@@ -79,7 +80,7 @@ const CMD_HINT_VALUES = {
 };
 for (const key of ['цвет', 'контур', 'обводка']) CMD_HINT_VALUES[key] = CMD_HINT_VALUES.заливка;
 const CMD_HINT_PARAMS = {
-  поставить: ['текст', 'размер', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'],
+  поставить: ['коорд', 'текст', 'размер', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'],
   линия: ['стрелка', 'заливка', 'контур'],
   цвет: ['заливка', 'контур'],
   текст: ['размер', 'выравнивание'],
@@ -199,7 +200,7 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
     return make('Координата', CMD_HINT_COORDS.map(value => ' ' + value));
   }
   if (!token && replaceParam.length && tokens.at(-1)?.text !== '{' &&
-      !(['поставить', 'создать', 'добавить'].includes(command) && index <= 2)) {
+      !(['поставить', 'создать', 'добавить'].includes(command) && index < 2)) {
     return make('Добавить параметр', replaceParam.map(value => ' ' + value));
   }
   if (['поставить', 'создать', 'добавить'].includes(command) && index === 1 ||
@@ -279,7 +280,9 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false
   }
   const lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);
   const original = input.value;
-  cmdActiveSuggestion = automatic ? 0 : -1;
+  // Первая подсказка уже выбрана и при ручном открытии: стрелки меняют её,
+  // а Tab/Enter сразу применяют ожидаемый вариант.
+  cmdActiveSuggestion = 0;
   menu.textContent = '';
   const title = document.createElement('strong');
   title.textContent = suggestions.label;

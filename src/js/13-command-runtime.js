@@ -382,7 +382,15 @@ function cmdApplyOperation(c, ctx) {
     case 'лог': emit('msg', text()); ctx.logs.push(text()); break;
     case 'предупредить': emit('warn', text()); break;
     case 'ошибка': throw Error(text());
-    case 'печать': ctx.prints.push(text()); break;
+    case 'печать':
+      if (c.mode === 'окно') ctx.prints.push(text());
+      else {
+        const level = c.level || 'обычный';
+        if (level === 'ошибка') emit('err', text());
+        else if (level === 'предупреждение' || level === 'предупредить') emit('warn', text());
+        else { emit('msg', text()); if (level === 'лог') ctx.logs.push(text()); }
+      }
+      break;
     case 'поставить': case 'создать': case 'добавить':
       cmdCountObjects(ctx, 1); cmdPlace(c.type, coord(), c.params, ctx);
       break;

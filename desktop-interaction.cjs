@@ -102,11 +102,19 @@ assert.equal(parsed.ok,true);
 assert.equal(parsed.commands.length,2);
 assert.equal(parsed.commands[0].args[0],'текст=A');
 assert.equal(parsed.commands[1].text,'ok // not comment');
+parsed=a.cmdValidate([
+  'создать квадрат коорд=11;1 цвет=rgb(100,200,100)',
+  'линия начало=0;0 конец=5;0 стрелка=конец',
+  'копировать выделение смещение=~2;0',
+  'найти тип=кнопка область=0;0...10;10 сохранить=$кнопки',
+  'сообщить текст="Готово" режим=окно'
+].join('\n'));
+assert.equal(parsed.ok,true,parsed.errors.join('; '));
 parsed=a.cmdValidate('постваить точка 1;1');
 assert.equal(parsed.ok,false);
 assert.match(parsed.errors[0],/поставить/);
 const cmd=a.newDeco('command',0,0);
-cmd.code='поставить точка 0;0 текст="A"\nпоставить точка 1;0 текст="B"\nкопировать 0;0...0;0 в 1;0\nПечать "Готово!\\nДа"';
+cmd.code='поставить точка 0;0 текст="A"\nпоставить точка 1;0 текст="B"\nкопировать 0;0...0;0 в 1;0\nПечать режим=окно "Готово!\\nДа"';
 a.setDeco(cmd);
 a.runCommandBlock(cmd);
 assert.equal(a.getPoint(1,0).label,'A');
@@ -114,6 +122,9 @@ assert.equal(nodes.get('printText').textContent,'Готово!\nДа');
 a.undo();
 assert.equal(a.getPoint(1,0),undefined);
 assert.equal(a.getDeco(0,0).type,'command');
+cmd.code='сообщить "Уведомление"';
+a.runCommandBlock(cmd);
+assert.equal(nodes.get('cmdMessageText').textContent,'Уведомление');
 // Новые команды, проверка невыполненной ветки и предпросмотр без записи на поле.
 cmd.code = [
   'пусть шаг = 0',

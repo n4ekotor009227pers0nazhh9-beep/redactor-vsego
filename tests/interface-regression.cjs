@@ -111,7 +111,10 @@ const { createServer } = require('node:http');
     await open('command');await drag('#cmdBox','#cmdDragHeader');
     await page.locator('#cmdToggleBtn').click();await page.locator('#cmdToggleBtn').click();await settle();
     await centered('#cmdBox');
-    assert.equal(await page.locator('.settings-tree button .section-icon svg').count(),10);
+    // Вкладка «Консоль» удалена: консоль находится внутри основного раздела
+    // редактора, поэтому остаются четыре раздела командного блока и пять
+    // разделов установщика.
+    assert.equal(await page.locator('.settings-tree button .section-icon svg').count(),9);
     await page.locator('#cmdRun').click();await settle();
     assert((await saved()).d.some(d=>d.type==='circle'&&d.gx===2&&d.gy===2));
     await page.locator('#cmdText').fill('масштаб камеры 1.5');

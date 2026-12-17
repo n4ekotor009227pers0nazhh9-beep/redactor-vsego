@@ -160,7 +160,11 @@
 .cmd-files .cmd-btns :is(button, .cmd-file-label) { background: #e6f6bf; border-color: #95bb55; color: #324900; }
 #cmdHelp { background: #eee8ff; border-color: #c1adeb; color: #462787; }
 #cmdHint { background: #e1f3ff; border-color: #96c5e5; color: #064978; }
-#cmdReference .print-box { width: min(94vw, 940px); max-width: none; max-height: 89dvh; display: block; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; border-radius: 14px; }
+#cmdReference .print-box { width: min(94vw, 940px); max-width: none; max-height: 89dvh; display: block; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; border-radius: 14px; clip-path: inset(0 round 14px); }
+#cmdReference .print-box::-webkit-scrollbar { width: 10px; }
+#cmdReference .print-box::-webkit-scrollbar-track { background: transparent; }
+#cmdReference .print-box::-webkit-scrollbar-thumb { background: #9aa5b1; border: 2px solid #fff; border-radius: 10px; }
+#cmdReference .print-box { scrollbar-width: thin; scrollbar-color: #9aa5b1 transparent; }
 #cmdGuide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 5px 16px; }
 #cmdExamples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); max-height: none; align-items: start; text-align: left; }
 .cmd-example { padding: 8px; border: 1px solid #c8d6e5; border-radius: 8px; background: var(--cmd-tint, #f8fafc); min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }

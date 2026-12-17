@@ -38,8 +38,9 @@ function updateInstUI() {
     if (!s.reg.size) list.textContent = 'Групп пока нет';
     else {
       list.className = 'group-chip-list';
+      const triggerGroups = new Set(s.dec.groups || []);
       [...s.reg.keys()].sort((a, b) => a - b).forEach(num => {
-        const chip = makeGroupChip(s.reg, num, false, false);
+        const chip = makeGroupChip(s.reg, num, false, triggerGroups.has(num));
         chip.disabled = true;
         list.append(chip);
       });

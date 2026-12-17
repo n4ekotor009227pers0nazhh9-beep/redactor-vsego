@@ -116,7 +116,12 @@ function regSnap() {
 }
 function regRestore(arr) {
   groupReg = new Map();
-  arr.forEach(function (p) { groupReg.set(p[0], { parent: p[1] == null ? null : p[1] }); });
+  arr.forEach(function (p) {
+    // Старые черновики иногда сохраняли вторую часть пары как {parent: ...}.
+    // Принимаем оба формата, но в памяти держим единый числовой parent.
+    var parent = p[1] && typeof p[1] === 'object' ? p[1].parent : p[1];
+    groupReg.set(p[0], { parent: parent == null ? null : parent });
+  });
 }
 // убирает дубли и номера, которых нет в реестре; гарантирует массив groups у каждого объекта
 function sanitizeGroups() {
