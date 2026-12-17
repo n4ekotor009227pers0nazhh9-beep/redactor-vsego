@@ -170,8 +170,8 @@
 #cmdBox #cmdApply, #cmdBox #cmdCheck, .modal-box button.ok:not(#confirmYes),
 #infoOk,#ideaOk,#aboutOk { background: #4caf50 !important; color: white !important; }
 #cmdBox #cmdRun,#cmdBox #cmdRunTo,#cmdBox #cmdCoordinate,#importTextPlace { background: #fb8c00; color: white; }
-#cmdBox #cmdPreview,#cmdBox #cmdStep,#cmdBox #cmdHint,#buildExportAll,#buildExportSelection { background: #2196f3; color: white; }
-#cmdBox #cmdHelp,#cmdBox #cmdFormat { background: #8e24aa; color: white; }
+#cmdBox #cmdPreview,#cmdBox #cmdStep,#cmdBox #cmdHint,#buildExportAll,#buildExportSelection { background: #2196f3 !important; color: white !important; }
+#cmdBox #cmdHelp,#cmdBox #cmdFormat { background: #8e24aa !important; border-color: #6a1b9a !important; color: white !important; }
 #cmdBox #cmdExport,#cmdBox #cmdSaveTemplate,#logExport,.construction-actions button { background: #4caf50; color: white; }
 #cmdBox #cmdCopy { background: #fdd835; color: #111; }
 #cmdBox .cmd-file-label,.construction-actions .cmd-file-label,.log-import { background: #fb8c00; color: white; }

@@ -295,7 +295,11 @@ function cmdOrigin(selector, items, ctx) {
 function cmdPlace(type, coord, params, ctx) {
   const { gx, gy } = coord;
   const collection = type === 'point' ? points : decorations;
-  if (['false', 'нет'].includes(params.поверх) && collection.has(key(gx, gy))) return;
+  const occupied = collection.has(key(gx, gy));
+  if (occupied && ['false', 'нет'].includes(params.поверх)) return;
+  if (occupied && !['true', 'да'].includes(params.поверх)) {
+    throw Error('Координата ' + gx + ';' + gy + ' уже занята объектом того же типа. Используйте поверх=true или замените объект явно.');
+  }
   const item = type === 'point'
     ? { gx, gy, label: '1', fontSize: textBaseFont, color: '#000', strokeColor: null, labelColor: '#fff', labelStrokeColor: '#000', textDir: defaultTextDir, groups: [] }
     : newDeco(type, gx, gy);

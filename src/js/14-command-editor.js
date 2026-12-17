@@ -107,7 +107,7 @@ function cmdConsoleLines(lines) {
 
 function openCommandSettings(dec) {
   commandTarget = dec;
-  showSettingsPage('cmdDebug');
+  showSettingsPage('cmdOutput');
   $('cmdText').value = dec.code || '';
   $('cmdSafe').checked = !!dec.commandSafe;
   $('cmdBox').classList.remove('minimized'); $('cmdOverlay').classList.remove('minimized');
