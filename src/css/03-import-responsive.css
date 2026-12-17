@@ -57,7 +57,9 @@
   --control-size: clamp(32px, 5.2dvh, 50px);
   --control-gap: clamp(4px, 1dvh, 10px);
   right: max(10px, env(safe-area-inset-right, 0px));
-  bottom: clamp(8px, calc(var(--bottom-bar-height) + 10px), calc(100dvh - 4 * var(--control-size) - 3 * var(--control-gap) - 6px));
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
   flex-direction: column;
   gap: var(--control-gap);
 }

@@ -131,12 +131,10 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     it.textContent = isGrp ? 'Группы блоков' : 'Установщик';
     g.appendChild(it);
   } else if (t === 'command') {
-    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -19, y: -19, width: 38, height: 38, rx: 6, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
-    g.appendChild(mk('rect', { x: -16, y: -16, width: 32, height: 32, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    [['Командный', -27], ['блок', -19]].forEach(function (r) {
-      var tt = mk('text', { x: 0, y: r[1], 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 7, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 1.8, 'paint-order': 'stroke', 'pointer-events': 'none' });
-      tt.textContent = r[0]; g.appendChild(tt);
-    });
+    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -17, y: -10, width: 34, height: 34, rx: 5, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
+    g.appendChild(mk('rect', { x: -14, y: -7, width: 28, height: 28, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    var tt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 5.2, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
+    tt.textContent = 'Командный блок'; g.appendChild(tt);
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
     if (isEdited && !opts.forceColor) {
