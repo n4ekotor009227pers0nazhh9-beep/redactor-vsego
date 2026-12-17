@@ -809,6 +809,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #selectActions .dot { width:4px;height:4px; }
 #colorChoiceButtons svg { flex:none;width:20px;height:20px; }
 @media(pointer:coarse){#selectActions .select-buttons-wrapper button{min-height:38px;}}
+/* Действия настроек занимают ширину подписи, включая узкие экраны. */
+#instBox .inst-line .inst-btn { flex:0 0 auto !important;width:auto;max-width:100%;padding:6px 10px;min-height:30px;font-size:13px; }
+#instBox .inst-line { flex-wrap:wrap;gap:6px; }
+#instBox #instGrpParentBox > button { align-self:flex-start;padding:6px 10px; }
+@media(pointer:coarse){#instBox .inst-line .inst-btn{min-height:38px;}}
 </style>
 </head>
 <body>
