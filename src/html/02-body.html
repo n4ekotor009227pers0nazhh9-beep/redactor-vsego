@@ -473,6 +473,21 @@
   </div>
   <div id="cmdCoordinateBar" hidden><span role="status" id="cmdCoordinateStatus"></span><button id="cmdCoordinateCancel">Отмена</button></div>
   <div id="cmdSuggestions" role="dialog" aria-label="Подсказки к коду" hidden></div>
+  <div id="cmdColorPicker" role="dialog" aria-label="Выбор цвета" hidden>
+    <strong>Цвет</strong>
+    <div class="cmd-color-preview-row"><span id="cmdColorPreview" aria-hidden="true"></span><output id="cmdColorOutput">#1768b5</output></div>
+    <div id="cmdColorSV" class="cmd-color-sv" role="slider" aria-label="Насыщенность и яркость" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i></i></div>
+    <div class="cmd-color-axis-labels"><span>Насыщенность</span><span>Яркость</span></div>
+    <div id="cmdColorHue" class="cmd-color-strip cmd-color-hue" role="slider" aria-label="Оттенок" aria-valuemin="0" aria-valuemax="360" tabindex="0"><i></i></div>
+    <div id="cmdColorAlpha" class="cmd-color-strip cmd-color-alpha" role="slider" aria-label="Прозрачность" aria-valuemin="0" aria-valuemax="1" aria-valuestep="0.01" tabindex="0"><i></i></div>
+    <div class="cmd-color-fields">
+      <label>R<input id="cmdColorR" type="number" min="0" max="255" step="1" inputmode="numeric"></label>
+      <label>G<input id="cmdColorG" type="number" min="0" max="255" step="1" inputmode="numeric"></label>
+      <label>B<input id="cmdColorB" type="number" min="0" max="255" step="1" inputmode="numeric"></label>
+      <label>A<input id="cmdColorA" type="number" min="0" max="1" step="0.01" inputmode="decimal"></label>
+    </div>
+    <div class="cmd-color-actions"><button id="cmdColorCancel" type="button">Закрыть</button><button id="cmdColorApply" type="button">Вставить</button></div>
+  </div>
 </div>
 
 <div id="logReadModal" class="modal-overlay">

@@ -428,6 +428,7 @@ for (const [label, code] of CMD_EXAMPLES) {
   $('cmdExamples').appendChild(example);
 }
 $('cmdCoordinate').addEventListener('click', () => {
+  if (typeof cmdCloseColorPicker === 'function') cmdCloseColorPicker();
   commandPicking = true;
   commandCoordinate = null;
   $('cmdCoordinateStatus').textContent = '0/2 · Нажмите на нужную клетку';
@@ -440,6 +441,7 @@ $('cmdCoordinateCancel').addEventListener('click', () => {
   render();
 });
 $('cmdToggleBtn').addEventListener('click', () => {
+  if (typeof cmdCloseColorPicker === 'function') cmdCloseColorPicker();
   stopCommandCoordinate();
   const minimized = $('cmdBox').classList.toggle('minimized');
   $('cmdOverlay').classList.toggle('minimized', minimized);
@@ -447,7 +449,7 @@ $('cmdToggleBtn').addEventListener('click', () => {
 });
 $('cmdCloseBtn').addEventListener('click', () => {
   const close = () => {
-    $('cmdOverlay').classList.remove('show'); $('cmdSuggestions').hidden = true; commandTarget = null;
+    $('cmdOverlay').classList.remove('show'); $('cmdSuggestions').hidden = true; if (typeof cmdCloseColorPicker === 'function') cmdCloseColorPicker(); commandTarget = null;
     stopCommandCoordinate(); clearCommandPreview(); render();
   };
   if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {

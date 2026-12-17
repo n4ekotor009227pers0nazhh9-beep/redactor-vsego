@@ -41,7 +41,7 @@ const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||
 const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>0},requestAnimationFrame:()=>1,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
-  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
+  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getCommandResults:block=>commandResults.get(block)||[],isCommandRunning:()=>commandRunning,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
   setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
@@ -258,6 +258,27 @@ assert(!commandMenu.values.some(value => /^(?:поставить|добавит�
 assert(a.cmdSuggestionsFor('создать круг ', 2, false).values.some(value => value.trim() === 'коорд=здесь'));
 assert(a.cmdSuggestionsFor('$', 0, false).values.includes('$значение = 0'));
 assert(a.cmdSuggestionsFor('$аб = ', 2, false).values.includes(' 1'));
+const parsedColor = a.cmdColorParse('#33669980');
+assert.equal(parsedColor.r, 51); assert.equal(parsedColor.g, 102); assert.equal(parsedColor.b, 153); assert.equal(parsedColor.format, 'hex');
+assert.equal(parsedColor.a, 128 / 255);
+assert.equal(a.cmdColorFormat({ r: 51, g: 102, b: 153, a: 0.5, format: 'rgb' }), 'rgba(51,102,153,0.5)');
+assert.equal(a.cmdColorFormat({ r: 51, g: 102, b: 153, a: 1, format: 'hex' }), '#336699');
+const hsvBlue = a.cmdColorRgbToHsv(0, 0, 255);
+assert(Math.abs(hsvBlue.h - 240) < 1e-9 && Math.abs(hsvBlue.s - 1) < 1e-9 && Math.abs(hsvBlue.v - 1) < 1e-9);
+const rgbBlue = a.cmdColorHsvToRgb(hsvBlue.h, hsvBlue.s, hsvBlue.v);
+assert.equal(rgbBlue.r, 0); assert.equal(rgbBlue.g, 0); assert.equal(rgbBlue.b, 255);
+const bodyHints = a.cmdSuggestionsFor('если 1 == 1 {', 5, false).values;
+assert(bodyHints.every(value => value.trim().length > 0), 'многострочные подсказки не должны быть пустыми');
+const colorEditor = nodes.get('cmdText');
+colorEditor.value = 'создать квадрат заливка=#'; colorEditor.selectionStart = colorEditor.selectionEnd = colorEditor.value.length;
+a.cmdSuggestionsAtCursor(false);
+assert.equal(nodes.get('cmdColorPicker').hidden, false, 'палитра должна открываться для # в параметре цвета');
+nodes.get('cmdColorCancel').emit('click');
+assert.equal(nodes.get('cmdColorPicker').hidden, true);
+colorEditor.value = 'контур последнее #'; colorEditor.selectionStart = colorEditor.selectionEnd = colorEditor.value.length;
+a.cmdSuggestionsAtCursor(false);
+assert.equal(nodes.get('cmdColorPicker').hidden, false, 'палитра должна работать и для позиционного цвета');
+nodes.get('cmdColorCancel').emit('click');
 assert(a.cmdSuggestionsFor('печать ', 1, false).values.some(value => value.trim().startsWith('текст=')));
 for (const alias of ['лог', 'ошибка', 'предупредить']) {
   assert(a.cmdSuggestionsFor(alias + ' ', 1, false).values.some(value => value.trim().startsWith('текст=')), alias + ': no text hint');

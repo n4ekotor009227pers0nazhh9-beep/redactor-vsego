@@ -2,7 +2,7 @@ const CMD_GUIDE = [
   ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Активировать» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
   ['Координаты и ошибки', 'Координаты принимаются в двух видах: X;Y и X,Y. Например, «создать круг коорд=20,20». Если в коде есть ошибки, «Активировать» не запускает блок и показывает окно ошибки; после исправления нажмите «Проверить» или активируйте его снова.'],
   ['Актуальный синтаксис', 'Цель действия задаётся типом, координатой, группой или их сочетанием: «цвет квадрат коорд=30;0 заливка=#ad2839». «#1» — номер группы, не номер объекта. Переменная задаётся строкой «$имя = выражение» и затем используется как «$имя» в условиях, координатах, параметрах и поиске; в тексте доступны формы «{имя}» и «{$имя}». Старые примеры с позиционной целью следует переписать через «коорд=», «тип=», «область=», «группа=» или название типа. Несколько условий цели выбирают их пересечение.'],
-  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. После условия предлагаются операторы, значения и открывающая скобка; после «{» — тело блока с закрывающей «}», а после «}» — ветка «} иначе {». Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
+  ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Tab или Enter применяют выделенный вариант, Esc закрывает список. После условия предлагаются операторы, значения и открывающая скобка; после «{» — тело блока с закрывающей «}», а после «}» — ветка «} иначе {». Многострочные варианты показываются с переносами и отступами. При вводе «#» или «rgb» в параметре цвета открывается палитра с оттенком, насыщенностью, яркостью, прозрачностью и точными каналами R/G/B/A. Если подсказка открылась автоматически, первым выделен верхний вариант. ПКМ по слову открывает варианты замены. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
   ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать отступы» ставит два пробела на каждый уровень внутри фигурных скобок. Например, строка внутри «если» получит два пробела. «Вставить координату» отмечает клетку при первом нажатии и вставляет координату при втором нажатии по той же клетке.'],
   ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В свои объекты» сохраняет шаблон из черновика. Он появится в третьей вкладке с плюсом. Чтобы поставить его на поле, выберите карточку и дважды нажмите на нужную клетку. «Загрузить код» читает файл TXT в черновик.'],
   ['Безопасный режим и консоль', 'Безопасный режим защищает сам блок и просит подтвердить массовое изменение. Нажмите на сообщение консоли, чтобы перейти на его строку. Код примеров можно прочитать в этом окне и отдельно скопировать.']
@@ -194,6 +194,170 @@ function cmdCheckConditionSelector(value) {
   try { return !!cmdReadSelector([value]); } catch (_) { return false; }
 }
 
+const CMD_COLOR_KEYS = new Set(['цвет', 'заливка', 'контур', 'обводка']);
+const CMD_COLOR_FALLBACK = { r: 23, g: 104, b: 181, a: 1 };
+let cmdColorSession = null;
+
+function cmdColorClamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+function cmdColorParse(value) {
+  const raw = String(value || '').trim().toLowerCase();
+  if (/^#/.test(raw)) {
+    const body = raw.slice(1);
+    if (/^[\da-f]{3,4}$/.test(body) || /^[\da-f]{6}(?:[\da-f]{2})?$/.test(body)) {
+      const expanded = body.length <= 4 ? body.split('').map(ch => ch + ch).join('') : body;
+      return {
+        r: parseInt(expanded.slice(0, 2), 16), g: parseInt(expanded.slice(2, 4), 16), b: parseInt(expanded.slice(4, 6), 16),
+        a: expanded.length === 8 ? parseInt(expanded.slice(6, 8), 16) / 255 : 1, format: 'hex'
+      };
+    }
+  }
+  const rgb = raw.match(/^rgba?\((.*)\)$/i);
+  if (rgb) {
+    const parts = rgb[1].split(',').map(part => part.trim());
+    if ((parts.length === 3 || parts.length === 4) && parts.slice(0, 3).every(part => /^\d+$/.test(part))) {
+      const channels = parts.slice(0, 3).map(Number);
+      if (channels.every(channel => channel <= 255)) {
+        const alpha = parts.length === 4 ? Number(parts[3]) : 1;
+        if (Number.isFinite(alpha) && alpha >= 0 && alpha <= 1) return { r: channels[0], g: channels[1], b: channels[2], a: alpha, format: 'rgb' };
+      }
+    }
+  }
+  return { ...CMD_COLOR_FALLBACK, format: /^rgba?/i.test(raw) ? 'rgb' : /^#/.test(raw) ? 'hex' : 'hex' };
+}
+
+function cmdColorRgbToHsv(r, g, b, oldHue = 210) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
+  let hue = oldHue;
+  if (delta) {
+    if (max === r) hue = 60 * (((g - b) / delta) % 6);
+    else if (max === g) hue = 60 * ((b - r) / delta + 2);
+    else hue = 60 * ((r - g) / delta + 4);
+    if (hue < 0) hue += 360;
+  }
+  return { h: hue, s: max ? delta / max : 0, v: max };
+}
+
+function cmdColorHsvToRgb(h, s, v) {
+  const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+}
+
+function cmdColorFormat(state) {
+  const r = Math.round(cmdColorClamp(state.r, 0, 255)), g = Math.round(cmdColorClamp(state.g, 0, 255)), b = Math.round(cmdColorClamp(state.b, 0, 255));
+  const a = Math.round(cmdColorClamp(state.a, 0, 1) * 100) / 100;
+  if (state.format === 'rgb') return a >= 0.999 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${a})`;
+  const hex = [r, g, b].map(channel => channel.toString(16).padStart(2, '0')).join('');
+  return a >= 0.999 ? '#' + hex : '#' + hex + Math.round(a * 255).toString(16).padStart(2, '0');
+}
+
+function cmdColorContext(source, offset, tokens) {
+  const token = tokens.find(item => offset >= item.start && offset <= item.end);
+  if (!token) return null;
+  const match = token.text.match(/^([\p{L}_-]+)=(.*)$/u);
+  if (match && CMD_COLOR_KEYS.has(match[1].toLowerCase()) && /^(?:#|rgba?)/i.test(match[2])) {
+    return { token, value: match[2], valueStart: token.start + match[1].length + 1, valueEnd: token.end };
+  }
+  const command = tokens[0]?.text.toLowerCase();
+  if (['контур', 'заливка'].includes(command) && /^(?:#|rgba?)/i.test(token.text)) {
+    return { token, value: token.text, valueStart: token.start, valueEnd: token.end };
+  }
+  return null;
+}
+
+function cmdColorSync() {
+  if (!cmdColorSession) return;
+  const state = cmdColorSession;
+  const preview = $('cmdColorPreview'), output = $('cmdColorOutput'), sv = $('cmdColorSV'), hue = $('cmdColorHue'), alpha = $('cmdColorAlpha');
+  const rgb = `rgb(${Math.round(state.r)},${Math.round(state.g)},${Math.round(state.b)})`;
+  preview.style.backgroundColor = `rgba(${Math.round(state.r)},${Math.round(state.g)},${Math.round(state.b)},${state.a})`;
+  output.textContent = cmdColorFormat(state);
+  sv.style.backgroundImage = 'linear-gradient(to bottom,#0000,#000),linear-gradient(to right,#fff,' + rgb + ')';
+  alpha.style.setProperty('--cmd-alpha-color', rgb);
+  sv.querySelector('i').style.left = (state.s * 100) + '%'; sv.querySelector('i').style.top = ((1 - state.v) * 100) + '%';
+  hue.querySelector('i').style.left = (state.h / 360 * 100) + '%';
+  alpha.querySelector('i').style.left = (state.a * 100) + '%';
+  $('cmdColorR').value = String(Math.round(state.r)); $('cmdColorG').value = String(Math.round(state.g));
+  $('cmdColorB').value = String(Math.round(state.b)); $('cmdColorA').value = String(Math.round(state.a * 100) / 100);
+  sv.setAttribute('aria-valuenow', Math.round(state.s * 100)); hue.setAttribute('aria-valuenow', Math.round(state.h)); alpha.setAttribute('aria-valuenow', String(Math.round(state.a * 100) / 100));
+}
+
+function cmdColorSetRgb(r, g, b, a = cmdColorSession?.a ?? 1) {
+  if (!cmdColorSession) return;
+  const hsv = cmdColorRgbToHsv(r, g, b, cmdColorSession.h);
+  Object.assign(cmdColorSession, { r, g, b, a: cmdColorClamp(a, 0, 1), ...hsv });
+  cmdColorSync();
+}
+
+function cmdColorPointer(element, event, kind) {
+  if (!cmdColorSession) return;
+  const rect = element.getBoundingClientRect();
+  const x = cmdColorClamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+  const y = cmdColorClamp((event.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+  if (kind === 'sv') {
+    cmdColorSession.s = x; cmdColorSession.v = 1 - y;
+    Object.assign(cmdColorSession, cmdColorHsvToRgb(cmdColorSession.h, cmdColorSession.s, cmdColorSession.v));
+    cmdColorSync();
+  } else if (kind === 'hue') {
+    cmdColorSession.h = x * 360;
+    Object.assign(cmdColorSession, cmdColorHsvToRgb(cmdColorSession.h, cmdColorSession.s, cmdColorSession.v));
+    cmdColorSync();
+  } else cmdColorSetRgb(cmdColorSession.r, cmdColorSession.g, cmdColorSession.b, x);
+}
+
+function cmdColorBindAxis(id, kind) {
+  const element = $(id); let dragging = false;
+  const update = event => { event.preventDefault(); cmdColorPointer(element, event, kind); };
+  element.addEventListener('pointerdown', event => { if (event.button > 0) return; dragging = true; element.setPointerCapture?.(event.pointerId); update(event); });
+  element.addEventListener('pointermove', event => { if (dragging) update(event); });
+  element.addEventListener('pointerup', () => { dragging = false; }); element.addEventListener('pointercancel', () => { dragging = false; });
+  element.addEventListener('keydown', event => {
+    if (!cmdColorSession || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const dir = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+    if (kind === 'hue') cmdColorSession.h = (cmdColorSession.h + dir * 5 + 360) % 360;
+    else if (kind === 'alpha') cmdColorSession.a = cmdColorClamp(cmdColorSession.a + dir * .01, 0, 1);
+    else {
+      cmdColorSession.s = cmdColorClamp(cmdColorSession.s + (event.key === 'ArrowLeft' ? -.01 : event.key === 'ArrowRight' ? .01 : 0), 0, 1);
+      cmdColorSession.v = cmdColorClamp(cmdColorSession.v + (event.key === 'ArrowUp' ? .01 : event.key === 'ArrowDown' ? -.01 : 0), 0, 1);
+    }
+    Object.assign(cmdColorSession, cmdColorHsvToRgb(cmdColorSession.h, cmdColorSession.s, cmdColorSession.v)); cmdColorSync();
+  });
+}
+
+function cmdOpenColorPicker(context, line, left, top) {
+  const parsed = cmdColorParse(context.value), hsv = cmdColorRgbToHsv(parsed.r, parsed.g, parsed.b);
+  const input = $('cmdText'), rows = input.value.split('\n'), lineStart = rows.slice(0, line).reduce((sum, row) => sum + row.length + 1, 0);
+  cmdColorSession = { ...parsed, ...hsv, line, start: lineStart + context.valueStart, end: lineStart + context.valueEnd };
+  $('cmdSuggestions').hidden = true; cmdColorPicker.hidden = false; cmdColorSync();
+  placePanelInViewport(cmdColorPicker, left, top);
+}
+
+function cmdCloseColorPicker() { cmdColorSession = null; cmdColorPicker.hidden = true; }
+
+const cmdColorPicker = $('cmdColorPicker');
+cmdColorBindAxis('cmdColorSV', 'sv'); cmdColorBindAxis('cmdColorHue', 'hue'); cmdColorBindAxis('cmdColorAlpha', 'alpha');
+for (const id of ['cmdColorR', 'cmdColorG', 'cmdColorB', 'cmdColorA']) $(id).addEventListener('input', () => {
+  if (!cmdColorSession) return;
+  const value = id === 'cmdColorA' ? cmdColorClamp(Number($(id).value) || 0, 0, 1) : cmdColorClamp(Number($(id).value) || 0, 0, 255);
+  const next = { r: cmdColorSession.r, g: cmdColorSession.g, b: cmdColorSession.b, a: cmdColorSession.a };
+  next[id === 'cmdColorA' ? 'a' : id.slice(-1).toLowerCase()] = value; cmdColorSetRgb(next.r, next.g, next.b, next.a);
+});
+$('cmdColorCancel').addEventListener('click', () => { cmdCloseColorPicker(); $('cmdText').focus(); });
+$('cmdColorApply').addEventListener('click', () => {
+  if (!cmdColorSession) return;
+  const input = $('cmdText'); input.setRangeText(cmdColorFormat(cmdColorSession), cmdColorSession.start, cmdColorSession.end, 'end');
+  cmdCloseColorPicker(); input.focus(); input.dispatchEvent(new Event('input'));
+});
+
 function cmdSuggestionsFor(source, tokenIndex, valueOnly) {
   const tokens = commandLineTokens(source);
   const head = tokens[0]?.text === '}' ? 1 : 0;
@@ -377,7 +541,7 @@ function cmdSuggestionIcon(value, label) {
   }
   const swatch = /#[\da-f]{6}\b/i.exec(str);
   if (swatch) { icon.style.background = swatch[0]; icon.classList.add('cmd-swatch'); return icon; }
-  icon.textContent = /координат|адрес/i.test(label) ? '⌖' : /групп/i.test(label) ? '#'
+  icon.textContent = value.includes('\n') ? '↳' : /координат|адрес/i.test(label) ? '⌖' : /групп/i.test(label) ? '#'
     : /число|значение · размер|радиус/i.test(label) ? '123' : /текст/i.test(label) ? 'Aa'
     : str.includes('=') && key ? '=' : /команда/i.test(label) ? '›_' : '⋯';
   return icon;
@@ -385,6 +549,7 @@ function cmdSuggestionIcon(value, label) {
 
 function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false, offset = 0) {
   const input = $('cmdText'), menu = $('cmdSuggestions');
+  cmdCloseColorPicker();
   const rows = input.value.split('\n'), source = rows[line];
   if (source === undefined) return;
   const suggestions = cmdSuggestionsFor(source, tokenIndex, valueOnly);
@@ -413,8 +578,10 @@ function cmdOpenSuggestions(line, tokenIndex, valueOnly, x, y, automatic = false
       : /координат|адрес/i.test(suggestions.label) ? 'camera'
       : /групп/i.test(suggestions.label) ? 'trigger' : 'control';
     button.className = 'cmd-cat-' + category + (valueIndex === cmdActiveSuggestion ? ' selected' : '');
+    if (value.includes('\n')) button.classList.add('cmd-multiline');
     const caption = document.createElement('span');
-    caption.textContent = value.split('\n')[0].trim();
+    caption.className = 'cmd-suggestion-caption';
+    caption.textContent = value.replace(/^\n/, '');
     button.appendChild(cmdSuggestionIcon(value, suggestions.label));
     button.appendChild(caption);
     button.addEventListener('pointerdown', event => { if (event.pointerType === 'mouse') event.preventDefault(); });
@@ -447,6 +614,12 @@ function cmdSuggestionsAtCursor(automatic = false) {
   const mirrorRow = $('cmdHighlight').children[line];
   const tokenBox = mirrorRow?.querySelector('[data-token="' + token + '"]')?.getBoundingClientRect() || mirrorRow?.getBoundingClientRect() || inputBox;
   if (automatic && (tokenBox.bottom < inputBox.top || tokenBox.bottom > inputBox.bottom)) return;
+  const colorContext = cmdColorContext(source, offset, tokens);
+  if (colorContext) {
+    cmdOpenColorPicker(colorContext, line, Math.max(inputBox.left + 8, tokenBox.left), tokenBox.bottom);
+    return;
+  }
+  cmdCloseColorPicker();
   const equal = tokens[token]?.text.indexOf('=') ?? -1;
   cmdOpenSuggestions(line, token < 0 ? tokens.length : token, equal > 0 && offset > tokens[token].start + equal,
     Math.max(inputBox.left + 8, tokenBox.left), tokenBox.bottom, automatic, offset);
@@ -477,6 +650,7 @@ $('cmdText').addEventListener('input', event => {
 $('cmdText').addEventListener('keydown', event => {
   if (event.ctrlKey && event.code === 'Space') { event.preventDefault(); cmdSuggestionsAtCursor(); return; }
   const menu = $('cmdSuggestions');
+  if (!cmdColorPicker.hidden && event.key === 'Escape') { event.preventDefault(); cmdCloseColorPicker(); $('cmdText').focus(); return; }
   if (menu.hidden) return;
   if (event.key === 'Escape') { event.preventDefault(); menu.hidden = true; return; }
   const buttons = Array.from(menu.querySelectorAll('button'));
@@ -507,8 +681,9 @@ $('cmdSuggestions').addEventListener('keydown', event => {
   }
 });
 document.addEventListener('pointerdown', event => {
-  if (!$('cmdSuggestions').contains(event.target) && event.target !== $('cmdHint')) {
+  if (!$('cmdSuggestions').contains(event.target) && !$('cmdColorPicker').contains(event.target) && event.target !== $('cmdHint')) {
     clearTimeout(cmdAutoTimer);
     $('cmdSuggestions').hidden = true;
+    cmdCloseColorPicker();
   }
 });
