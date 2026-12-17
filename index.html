@@ -814,6 +814,14 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instBox .inst-line { flex-wrap:wrap;gap:6px; }
 #instBox #instGrpParentBox > button { align-self:flex-start;padding:6px 10px; }
 @media(pointer:coarse){#instBox .inst-line .inst-btn{min-height:38px;}}
+#groupEntries.group-chip-list { display:flex; flex-wrap:wrap; gap:7px; padding:4px 0; }
+#groupEntries.group-chip-list .grp-item { width:42px; min-height:38px; padding:4px; border:1px solid #c9a000; border-radius:7px; font-size:11px; font-weight:800; line-height:1.1; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+#groupEntries.group-chip-list .grp-item:disabled { opacity:1; cursor:default; }
+#groupEntries.group-chip-list .grp-item.gold { background:#ffc107; color:#111; border-color:#c9a000; }
+#groupEntries.group-chip-list .grp-item.parent { background:#c2185b; color:#fff; border-color:#880e4f; }
+#groupEntries.group-chip-list .grp-item.child { background:#fff; color:#111; border-color:#999; }
+#groupEntries.group-chip-list .grp-item.member { box-shadow:inset 0 0 0 3px #000; }
+#groupEntries.group-chip-list .sub { font-size:7px; font-weight:600; }
 </style>
 </head>
 <body>
@@ -4070,6 +4078,46 @@ function ancestorsOf(reg, n) {
   while (cur != null && !out.has(cur)) { out.add(cur); cur = reg.get(cur) ? reg.get(cur).parent : null; }
   return out;
 }
+function groupGraphValid(reg) {
+  var valid = true;
+  reg.forEach(function (entry, n) {
+    if (!entry || entry.parent == null) return;
+    if (!reg.has(entry.parent) || entry.parent === n || ancestorsOf(reg, entry.parent).has(n)) valid = false;
+  });
+  return valid;
+}
+function triggerHierarchyValid(reg, parent, subs) {
+  if (parent == null) return true;
+  if (!reg.has(parent)) return false;
+  var seen = new Set([parent]);
+  for (var i = 0; i < subs.length; i++) {
+    var n = subs[i];
+    if (!reg.has(n) || n === parent || ancestorsOf(reg, n).has(parent) || seen.has(n)) return false;
+    seen.add(n);
+  }
+  return true;
+}
+function normalizeGroupMembership(reg) {
+  var valid = new Set(reg.keys());
+  allObjs().forEach(function (obj) { obj.groups = (obj.groups || []).filter(function (n) { return valid.has(n); }); });
+}
+function groupRole(reg, n) {
+  var e = reg.get(n), parent = e && e.parent != null ? e.parent : null;
+  var hasChildren = false;
+  reg.forEach(function (v) { if (v && v.parent === n) hasChildren = true; });
+  return { parent: parent, hasChildren: hasChildren };
+}
+function makeGroupChip(reg, n, selected, member) {
+  var b = document.createElement('button'), role = groupRole(reg, n);
+  var cls = role.hasChildren ? 'parent' : role.parent != null ? 'child' : 'gold';
+  b.type = 'button';
+  b.className = 'grp-item ' + cls + (selected ? ' sel' : '') + (member ? ' member' : '');
+  b.dataset.group = String(n);
+  b.title = role.parent != null ? 'Группа #' + n + ', родитель #' + role.parent : 'Группа #' + n;
+  b.appendChild(document.createTextNode('#' + n));
+  if (role.parent != null) { var sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = 'родитель #' + role.parent; b.appendChild(sub); }
+  return b;
+}
 function closeGrpDialog() { grpDlg = null; $('grpModal').classList.remove('show'); }
 function renderGrpList() {
   var d = grpDlg; if (!d) return;
@@ -4091,11 +4139,7 @@ function renderGrpList() {
   }
   var frag = document.createDocumentFragment();
   list.forEach(function (n) {
-    var e = d.reg.get(n), b = document.createElement('button');
-    var cls = parents.has(n) ? 'parent' : ((e && e.parent != null) ? 'child' : 'gold');
-    b.className = 'grp-item ' + cls + (n >= 10000 ? ' long' : '') + (d.sel.has(n) ? ' sel' : '') + (d.mode === 'create' ? ' dim' : '');
-    b.appendChild(document.createTextNode('#' + n));
-    if (e && e.parent != null) { var sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = '(#' + e.parent + ')'; b.appendChild(sub); }
+    var b = makeGroupChip(d.reg, n, d.sel.has(n), d.memberSet && d.memberSet.has(n));
     b.addEventListener('click', function () {
       if (d.mode === 'create' || d.mode === 'view') return;
       if (d.onPick) { showConfirm(d.confirmTitle, d.confirmText, function () { d.onPick(n); renderGrpList(); }, 'Да', 'Нет'); return; }
@@ -4110,7 +4154,7 @@ function renderGrpList() {
 }
 function openGrpDialog(o) {
   grpDlg = { mode: o.mode, reg: o.reg, listFn: o.listFn, multi: !!o.multi, allowNew: !!o.allowNew, onDone: o.onDone, onPick: o.onPick,
-    confirmTitle: o.confirmTitle, confirmText: o.confirmText, emptyText: o.emptyText, sel: new Set(o.preSel || []), query: '', newNums: [] };
+    confirmTitle: o.confirmTitle, confirmText: o.confirmText, emptyText: o.emptyText, sel: new Set(o.preSel || []), memberSet: new Set(o.members || []), query: '', newNums: [] };
   $('grpTitle').textContent = o.title;
   $('grpNewRow').style.display = o.allowNew ? '' : 'none';
   $('grpDone').style.display = o.hideDone ? 'none' : '';
@@ -4165,7 +4209,7 @@ $('grpDone').addEventListener('click', function () {
 function openAddToGroups(obj) {
   var cur = (obj.groups || []).slice();
   openGrpDialog({
-    mode: 'add', title: 'В какие группы добавить объект?', reg: cloneReg(groupReg), multi: true, allowNew: true,
+    mode: 'add', title: 'В какие группы добавить объект?', reg: cloneReg(groupReg), multi: true, allowNew: true, members: cur,
     emptyText: 'Объект уже состоит во всех группах.',
     listFn: function (d) { var a = []; d.reg.forEach(function (v, k) { if (cur.indexOf(k) === -1) a.push(k); }); return a; },
     onDone: function (r) {
@@ -4182,7 +4226,7 @@ function openAddToGroups(obj) {
 }
 function openRemoveFromGroups(obj) {
   openGrpDialog({
-    mode: 'remove', title: 'Выберите группу, из которой хотите убрать объект', reg: groupReg, hideDone: true,
+    mode: 'remove', title: 'Выберите группу, из которой хотите убрать объект', reg: groupReg, hideDone: true, members: obj.groups || [],
     emptyText: 'Объект не состоит ни в одной группе.',
     listFn: function () { return (obj.groups || []).slice(); },
     confirmTitle: 'Убрать из группы?', confirmText: 'Вы точно хотите убрать объект из этой группы?',
@@ -4223,7 +4267,7 @@ function addGroupRows(wrapper, obj) {
 // только просмотр: поиск, цвета групп, «Выйти»
 function openViewGroups(obj) {
   openGrpDialog({
-    mode: 'view', title: 'Объект состоит в группах', reg: groupReg, hideDone: true, cancelText: 'Выйти',
+    mode: 'view', title: 'Объект состоит в группах', reg: groupReg, hideDone: true, cancelText: 'Выйти', members: obj.groups || [],
     listFn: function () { return (obj.groups || []).slice(); }
   });
 }
@@ -4278,11 +4322,15 @@ function updateInstUI() {
     $('instGrpPicked').textContent = 'Область: ' + (s.g1 && s.g2 ? fmtXY(s.g1.gx, s.g1.gy) + ' — ' + fmtXY(s.g2.gx, s.g2.gy) : 'не задана') + ' · Объектов в списке: ' + targets.length;
     $('instGrpTotal').textContent = s.reg.size;
     const list = $('groupEntries');
-    list.textContent = s.reg.size ? '' : 'Групп пока нет';
-    for (const [num, data] of [...s.reg].sort((a, b) => a[0] - b[0])) {
-      const row = document.createElement('div');
-      row.textContent = 'Группа #' + num + (data.parent == null ? '' : ' · Родитель #' + data.parent);
-      list.append(row);
+    list.textContent = '';
+    if (!s.reg.size) list.textContent = 'Групп пока нет';
+    else {
+      list.className = 'group-chip-list';
+      [...s.reg.keys()].sort((a, b) => a - b).forEach(num => {
+        const chip = makeGroupChip(s.reg, num, false, false);
+        chip.disabled = true;
+        list.append(chip);
+      });
     }
     $('clearGroupArea').hidden = !g.next || !s.g1;
     $('instGrpPicked').hidden = !g.next;
@@ -4451,6 +4499,7 @@ $('instGrpParentBtn').addEventListener('click', function () {
     listFn: function (d) { return Array.from(d.reg.keys()); },
     onDone: function (r) {
       var p = r.sel[0];
+      if (p == null) return;
       s.gopt.parent = p;
       var anc = ancestorsOf(s.reg, p);
       s.gopt.subs = s.gopt.subs.filter(function (x) { return x !== p && !anc.has(x); });
@@ -4499,6 +4548,7 @@ function finishGroup(s) {
   var dec = s.dec, g = s.gopt;
   if (g.parent != null && !s.reg.has(g.parent)) g.parent = null;
   g.subs = g.subs.filter(function (n) { return s.reg.has(n) && n !== g.parent; });
+  if (!groupGraphValid(s.reg) || (g.parentOn && !triggerHierarchyValid(s.reg, g.parent, g.subs))) { showInfo('Неверная иерархия', 'Нельзя создать циклическую связь между группами.'); return; }
   if (g.parentOn) {
     if (g.parent == null) { showInfo('Не выбрана родительская группа', 'Нажмите «Родительская группа» и выберите группу из существующих.'); return; }
     if (g.subs.length < 2) { showInfo('Мало подчиняемых групп', 'Нажмите «Список подчиняемых групп» и выберите минимум 2 группы.'); return; }
@@ -4520,6 +4570,7 @@ function finishGroup(s) {
       allObjs().forEach(strip);
     }
     groupReg = draft;
+    normalizeGroupMembership(groupReg);
     var regN = regSnap();
     var changed = JSON.stringify([og, regO, dec.g1, dec.g2, dec.targets || []]) !== JSON.stringify([ng, regN, s.g1, s.g2, s.targets]) || objs.length > 0;
     dec.gopt = safeClone(ng);
