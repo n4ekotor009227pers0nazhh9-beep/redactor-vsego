@@ -198,7 +198,10 @@ function runCommandBlock(block, options = {}) {
   if (!program.ok) {
     const lines = program.errors.map(text => ({ cls: 'err', text })).concat(program.warnings);
     commandResults.set(block, lines);
-    if (editing) cmdConsoleLines(lines);
+    if (editing) {
+      cmdConsoleLines(lines);
+      showInfo('Ошибка в коде', 'Командный блок нельзя активировать, пока в коде есть ошибки.\n\n' + program.errors.join('\n'));
+    }
     else logOnly(lines[0].text, '#d32f2f', block.gx, block.gy);
     return;
   }

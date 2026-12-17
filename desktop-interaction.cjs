@@ -110,6 +110,13 @@ parsed=a.cmdValidate([
   'сообщить текст="Готово" режим=окно'
 ].join('\n'));
 assert.equal(parsed.ok,true,parsed.errors.join('; '));
+parsed=a.cmdValidate([
+  'создать треугольник заливка=#1768b5 коорд=20,20',
+  'создать стрелка-вверх коорд=21,20',
+  'линия стрелка=конец начало=20,20 конец=22,20',
+  'найти область=20,20...22,20 сохранить=$найдено'
+].join('\n'));
+assert.equal(parsed.ok,true,parsed.errors.join('; '));
 parsed=a.cmdValidate('постваить точка 1;1');
 assert.equal(parsed.ok,false);
 assert.match(parsed.errors[0],/поставить/);
@@ -185,6 +192,15 @@ assert(a.cmdSuggestionsFor('линия ', 1, false).values.some(value => value.t
 assert(a.cmdSuggestionsFor('линия начало=здесь ', 2, false).values.some(value => value.trim() === 'конец=здесь'));
 assert(a.cmdSuggestionsFor('текст ', 1, false).values.some(value => value.trim() === 'коорд=здесь'));
 assert(a.cmdSuggestionsFor('камера ', 1, false).values.some(value => value.trim() === 'к=здесь'));
+assert(a.cmdSuggestionsFor('ждать ', 1, false).values.some(value => value.trim() === '0.5'));
+assert(a.cmdSuggestionsFor('повторить ', 1, false).values.some(value => value.trim() === '3 {'));
+assert(a.cmdSuggestionsFor('контур последнее ', 2, false).values.some(value => value.trim() === '#1768b5'));
+assert(a.cmdSuggestionsFor('слой последнее ', 2, false).values.some(value => value.trim() === 'вверх'));
+const allTypes = a.cmdSuggestionsFor('создать ', 1, false).values.map(value => value.trim());
+for (const type of ['точка', 'стрелка-вверх', 'стрелка-вниз', 'стрелка-влево', 'стрелка-вправо', 'квадрат', 'круг', 'треугольник', 'вертикальная-палка', 'горизонтальная-палка', 'троеточие', 'текст', 'кнопка', 'провод', 'установщик', 'группа', 'командный-блок']) {
+  assert(allTypes.includes(type), 'нет подсказки типа ' + type);
+}
+assert(a.cmdSuggestionsFor('удалить ', 1, false).values.some(value => value.trim() === 'тип=треугольник'));
 assert.equal(a.cmdSuggestionsFor('имя последнее значение=', 2, true).values[0], '"имя"');
 for (const sample of [
   'создать квадрат коорд=11;1 цвет=rgb(100,200,100)',

@@ -47,12 +47,14 @@ function cmdParseNum(v) {
   return Number.isFinite(number) ? number : null;
 }
 function cmdParseCoord(v) {
-  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/);
+  // Координаты пишутся как X;Y (канонический вид) или X,Y (короткий вид).
+  // Разделитель допускается и в относительных адресах: ~1,0.
+  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?)[;,](-?\d+(?:\.\d+)?)$/);
   if (!m || m.slice(1).some(n => !Number.isFinite(Number(n)) || Math.abs(Number(n)) > 1e7)) return null;
   return { gx: snap05(Number(m[1])), gy: snap05(Number(m[2])) };
 }
 function cmdParseRange(v) {
-  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)\.\.\.(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/);
+  var m = String(v || '').match(/^(-?\d+(?:\.\d+)?)[;,](-?\d+(?:\.\d+)?)\.\.\.(-?\d+(?:\.\d+)?)[;,](-?\d+(?:\.\d+)?)$/);
   if (!m || m.slice(1).some(n => !Number.isFinite(Number(n)) || Math.abs(Number(n)) > 1e7)) return null;
   var x1 = snap05(Number(m[1])), y1 = snap05(Number(m[2])), x2 = snap05(Number(m[3])), y2 = snap05(Number(m[4]));
   return { x1: Math.min(x1, x2), y1: Math.min(y1, y2), x2: Math.max(x1, x2), y2: Math.max(y1, y2) };
@@ -205,11 +207,45 @@ function cmdValidate(code) {
       if (closing) fail('после закрывающей скобки допускается «иначе {».');
       previousBranch = null;
       const c = { line, cmd: name };
+      const coordinateError = () => fail('ожидалась координата в формате X;Y или X,Y, например 20,20.');
       const address = (keys = ['коорд', 'координаты', 'к']) => {
         let token = tokens.shift();
         const match = String(token || '').match(/^([^=]+)=(.*)$/s);
         if (match && keys.includes(match[1].toLowerCase())) token = match[2];
-        return cmdAddress(token) || fail('неверная координата.');
+        return cmdAddress(token) || coordinateError();
+      };
+      const pullCoordinate = () => {
+        const index = tokens.findIndex(token => {
+          const match = String(token || '').match(/^([^=]+)=(.*)$/s);
+          if (match && ['коорд', 'координаты', 'к'].includes(match[1].toLowerCase())) return true;
+          return !!cmdAddress(token);
+        });
+        if (index < 0) return coordinateError();
+        const token = tokens.splice(index, 1)[0];
+        const match = String(token || '').match(/^([^=]+)=(.*)$/s);
+        const value = match && ['коорд', 'координаты', 'к'].includes(match[1].toLowerCase()) ? match[2] : token;
+        return cmdAddress(value) || coordinateError();
+      };
+      const lineEndpoints = () => {
+        let a = null, b = null, rest = [];
+        for (const token of tokens.splice(0)) {
+          const match = String(token || '').match(/^([^=]+)=(.*)$/s);
+          const key = match?.[1].toLowerCase(), value = match?.[2];
+          if (match && ['начало', 'а', 'коорд'].includes(key)) {
+            if (a) { rest.push(token); continue; }
+            a = cmdAddress(value) || coordinateError();
+          } else if (match && ['конец', 'б'].includes(key)) {
+            if (b) { rest.push(token); continue; }
+            b = cmdAddress(value) || coordinateError();
+          } else if (cmdAddress(token)) {
+            if (!a) a = token;
+            else if (!b) b = token;
+            else rest.push(token);
+          } else rest.push(token);
+        }
+        tokens.push(...rest);
+        if (!a || !b) coordinateError();
+        return { a, b };
       };
       const selector = () => cmdReadSelector(tokens);
       const word = (expected) => { if (tokens.shift()?.toLowerCase() !== expected) fail('ожидалось «' + expected + '».'); };
@@ -295,11 +331,11 @@ function cmdValidate(code) {
           if (name === 'заменить') { c.sel = selector(); word('на'); }
           c.type = CMD_TYPES.get(tokens.shift()?.toLowerCase());
           if (!c.type || c.type === 'segment') fail('неизвестный тип. Для отрезка используйте «линия».');
-          if (name !== 'заменить') c.coord = address();
+          if (name !== 'заменить') c.coord = pullCoordinate();
           params(['текст', 'размер', 'цвет', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание']);
           break;
         case 'линия':
-          c.a = address(['начало', 'а', 'коорд']); c.b = address(['конец', 'б', 'коорд']);
+          ({ a: c.a, b: c.b } = lineEndpoints());
           params(['стрелка', 'цвет', 'заливка', 'контур']);
           break;
         case 'удалить': case 'очистить':
