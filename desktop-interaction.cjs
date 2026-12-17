@@ -303,6 +303,17 @@ colorEditor.value = 'создать квадрат заливка=rgb'; colorEdi
 a.cmdSuggestionsAtCursor(false);
 assert.equal(nodes.get('cmdColorPicker').hidden, false, 'палитра должна открываться для незавершённого rgb');
 nodes.get('cmdColorCancel').emit('click');
+colorEditor.value = '#'; colorEditor.selectionStart = colorEditor.selectionEnd = colorEditor.value.length;
+a.cmdSuggestionsAtCursor(false);
+assert.equal(nodes.get('cmdColorPicker').hidden, false, 'одиночный # должен открывать палитру вне команды');
+nodes.get('cmdColorCancel').emit('click');
+colorEditor.value = 'rgb'; colorEditor.selectionStart = colorEditor.selectionEnd = colorEditor.value.length;
+a.cmdSuggestionsAtCursor(false);
+assert.equal(nodes.get('cmdColorPicker').hidden, false, 'rgb должен открывать палитру вне команды');
+nodes.get('cmdColorCancel').emit('click');
+colorEditor.value = '#7'; colorEditor.selectionStart = colorEditor.selectionEnd = colorEditor.value.length;
+a.cmdSuggestionsAtCursor(false);
+assert.equal(nodes.get('cmdColorPicker').hidden, true, '#N должен оставаться адресом группы');
 assert(a.cmdSuggestionsFor('печать ', 1, false).values.some(value => value.trim().startsWith('текст=')));
 for (const alias of ['лог', 'ошибка', 'предупредить']) {
   assert(a.cmdSuggestionsFor(alias + ' ', 1, false).values.some(value => value.trim().startsWith('текст=')), alias + ': no text hint');
