@@ -125,7 +125,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     }
     g.appendChild(mk('circle', { cx: 0, cy: 7, r: 14, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var fcI = opts.forceColor;
-    var it = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': isGrp ? 6.5 : 9, 'font-weight': 700,
+    var it = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
       'font-family': 'inherit', fill: fcI ? fcI : '#fff', stroke: fcI ? 'none' : '#000', 'stroke-width': 2.2, 'stroke-linejoin': 'round',
       'paint-order': 'stroke', 'pointer-events': 'none' });
     it.textContent = isGrp ? 'Группы блоков' : 'Установщик';
@@ -133,7 +133,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'command') {
     if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -17, y: -10, width: 34, height: 34, rx: 5, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
     g.appendChild(mk('rect', { x: -14, y: -7, width: 28, height: 28, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    var tt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 10.5, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.35, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
+    var tt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
     tt.textContent = 'Командный блок'; g.appendChild(tt);
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
