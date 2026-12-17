@@ -131,6 +131,7 @@
     <div style="font-size:14px; color:#666; text-align:center;" id="confirmText">Все будет удалено.</div>
     <div class="btn-row">
       <button class="cancel" id="confirmNo">Отмена</button>
+      <button id="confirmSave" hidden>Сохранить и выйти</button>
       <button class="ok" style="background:#d32f2f; color:#fff;" id="confirmYes">Удалить</button>
     </div>
   </div>
@@ -312,6 +313,7 @@
       <div class="inst-body">
         <section id="instPlacement">
           <h3>Клетка установки</h3>
+          <button id="instActivate" class="trigger-activate">Активировать</button>
           <p>Выберите на поле клетку, в которой появится объект при получении сигнала.</p>
           <div class="inst-line"><button class="inst-btn" id="instWhereBtn">Выбрать клетку</button><div id="instCoords"></div></div>
         </section>
@@ -331,6 +333,7 @@
         </section>
         <section id="instList">
           <h3>Список групп <small id="instGrpTotal"></small></h3>
+          <button id="groupActivate" class="trigger-activate">Активировать</button>
           <div class="inst-line">
             <button class="inst-btn" id="instGrpAddBtn" style="flex:1">Добавить группу</button>
             <button class="inst-btn" id="instGrpDelBtn" style="flex:1">Удалить группу</button>
@@ -431,7 +434,7 @@
           </div>
         </div>
         <div class="cmd-btns">
-          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
+          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun" title="Выполнить текущий код">Активировать</button><button id="cmdPreview">Предпросмотр</button>
         </div>
         <section class="cmd-tools" id="cmdDebug">
           <h3>Отладка и правка</h3>
@@ -532,7 +535,7 @@
       <button class="inv-tab" data-t="triggers">🔩</button>
       <button class="inv-tab" data-t="custom">➕</button>
     </div>
-    <div class="inv-actions"><button id="invCancel">Отмена</button><button id="invApply" disabled>Выбрать</button></div>
+    <div class="inv-actions"><button id="invCancel">Отмена</button><button id="invApply" disabled>Выбрать</button><button id="invClose" aria-label="Закрыть выбор объекта">×</button></div>
   </div>
   <div id="invBody"></div>
 </div>

@@ -188,3 +188,57 @@
 #logBox .log-icon-btn { width: 28px; height: 28px; }
 .modal-box #importTextPlace { background: #fb8c00 !important; color: white !important; }
 #cmdBox button:disabled, .construction-actions button:disabled { background: #e5e5e5 !important; color: #777 !important; opacity: 1; }
+
+/* Общая геометрия заголовков. Скругление задаёт внешняя рамка окна. */
+:is(#instBox,#cmdBox,#logBox,#deleteActions) { overflow: hidden; transition: none; }
+:is(#instBox,#cmdBox,#logBox,#deleteActions) .log-header,
+:is(#instBox,#cmdBox,#logBox,#deleteActions).minimized .log-header {
+  background: #ccc; border-radius: 0; margin: 0; border-bottom: 1px solid #b8b8b8;
+}
+#deleteActions { overflow-y: auto; }
+#deleteActions .delete-buttons-wrapper {
+  display: flex; flex-flow: row wrap; align-items: flex-start; gap: 5px;
+}
+#deleteActions .delete-row, #deleteActions .field-object-actions { display: contents; }
+#deleteActions .menu-main button:first-child { order: 0; }
+#deleteActions .delete-buttons-wrapper > details { flex: 0 0 100%; min-width: 0; }
+#deleteActions .branch { flex-flow: row wrap; align-items: center; gap: 5px; }
+#deleteActions .branch > div:not(.delete-row) { flex-basis: 100%; }
+#deleteActions .branch .grp-more { padding: 2px 5px; min-height: 24px; }
+#deleteActions .delete-buttons-wrapper > button,
+#deleteActions .delete-row > button { white-space: normal; max-width: 100%; }
+
+/* Компактные кнопки, включая диалоги подтверждения, группы и палитру. */
+.modal-box button, .modal-box .btn-row > button, .modal-box .construction-actions > button,
+.modal-box .construction-actions .cmd-file-label, #logBox .log-footer button {
+  flex: 0 0 auto; width: auto; min-width: 0; min-height: 30px;
+  padding: 6px 9px; border-radius: 6px; font-size: 13px; line-height: 1.3;
+}
+.modal-box .btn-row { gap: 6px; }
+.modal-box .window-close {
+  width: 30px; height: 30px; min-height: 30px; padding: 0;
+  display: grid; place-items: center; font: 22px/1 system-ui; border-radius: 7px;
+}
+.modal-box button[hidden] { display: none; }
+#confirmSave { background: #4caf50; color: white; }
+.trigger-activate, #cmdBox #cmdRun {
+  background: #c2185b; color: white; border: 0; border-radius: 6px;
+  padding: 7px 10px; font: 650 13px/1.3 system-ui; cursor: pointer;
+}
+.trigger-activate:disabled { background: #e5e5e5; color: #777; cursor: default; }
+.section-icon { display: inline-flex; width: 18px; height: 18px; }
+.section-icon svg { width: 100%; height: 100%; }
+#exportModal .construction-actions button, #exportModal .construction-actions .cmd-file-label {
+  background: #e0e0e0; color: #333; border: 1px solid #c5c5c5; font-weight: 600;
+}
+#exportModal #importTextOriginal { background: #4caf50; color: white; }
+#exportModal #importTextPlace { background: #fb8c00 !important; color: white !important; }
+#exportModal #importTextStatus { color: #333; }
+#exportModal #importTextStatus.error { color: #c62828; }
+@media (pointer: coarse) {
+  .modal-box .btn-row > button, .trigger-activate, #logBox .log-footer button { min-height: 38px; }
+  .modal-box .window-close { width: 36px; height: 36px; min-height: 36px; }
+}
+#invClose { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; color: #d32f2f; background: #ffebee; font: 22px/1 system-ui; cursor: pointer; }
+
+#deleteActions .branch .group-members { flex: 0 0 100%; max-width: none !important; text-align: left !important; }

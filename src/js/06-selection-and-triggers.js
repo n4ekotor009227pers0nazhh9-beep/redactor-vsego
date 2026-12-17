@@ -292,7 +292,7 @@ function startArrowSession(fp, sp, b1, b2) {
 arrowPick1.addEventListener('click', function () { setArrowChoice(1); });
 arrowPick2.addEventListener('click', function () { setArrowChoice(2); });
 arrowCancel.addEventListener('click', function () {
-  if (!arrowSession) return;
+  if (!arrowSession) { arrowModal.classList.remove('show'); return; }
   var ws = arrowSession.seg;
   segments = segments.filter(function (x) { return x !== ws; });
   arrowSession = null; arrowModal.classList.remove('show'); render();

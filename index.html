@@ -730,6 +730,60 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #logBox .log-icon-btn { width: 28px; height: 28px; }
 .modal-box #importTextPlace { background: #fb8c00 !important; color: white !important; }
 #cmdBox button:disabled, .construction-actions button:disabled { background: #e5e5e5 !important; color: #777 !important; opacity: 1; }
+
+/* Общая геометрия заголовков. Скругление задаёт внешняя рамка окна. */
+:is(#instBox,#cmdBox,#logBox,#deleteActions) { overflow: hidden; transition: none; }
+:is(#instBox,#cmdBox,#logBox,#deleteActions) .log-header,
+:is(#instBox,#cmdBox,#logBox,#deleteActions).minimized .log-header {
+  background: #ccc; border-radius: 0; margin: 0; border-bottom: 1px solid #b8b8b8;
+}
+#deleteActions { overflow-y: auto; }
+#deleteActions .delete-buttons-wrapper {
+  display: flex; flex-flow: row wrap; align-items: flex-start; gap: 5px;
+}
+#deleteActions .delete-row, #deleteActions .field-object-actions { display: contents; }
+#deleteActions .menu-main button:first-child { order: 0; }
+#deleteActions .delete-buttons-wrapper > details { flex: 0 0 100%; min-width: 0; }
+#deleteActions .branch { flex-flow: row wrap; align-items: center; gap: 5px; }
+#deleteActions .branch > div:not(.delete-row) { flex-basis: 100%; }
+#deleteActions .branch .grp-more { padding: 2px 5px; min-height: 24px; }
+#deleteActions .delete-buttons-wrapper > button,
+#deleteActions .delete-row > button { white-space: normal; max-width: 100%; }
+
+/* Компактные кнопки, включая диалоги подтверждения, группы и палитру. */
+.modal-box button, .modal-box .btn-row > button, .modal-box .construction-actions > button,
+.modal-box .construction-actions .cmd-file-label, #logBox .log-footer button {
+  flex: 0 0 auto; width: auto; min-width: 0; min-height: 30px;
+  padding: 6px 9px; border-radius: 6px; font-size: 13px; line-height: 1.3;
+}
+.modal-box .btn-row { gap: 6px; }
+.modal-box .window-close {
+  width: 30px; height: 30px; min-height: 30px; padding: 0;
+  display: grid; place-items: center; font: 22px/1 system-ui; border-radius: 7px;
+}
+.modal-box button[hidden] { display: none; }
+#confirmSave { background: #4caf50; color: white; }
+.trigger-activate, #cmdBox #cmdRun {
+  background: #c2185b; color: white; border: 0; border-radius: 6px;
+  padding: 7px 10px; font: 650 13px/1.3 system-ui; cursor: pointer;
+}
+.trigger-activate:disabled { background: #e5e5e5; color: #777; cursor: default; }
+.section-icon { display: inline-flex; width: 18px; height: 18px; }
+.section-icon svg { width: 100%; height: 100%; }
+#exportModal .construction-actions button, #exportModal .construction-actions .cmd-file-label {
+  background: #e0e0e0; color: #333; border: 1px solid #c5c5c5; font-weight: 600;
+}
+#exportModal #importTextOriginal { background: #4caf50; color: white; }
+#exportModal #importTextPlace { background: #fb8c00 !important; color: white !important; }
+#exportModal #importTextStatus { color: #333; }
+#exportModal #importTextStatus.error { color: #c62828; }
+@media (pointer: coarse) {
+  .modal-box .btn-row > button, .trigger-activate, #logBox .log-footer button { min-height: 38px; }
+  .modal-box .window-close { width: 36px; height: 36px; min-height: 36px; }
+}
+#invClose { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; color: #d32f2f; background: #ffebee; font: 22px/1 system-ui; cursor: pointer; }
+
+#deleteActions .branch .group-members { flex: 0 0 100%; max-width: none !important; text-align: left !important; }
 </style>
 </head>
 <body>
@@ -863,6 +917,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <div style="font-size:14px; color:#666; text-align:center;" id="confirmText">Все будет удалено.</div>
     <div class="btn-row">
       <button class="cancel" id="confirmNo">Отмена</button>
+      <button id="confirmSave" hidden>Сохранить и выйти</button>
       <button class="ok" style="background:#d32f2f; color:#fff;" id="confirmYes">Удалить</button>
     </div>
   </div>
@@ -1044,6 +1099,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       <div class="inst-body">
         <section id="instPlacement">
           <h3>Клетка установки</h3>
+          <button id="instActivate" class="trigger-activate">Активировать</button>
           <p>Выберите на поле клетку, в которой появится объект при получении сигнала.</p>
           <div class="inst-line"><button class="inst-btn" id="instWhereBtn">Выбрать клетку</button><div id="instCoords"></div></div>
         </section>
@@ -1063,6 +1119,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         </section>
         <section id="instList">
           <h3>Список групп <small id="instGrpTotal"></small></h3>
+          <button id="groupActivate" class="trigger-activate">Активировать</button>
           <div class="inst-line">
             <button class="inst-btn" id="instGrpAddBtn" style="flex:1">Добавить группу</button>
             <button class="inst-btn" id="instGrpDelBtn" style="flex:1">Удалить группу</button>
@@ -1163,7 +1220,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
           </div>
         </div>
         <div class="cmd-btns">
-          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun">Выполнить сейчас</button><button id="cmdPreview">Предпросмотр</button>
+          <button id="cmdCheck">Проверить</button><button id="cmdApply">Сохранить</button><button id="cmdRun" title="Выполнить текущий код">Активировать</button><button id="cmdPreview">Предпросмотр</button>
         </div>
         <section class="cmd-tools" id="cmdDebug">
           <h3>Отладка и правка</h3>
@@ -1264,7 +1321,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       <button class="inv-tab" data-t="triggers">🔩</button>
       <button class="inv-tab" data-t="custom">➕</button>
     </div>
-    <div class="inv-actions"><button id="invCancel">Отмена</button><button id="invApply" disabled>Выбрать</button></div>
+    <div class="inv-actions"><button id="invCancel">Отмена</button><button id="invApply" disabled>Выбрать</button><button id="invClose" aria-label="Закрыть выбор объекта">×</button></div>
   </div>
   <div id="invBody"></div>
 </div>
@@ -3579,6 +3636,8 @@ baseFontInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') 
 /* ===== ПОДТВЕРЖДЕНИЕ, ШРИФТ И НАПРАВЛЕНИЕ "ВСЕМ" ===== */
 var confirmAction = null, confirmCancelAction = null;
 function showConfirm(title, text, onOk, okText, noText, onCancel) {
+  $('confirmSave').hidden = true;
+  $('confirmSave').onclick = null;
   $('confirmTitle').textContent = title; $('confirmText').textContent = text;
   $('confirmYes').textContent = okText || 'Удалить';
   $('confirmNo').textContent = noText || 'Отмена';
@@ -3902,7 +3961,7 @@ function startArrowSession(fp, sp, b1, b2) {
 arrowPick1.addEventListener('click', function () { setArrowChoice(1); });
 arrowPick2.addEventListener('click', function () { setArrowChoice(2); });
 arrowCancel.addEventListener('click', function () {
-  if (!arrowSession) return;
+  if (!arrowSession) { arrowModal.classList.remove('show'); return; }
   var ws = arrowSession.seg;
   segments = segments.filter(function (x) { return x !== ws; });
   arrowSession = null; arrowModal.classList.remove('show'); render();
@@ -4107,8 +4166,10 @@ function addGroupRows(wrapper, obj) {
   remB.style.flex = '1';
   if (!cnt) remB.disabled = true;
   rg.appendChild(addB); rg.appendChild(remB); wrapper.appendChild(rg);
-  if (cnt <= 3) return;
+
+  if (!cnt) return;
   var gt = document.createElement('div');
+  gt.className = 'group-members';
   gt.style.cssText = 'font-size:11px;font-weight:600;color:#555;text-align:center;padding:3px 2px;white-space:normal;max-width:260px;';
   var list = (obj.groups || []).slice().sort(function (a, b) { return a - b; });
   gt.textContent = 'В группах: ' + fmtGroups(list.slice(0, 3), 3);
@@ -4155,6 +4216,8 @@ function resetInstBoxPos() { instBox.style.left = '50%'; instBox.style.top = '50
 function updateInstUI() {
   var s = instSession; if (!s) return;
   var isG = (s.mode === 'group');
+  const draft = { ...s.dec, tg: s.tg, item: s.item, gopt: s.gopt, g1: s.g1, g2: s.g2, targets: s.targets };
+  $('instActivate').disabled = $('groupActivate').disabled = !triggerHasPreview(draft);
   $('placeTree').hidden = isG;
   $('groupTree').hidden = !isG;
   if (isG) {
@@ -4382,7 +4445,14 @@ function requestCloseInstSettings() {
     ? JSON.stringify([draft.g1, draft.g2, draft.targets, draft.gopt, Array.from(draft.reg)]) !==
       JSON.stringify([original.g1 || null, original.g2 || null, original.targets || [], original.gopt || defaultGopt(), Array.from(groupReg)])
     : JSON.stringify([draft.tg, draft.item]) !== JSON.stringify([original.tg || null, original.item || null]);
-  if (changed) showConfirm('Закрыть настройки?', 'Изменения будут сброшены.', closeInstSession, 'Закрыть', 'Продолжить правку');
+  if (changed) {
+    showConfirm('Сохранить настройки?', 'Можно сохранить настройки или выйти без сохранения.', closeInstSession, 'Выйти без сохранения');
+    $('confirmSave').hidden = false;
+    $('confirmSave').onclick = () => {
+      confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null;
+      $('instDone').click();
+    };
+  }
   else closeInstSession();
 }
 $('instExit').addEventListener('click', requestCloseInstSettings);
@@ -4583,6 +4653,30 @@ $('invApply').addEventListener('click', () => {
   closeInvPicker();
   updateInstUI();
 });
+
+// Ручной запуск использует текущие поля формы. Сохранение настроек остаётся отдельным действием.
+function activateInstallerDraft() {
+  const s = instSession;
+  if (!s || decorations.get(key(s.dec.gx, s.dec.gy)) !== s.dec) return;
+  const draft = { ...s.dec, tg: s.tg, item: s.item, gopt: s.gopt, g1: s.g1, g2: s.g2, targets: s.targets };
+  if (!triggerHasPreview(draft)) return;
+  if (s.mode === 'group') {
+    const existing = new Set(groupReg.keys());
+    fireGroupTrigger(draft);
+    // Включаем реально созданную группу в незавершённую форму, сохраняя её остальные изменения.
+    groupReg.forEach((value, id) => { if (!existing.has(id)) s.reg.set(id, { ...value }); });
+  } else {
+    const before = cmdCapture(cmdBoard());
+    if (installItem(s.item, s.tg.gx, s.tg.gy)) {
+      const after = cmdCapture(cmdBoard());
+      pushHistory({ type: 'CMD', msg: 'Установщик активирован вручную', target: objCenter(s.dec),
+        ops: [{ u: () => cmdRestore(before), d: () => cmdRestore(after) }] });
+    }
+  }
+  updateInstUI(); render();
+}
+$('instActivate').addEventListener('click', activateInstallerDraft);
+$('groupActivate').addEventListener('click', activateInstallerDraft);
 /* ===== КЛИК ПО ПОЛЮ ===== */
 function handleTap(cx, cy) {
   if (editorTarget) { closeEditor(true); return; }
@@ -4737,7 +4831,7 @@ function showDeleteFor(hit, cx, cy) {
   let signals;
   if (target.kind === 'decoration' && target.deco.type === 'command') {
     var command = target.deco, commandRow = mkRow('4px');
-    row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openCommandSettings(command); }));
+    row1.prepend(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openCommandSettings(command); }));
     commandRow.appendChild(mkBtn('Соединить провод', '#2196f3', '#fff', function () {
       hideDeleteLayer(); if (wireStartDeco) connectWires(wireStartDeco, command); else startWireTo(command);
     }));
@@ -4800,7 +4894,7 @@ function showDeleteFor(hit, cx, cy) {
 
   if (target.kind === 'decoration' && (target.deco.type === 'installer' || target.deco.type === 'group')) {
     var idc = target.deco, ri = mkRow('4px'), ib, r3i = mkRow('4px'), r4i = mkRow('4px');
-    row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));
+    row1.prepend(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));
     if (wireStartDeco && wireStartDeco !== idc) {
       ib = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, idc); });
     } else {
@@ -4859,13 +4953,12 @@ function showDeleteFor(hit, cx, cy) {
   const colorButton = editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); });
   colorButton.disabled = isColorLocked(colorItem);
   objectRow.appendChild(colorButton);
-  if (signals) row1.after(objectRow);
-  else wrapper.appendChild(objectRow);
+  row1.after(objectRow);
 
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
   const groups = gObj.groups || [];
-  addGroupRows(menuSection(wrapper, 'Группы', groups.length ? fmtGroups(groups.slice(0, 3), 3) + (groups.length > 3 ? ' …' : '') : 'Нет'), gObj);
+  addGroupRows(menuSection(wrapper, 'Группы', groups.length ? 'Есть' : 'Нет'), gObj);
 
   openDeleteMenu(cx, cy);
 }
@@ -6312,6 +6405,7 @@ function applyCommandCode() {
     ] });
   }
   cmdConsoleLines([{ cls: 'ok', text: 'Код сохранён.' }, ...parsed.warnings]);
+  return true;
 }
 
 function cmdHasPreview(block, code, safe) {
@@ -6596,7 +6690,12 @@ $('cmdCloseBtn').addEventListener('click', () => {
     stopCommandCoordinate(); clearCommandPreview(); render();
   };
   if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {
-    showConfirm('Закрыть без сохранения?', 'Черновик кода и настройки будут сброшены.', close);
+    showConfirm('Сохранить изменения?', 'Можно сохранить код перед закрытием или выйти без сохранения.', close, 'Выйти без сохранения');
+    $('confirmSave').hidden = false;
+    $('confirmSave').onclick = () => {
+      confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null;
+      if (applyCommandCode()) close();
+    };
   } else close();
 });
 makeDraggablePanel($('cmdBox'), $('cmdDragHeader'));
@@ -6639,7 +6738,7 @@ $('logImport').addEventListener('change', async (event) => {
   } catch (_) { showInfo('История действий', 'Не удалось прочитать файл.'); }
 });
 const CMD_GUIDE = [
-  ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Выполнить сейчас» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
+  ['Проверка и сохранение', '«Проверить» ищет ошибки во всём черновике. «Сохранить» записывает код и безопасный режим в блок, чтобы его можно было запускать проводом. «Активировать» запускает черновик. «Предпросмотр» отмечает изменения на поле до применения.'],
   ['Подсказки к коду', 'Варианты появляются при наборе. Клавиши ↓ и ↑ выбирают вариант, Enter подтверждает его, Esc закрывает список. ПКМ по слову открывает варианты замены. Например, в «поставить точка 1;-4» нажмите по слову «точка», чтобы выбрать круг, квадрат или другой объект. В параметре «стрелка=конец» нажмите по слову «конец», чтобы поменять наконечник. Также доступны кнопка «Подсказки к коду» и Ctrl+Пробел у курсора.'],
   ['Отладка и правка', '«Выполнить строку» запускает команду под курсором отдельно. Ей доступны значения, которые она может вычислить сама. «Выполнить до строки» запускает код с начала по строку курсора включительно. «Форматировать отступы» ставит два пробела на каждый уровень внутри фигурных скобок. Например, строка внутри «если» получит два пробела. «Вставить координату» отмечает клетку при первом нажатии и вставляет координату при втором нажатии по той же клетке.'],
   ['Файлы и библиотека', '«Скачать код» сохраняет черновик в TXT. «Копировать код» отправляет его в буфер обмена. «В свои объекты» сохраняет шаблон из черновика. Он появится в третьей вкладке с плюсом. Чтобы поставить его на поле, выберите карточку и дважды нажмите на нужную клетку. «Загрузить код» читает файл TXT в черновик.'],
@@ -7558,43 +7657,70 @@ $('importTextFile').addEventListener('change', async event => {
     reportBuildStatus('Файл открыт.');
   } catch (error) { reportBuildStatus(error.message || 'Не удалось прочитать файл.', true); }
 });
-if (typeof MutationObserver !== 'undefined') {
-const $ = id => document.getElementById(id);
-/* Общие правила окон и навигации. */
+/* Центрируем только открытие и разворачивание. Перетаскивание не меняет режим окна. */
 function centerEditorWindow(panel) {
   panel.style.left = '50%'; panel.style.top = '50%';
   panel.style.transform = 'translate(-50%, -50%)';
 }
-for (const id of ['cmdBox', 'instBox', 'logBox']) {
-  const panel = $(id);
-  const overlay = panel.parentElement;
-  new MutationObserver(records => {
-    if (records.some(record => record.attributeName === 'class') &&
-        overlay.classList.contains('show') && !panel.classList.contains('minimized')) centerEditorWindow(panel);
-  }).observe(panel, { attributes: true, attributeFilter: ['class'] });
-  new MutationObserver(() => {
-    if (overlay.classList.contains('show') && !panel.classList.contains('minimized')) centerEditorWindow(panel);
-  }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+if (typeof MutationObserver !== 'undefined') {
+  for (const id of ['cmdBox', 'instBox', 'logBox']) {
+    const panel = $(id), overlay = panel.parentElement;
+    let wasOpen = overlay.classList.contains('show');
+    let wasMinimized = panel.classList.contains('minimized');
+    const sync = () => {
+      const open = overlay.classList.contains('show');
+      const minimized = panel.classList.contains('minimized');
+      if (open && !minimized && (!wasOpen || wasMinimized)) centerEditorWindow(panel);
+      wasOpen = open; wasMinimized = minimized;
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  }
 }
+// Закрытие всегда проходит через собственную кнопку отмены этого диалога.
+const dialogCloseButtons = {
+  infoModal: 'infoOk', ideaModal: 'ideaOk', aboutModal: 'aboutOk',
+  confirm: 'confirmNo', textColorChoice: 'colorChoiceCancel',
+  colorPalette: 'colorPaletteCancel', nameModal: 'templateNameCancel',
+  arrowModal: 'arrowCancel', grpModal: 'grpCancel',
+  logReadModal: 'logReadClose', cmdReference: 'cmdReferenceClose',
+  cmdMessage: 'cmdMessageClose', printModal: 'printClose', exportModal: 'exportExit'
+};
 document.querySelectorAll('.modal-box').forEach(box => {
-  const cancel = box.querySelector('.cancel, [id$="Ok"], [id$="Close"]');
-  if (!cancel) return;
+  const buttonId = dialogCloseButtons[box.parentElement.id];
+  if (!buttonId) return;
   const close = document.createElement('button');
-  close.className = 'window-close'; close.textContent = '×';
+  close.type = 'button'; close.className = 'window-close'; close.textContent = '×';
   close.setAttribute('aria-label', 'Закрыть окно');
-  close.onclick = () => cancel.click();
+  close.addEventListener('pointerdown', event => event.stopPropagation());
+  close.addEventListener('click', event => { event.stopPropagation(); $(buttonId).click(); });
   box.prepend(close);
 });
-const sectionColors = ['#dceeff','#ffead3','#f9dfe2','#e1efc9','#efe0fa','#d8f0ed','#fff0c4','#e5e3fa'];
-const icons = ['✎','⚒','≡','▤','▦','⌖','◇','▣'];
-document.querySelectorAll('.settings-tree button').forEach((button, index) => {
-  button.style.setProperty('--section-color', sectionColors[index % sectionColors.length]);
+// SVG рисуются в единой сетке 24×24 и не зависят от шрифта устройства.
+const sectionAppearance = {
+  instPlacement: ['#dceeff', '<path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="6"/>'],
+  instObject: ['#e1efc9', '<path d="m12 3 8 4v10l-8 4-8-4V7Zm-8 4 8 5 8-5M12 12v9"/>'],
+  instList: ['#fff0c4', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
+  instCreation: ['#d8f0ed', '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12h10M12 7v10"/>'],
+  instHierarchy: ['#efe0fa', '<rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v5M5 17v-4h14v4"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/>'],
+  cmdAssist: ['#dceeff', '<path d="m4 16 12-12 4 4L8 20H4Zm10-10 4 4M4 20h16"/>'],
+  cmdDebug: ['#ffead3', '<rect x="7" y="6" width="10" height="14" rx="5"/><path d="m8 3 2 3m6-3-2 3M3 9h4m10 0h4M3 14h4m10 0h4m-10 4-3 3m13-3 3 3M12 6v14"/>'],
+  cmdOutput: ['#f9dfe2', '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 8 4 4-4 4m7 0h5"/>'],
+  cmdFiles: ['#e1efc9', '<path d="M5 2h9l5 5v15H5Zm9 0v6h5M8 12h8m-8 4h8"/>'],
+  cmdLibrary: ['#efe0fa', '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9" y="4" width="5" height="16" rx="1"/><path d="m15 5 4-1 3 15-4 1Z"/>']
+};
+document.querySelectorAll('.settings-tree button').forEach(button => {
+  const appearance = sectionAppearance[button.getAttribute('aria-controls')];
+  if (!appearance) return;
+  button.style.setProperty('--section-color', appearance[0]);
   const icon = document.createElement('span');
-  icon.textContent = icons[index % icons.length]; icon.setAttribute('aria-hidden','true');
-  icon.className = 'section-icon'; button.prepend(icon);
+  icon.className = 'section-icon'; icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + appearance[1] + '</svg>';
+  button.prepend(icon);
 });
 
-}
+$('invClose').addEventListener('click', () => $('invCancel').click());
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
 function saveState() {

@@ -9,6 +9,8 @@ function resetInstBoxPos() { instBox.style.left = '50%'; instBox.style.top = '50
 function updateInstUI() {
   var s = instSession; if (!s) return;
   var isG = (s.mode === 'group');
+  const draft = { ...s.dec, tg: s.tg, item: s.item, gopt: s.gopt, g1: s.g1, g2: s.g2, targets: s.targets };
+  $('instActivate').disabled = $('groupActivate').disabled = !triggerHasPreview(draft);
   $('placeTree').hidden = isG;
   $('groupTree').hidden = !isG;
   if (isG) {
@@ -236,7 +238,14 @@ function requestCloseInstSettings() {
     ? JSON.stringify([draft.g1, draft.g2, draft.targets, draft.gopt, Array.from(draft.reg)]) !==
       JSON.stringify([original.g1 || null, original.g2 || null, original.targets || [], original.gopt || defaultGopt(), Array.from(groupReg)])
     : JSON.stringify([draft.tg, draft.item]) !== JSON.stringify([original.tg || null, original.item || null]);
-  if (changed) showConfirm('Закрыть настройки?', 'Изменения будут сброшены.', closeInstSession, 'Закрыть', 'Продолжить правку');
+  if (changed) {
+    showConfirm('Сохранить настройки?', 'Можно сохранить настройки или выйти без сохранения.', closeInstSession, 'Выйти без сохранения');
+    $('confirmSave').hidden = false;
+    $('confirmSave').onclick = () => {
+      confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null;
+      $('instDone').click();
+    };
+  }
   else closeInstSession();
 }
 $('instExit').addEventListener('click', requestCloseInstSettings);
@@ -437,3 +446,27 @@ $('invApply').addEventListener('click', () => {
   closeInvPicker();
   updateInstUI();
 });
+
+// Ручной запуск использует текущие поля формы. Сохранение настроек остаётся отдельным действием.
+function activateInstallerDraft() {
+  const s = instSession;
+  if (!s || decorations.get(key(s.dec.gx, s.dec.gy)) !== s.dec) return;
+  const draft = { ...s.dec, tg: s.tg, item: s.item, gopt: s.gopt, g1: s.g1, g2: s.g2, targets: s.targets };
+  if (!triggerHasPreview(draft)) return;
+  if (s.mode === 'group') {
+    const existing = new Set(groupReg.keys());
+    fireGroupTrigger(draft);
+    // Включаем реально созданную группу в незавершённую форму, сохраняя её остальные изменения.
+    groupReg.forEach((value, id) => { if (!existing.has(id)) s.reg.set(id, { ...value }); });
+  } else {
+    const before = cmdCapture(cmdBoard());
+    if (installItem(s.item, s.tg.gx, s.tg.gy)) {
+      const after = cmdCapture(cmdBoard());
+      pushHistory({ type: 'CMD', msg: 'Установщик активирован вручную', target: objCenter(s.dec),
+        ops: [{ u: () => cmdRestore(before), d: () => cmdRestore(after) }] });
+    }
+  }
+  updateInstUI(); render();
+}
+$('instActivate').addEventListener('click', activateInstallerDraft);
+$('groupActivate').addEventListener('click', activateInstallerDraft);

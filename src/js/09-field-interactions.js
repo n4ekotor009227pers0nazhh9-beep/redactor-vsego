@@ -152,7 +152,7 @@ function showDeleteFor(hit, cx, cy) {
   let signals;
   if (target.kind === 'decoration' && target.deco.type === 'command') {
     var command = target.deco, commandRow = mkRow('4px');
-    row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openCommandSettings(command); }));
+    row1.prepend(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openCommandSettings(command); }));
     commandRow.appendChild(mkBtn('Соединить провод', '#2196f3', '#fff', function () {
       hideDeleteLayer(); if (wireStartDeco) connectWires(wireStartDeco, command); else startWireTo(command);
     }));
@@ -215,7 +215,7 @@ function showDeleteFor(hit, cx, cy) {
 
   if (target.kind === 'decoration' && (target.deco.type === 'installer' || target.deco.type === 'group')) {
     var idc = target.deco, ri = mkRow('4px'), ib, r3i = mkRow('4px'), r4i = mkRow('4px');
-    row1.appendChild(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));
+    row1.prepend(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));
     if (wireStartDeco && wireStartDeco !== idc) {
       ib = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, idc); });
     } else {
@@ -274,13 +274,12 @@ function showDeleteFor(hit, cx, cy) {
   const colorButton = editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); });
   colorButton.disabled = isColorLocked(colorItem);
   objectRow.appendChild(colorButton);
-  if (signals) row1.after(objectRow);
-  else wrapper.appendChild(objectRow);
+  row1.after(objectRow);
 
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
   const groups = gObj.groups || [];
-  addGroupRows(menuSection(wrapper, 'Группы', groups.length ? fmtGroups(groups.slice(0, 3), 3) + (groups.length > 3 ? ' …' : '') : 'Нет'), gObj);
+  addGroupRows(menuSection(wrapper, 'Группы', groups.length ? 'Есть' : 'Нет'), gObj);
 
   openDeleteMenu(cx, cy);
 }

@@ -159,6 +159,7 @@ function applyCommandCode() {
     ] });
   }
   cmdConsoleLines([{ cls: 'ok', text: 'Код сохранён.' }, ...parsed.warnings]);
+  return true;
 }
 
 function cmdHasPreview(block, code, safe) {
@@ -443,7 +444,12 @@ $('cmdCloseBtn').addEventListener('click', () => {
     stopCommandCoordinate(); clearCommandPreview(); render();
   };
   if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {
-    showConfirm('Закрыть без сохранения?', 'Черновик кода и настройки будут сброшены.', close);
+    showConfirm('Сохранить изменения?', 'Можно сохранить код перед закрытием или выйти без сохранения.', close, 'Выйти без сохранения');
+    $('confirmSave').hidden = false;
+    $('confirmSave').onclick = () => {
+      confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null;
+      if (applyCommandCode()) close();
+    };
   } else close();
 });
 makeDraggablePanel($('cmdBox'), $('cmdDragHeader'));

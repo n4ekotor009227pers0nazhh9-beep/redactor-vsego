@@ -149,8 +149,10 @@ function addGroupRows(wrapper, obj) {
   remB.style.flex = '1';
   if (!cnt) remB.disabled = true;
   rg.appendChild(addB); rg.appendChild(remB); wrapper.appendChild(rg);
-  if (cnt <= 3) return;
+
+  if (!cnt) return;
   var gt = document.createElement('div');
+  gt.className = 'group-members';
   gt.style.cssText = 'font-size:11px;font-weight:600;color:#555;text-align:center;padding:3px 2px;white-space:normal;max-width:260px;';
   var list = (obj.groups || []).slice().sort(function (a, b) { return a - b; });
   gt.textContent = 'В группах: ' + fmtGroups(list.slice(0, 3), 3);

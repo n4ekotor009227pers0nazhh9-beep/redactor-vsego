@@ -433,6 +433,8 @@ baseFontInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') 
 /* ===== ПОДТВЕРЖДЕНИЕ, ШРИФТ И НАПРАВЛЕНИЕ "ВСЕМ" ===== */
 var confirmAction = null, confirmCancelAction = null;
 function showConfirm(title, text, onOk, okText, noText, onCancel) {
+  $('confirmSave').hidden = true;
+  $('confirmSave').onclick = null;
   $('confirmTitle').textContent = title; $('confirmText').textContent = text;
   $('confirmYes').textContent = okText || 'Удалить';
   $('confirmNo').textContent = noText || 'Отмена';
