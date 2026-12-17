@@ -130,7 +130,7 @@ assert.equal(a.triggerIsConfigured({...cmd,code:'печать "Готово"'}),
 assert.equal(a.triggerIsConfigured(a.newDeco('group',1,0)),false);
 assert.equal(a.triggerIsConfigured({...a.newDeco('group',1,0),g1:{gx:0,gy:0}}),true);
 assert.equal(a.triggerIsConfigured({...a.newDeco('installer',1,0),item:{kind:'point'}}),true);
-assert.match(a.generateCustomIcon({points:[],segments:[],decorations:[{...cmd,code:'печать "Готово"'}]}),/>\+<\/text>/);
+assert.match(a.generateCustomIcon({points:[],segments:[],decorations:[{...cmd,code:'печать "Готово"'}]}),/y="0\.1458"[^>]*>\+<\/text>/);
 a.setDeco(cmd);
 cmd.code='создать квадрат коорд=30;0\nсоздать круг коорд=31;0\nцвет квадрат заливка=#ad2839 коорд=30;0';
 a.runCommandBlock(cmd);

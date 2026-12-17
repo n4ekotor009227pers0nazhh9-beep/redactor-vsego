@@ -2409,7 +2409,10 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     drawMultilineText(g, String(dec.text || 'txt'), 0, 0, decoFontSize(dec), col.fill, col.stroke, dec.align || 'center');
   }
   if (triggerIsConfigured(dec)) {
-    const badge = mk('text', { x: 0, y: 0,
+    // У установщика, групп и командного блока круг/квадрат поднят на 7 px,
+    // поэтому знак настроенного триггера должен иметь тот же центр.
+    const badgeY = (t === 'installer' || t === 'group' || t === 'command') ? 7 : 0;
+    const badge = mk('text', { x: 0, y: badgeY,
       'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 18,
       'font-weight': 800, fill: '#fff', stroke: '#888', 'stroke-width': 2,
       'paint-order': 'stroke', 'pointer-events': 'none', 'class': 'trigger-configured' });
@@ -3094,7 +3097,8 @@ function generateCustomIcon(tpl, opts) {
     }
   });
   tpl.decorations.filter(triggerIsConfigured).forEach(d => {
-    svg += '<text x="' + d.gx + '" y="' + d.gy + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
+    var badgeY = (d.type === 'installer' || d.type === 'group' || d.type === 'command') ? d.gy + 0.1458 : d.gy;
+    svg += '<text x="' + d.gx + '" y="' + badgeY + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
   });
   var iconPairs = buildPairs(tpl.segments);
   tpl.segments.forEach(function (s) {
