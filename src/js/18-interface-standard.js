@@ -46,7 +46,7 @@ const sectionAppearance = {
   instCreation: ['#d8f0ed', '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12h10M12 7v10"/>'],
   instHierarchy: ['#efe0fa', '<rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v5M5 17v-4h14v4"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/>'],
   cmdAssist: ['#dceeff', '<path d="m4 16 12-12 4 4L8 20H4Zm10-10 4 4M4 20h16"/>'],
-  cmdDebug: ['#ffead3', '<rect x="7" y="6" width="10" height="14" rx="5"/><path d="m8 3 2 3m6-3-2 3M3 9h4m10 0h4M3 14h4m10 0h4m-10 4-3 3m13-3 3 3M12 6v14"/>'],
+  cmdDebug: ['#ffead3', '<path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="8" cy="19" r="2" fill="white"/>'],
   cmdOutput: ['#f9dfe2', '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 8 4 4-4 4m7 0h5"/>'],
   cmdFiles: ['#e1efc9', '<path d="M5 2h9l5 5v15H5Zm9 0v6h5M8 12h8m-8 4h8"/>'],
   cmdLibrary: ['#efe0fa', '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9" y="4" width="5" height="16" rx="1"/><path d="m15 5 4-1 3 15-4 1Z"/>']
@@ -62,3 +62,18 @@ document.querySelectorAll('.settings-tree button').forEach(button => {
 });
 
 $('invClose').addEventListener('click', () => $('invCancel').click());
+const selectionHeader = document.createElement('div');
+selectionHeader.className = 'log-header';
+selectionHeader.innerHTML = '<span class="log-title">Выделенные объекты</span>';
+const selectionClose = mkBtn('×','#ffebee','#d32f2f',()=>$('selectCancel').click());
+selectionClose.setAttribute('aria-label','Закрыть выделение');
+selectionHeader.append(selectionClose);
+$('selectActions').prepend(selectionHeader);
+makeDraggablePanel($('selectActions'), selectionHeader);
+const selectionGroups = menuSection($('selectActions').querySelector('.select-buttons-wrapper'), 'Группы', '', false);
+selectionGroups.append($('selectGrpAdd'), $('selectGrpDel'));
+for (const id of ['textColorChoice','colorPalette']) {
+  const box = $(id).querySelector('.modal-box');
+  box.classList.add('color-window');
+}
+makeDraggablePanel($('fieldActionBar'), $('fieldActionHint'));

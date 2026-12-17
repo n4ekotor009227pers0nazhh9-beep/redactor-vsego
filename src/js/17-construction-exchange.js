@@ -248,20 +248,29 @@ function placeConstruction(cx, cy) {
   const world = screenToWorld(cx, cy), cell = worldToGrid(world.wx, world.wy);
   if (!fieldAction.cell || fieldAction.cell.gx !== cell.gx || fieldAction.cell.gy !== cell.gy) {
     fieldAction.cell = cell;
+    fieldAction.ready = false;
+    $('constructionInstall').disabled = true;
     $('fieldActionBar').querySelector('span').textContent = '1/2 · Нажмите ещё раз на клетку (' + cell.gx + '; ' + cell.gy + ')';
     render();
     drawPlaceMarker(cell.gx, cell.gy, '1/2');
     return true;
   }
-  const { data, anchor } = fieldAction;
+  fieldAction.ready = true;
+  $('constructionInstall').disabled = false;
+  $('fieldActionHint').textContent = '2/2 · Нажмите «Установить»';
+  render();
+  return true;
+}
+$('constructionInstall').addEventListener('click', () => {
+  if (fieldAction?.kind !== 'construction' || !fieldAction.ready) return;
+  const { data, anchor, cell } = fieldAction;
   try {
     pasteConstruction(data, cell.gx - anchor.gx, cell.gy - anchor.gy);
     clearFieldAction();
   } catch (error) {
     showInfo('Не удалось разместить постройку', error.message);
   }
-  return true;
-}
+});
 
 function buildAnchor(data) {
   const entries = [...data.points, ...data.decorations, ...data.segments.flatMap(

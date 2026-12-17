@@ -592,9 +592,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #deleteActions .delete-row button { flex: 1; }
 #deleteActions button:enabled:hover { filter: brightness(.94); }
 #deleteActions .field-object-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-#deleteActions .menu-main button:first-child { background: #ffebee !important; color: #b31b2a !important; order: 1; }
 #deleteActions .menu-main button:only-child { flex: none; width: 100%; }
-#deleteActions .menu-main button:nth-child(2) { background: #e0efff !important; color: #124e88 !important; }
 #deleteActions .branch button:disabled, #deleteActions .editor-color:disabled {
   background: #eff1f4 !important; color: #737d89 !important; opacity: 1;
 }
@@ -703,10 +701,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #deleteActions { width: min(33.333vw, 640px); min-width: min(310px,96vw); }
 #deleteActions .field-object-actions { display: flex; flex-wrap: wrap; }
 #deleteActions .delete-row { justify-content: flex-start; flex-wrap: wrap; align-items: flex-start; }
-#deleteActions .menu-main button:nth-child(2) { background: #9e9e9e !important; color: white !important; }
 #deleteActions .delete-row button { padding: 6px 10px; }
 #deleteActions .menu-main button:only-child { width: auto; }
-#deleteActions .menu-main button:first-child { background: #d32f2f !important; color: white !important; }
 .settings-tree { background: #fafafa; }
 .settings-tree button { background: var(--section-color); display: flex; align-items: center; gap: 7px; }
 .settings-tree button[aria-current=page] { background: var(--section-color); color: #222; box-shadow: inset 3px 0 #666; font-weight: 750; }
@@ -742,7 +738,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   display: flex; flex-flow: row wrap; align-items: flex-start; gap: 5px;
 }
 #deleteActions .delete-row, #deleteActions .field-object-actions { display: contents; }
-#deleteActions .menu-main button:first-child { order: 0; }
 #deleteActions .delete-buttons-wrapper > details { flex: 0 0 100%; min-width: 0; }
 #deleteActions .branch { flex-flow: row wrap; align-items: center; gap: 5px; }
 #deleteActions .branch > div:not(.delete-row) { flex-basis: 100%; }
@@ -783,7 +778,24 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 }
 #invClose { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; color: #d32f2f; background: #ffebee; font: 22px/1 system-ui; cursor: pointer; }
 
-#deleteActions .branch .group-members { flex: 0 0 100%; max-width: none !important; text-align: left !important; }
+#deleteActions .branch .group-members { flex: 0 0 100%; max-width: none !important; text-align: left !important; }#constructionInstall { background:#4caf50;color:white;border:0;border-radius:6px;padding:7px 10px;cursor:pointer; }
+#constructionInstall:disabled { background:#ddd;color:#777; }
+#selectActions { flex-direction:column;padding:0;gap:0;overflow:hidden; }
+#selectActions .log-header { background:#ccc;border-radius:0;padding:5px 8px; }
+#selectActions .log-title { color:#222; }
+#selectActions > .drag-handle { display:none; }
+#selectActions .select-buttons-wrapper { padding:8px;display:flex;flex-wrap:wrap;gap:5px; }
+#selectActions .select-row { display:contents; }
+#selectActions details { flex-basis:100%;border-top:1px solid #ddd;padding-top:5px; }
+#selectActions summary { cursor:pointer;font-weight:600; }
+#selectActions .branch { display:flex;gap:5px;padding-top:6px; }
+.color-window > .title { background:#ccc;color:#222;margin:-15px -20px 12px;padding:12px 45px 12px 20px;border-radius:16px 16px 0 0; }
+#colorChoiceButtons button { display:inline-flex;align-items:center;gap:6px; }
+#colorChoiceButtons .color-mode-fill { background:#2196f3 !important;color:white; }
+#colorChoiceButtons .color-mode-stroke { background:#fb8c00 !important;color:white; }
+#colorChoiceButtons .color-mode-both { background:#8e24aa !important;color:white; }
+#fieldActionHint { cursor:grab;touch-action:none; }
+.color-window.draggable > .title { margin-left:-38px;padding-left:38px; }
 </style>
 </head>
 <body>
@@ -971,7 +983,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 <div id="deleteLayer"><div id="deleteActions"></div></div>
 <div id="fieldActionBar" hidden>
   <span id="fieldActionHint" role="status"></span>
-  <button id="fieldActionCancel">Отмена</button>
+  <button id="constructionInstall" hidden disabled>Установить</button><button id="fieldActionCancel">Отмена</button>
 </div>
 
 <div id="selectOverlay">
@@ -2627,7 +2639,7 @@ function renderNow() {
   }
   drawColorHighlights();
   drawCommandGhosts();
-  if (fieldAction?.kind === 'construction' && fieldAction.cell) drawPlaceMarker(fieldAction.cell.gx, fieldAction.cell.gy, '1/2');
+  if (fieldAction?.kind === 'construction' && fieldAction.cell) drawPlaceMarker(fieldAction.cell.gx, fieldAction.cell.gy, fieldAction.ready ? '2/2' : '1/2');
   if (commandCoordinate) drawPlaceMarker(commandCoordinate.gx, commandCoordinate.gy, '1/2');
   if (arrowSession) drawWireOutline(arrowSession.seg, '#4caf50');
 
@@ -3450,6 +3462,8 @@ function showColorChoice() {
   var row = $('colorChoiceButtons'); row.innerHTML = '';
   [['Заливку', 'fill'], ['Контур', 'stroke'], ['Обе', 'both']].forEach(function (p) {
     var b = document.createElement('button'); b.style.background = '#f2f2f2'; b.textContent = p[0];
+    b.className = 'color-mode-' + p[1];
+    b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><rect x="4" y="4" width="16" height="16" rx="3" fill="' + (p[1] === 'stroke' ? 'none' : 'currentColor') + '" stroke="currentColor" stroke-width="2"/>' + (p[1] === 'both' ? '<path d="m8 12 3 3 6-7" fill="none" stroke="white" stroke-width="2"/>' : '') + '</svg> ' + p[0];
     b.onclick = function () { textColorMode = p[1]; textColorChoice.classList.remove('show'); colorPalette.classList.add('show'); render(); };
     row.appendChild(b);
   });
@@ -4828,6 +4842,14 @@ function showDeleteFor(hit, cx, cy) {
   }
   wrapper.appendChild(row1);
 
+  if (target.deco && ['command','installer','group'].includes(target.deco.type)) {
+    row1.appendChild(mkBtn('Активировать', '#c2185b', '#fff', () => {
+      const dec = target.deco;
+      hideDeleteLayer();
+      if (dec.type === 'command') runCommandBlock(dec, { triggered: true });
+      else { openInstSettings(dec); activateInstallerDraft(); closeInstSession(); }
+    }));
+  }
   let signals;
   if (target.kind === 'decoration' && target.deco.type === 'command') {
     var command = target.deco, commandRow = mkRow('4px');
@@ -7131,6 +7153,8 @@ function clearFieldAction() {
 function beginFieldAction(action, hint) {
   setPlacementMode(null);
   fieldAction = action;
+  $('constructionInstall').hidden = action.kind !== 'construction';
+  $('constructionInstall').disabled = true;
   $('fieldActionHint').textContent = hint;
   $('fieldActionBar').hidden = false;
   render();
@@ -7571,20 +7595,29 @@ function placeConstruction(cx, cy) {
   const world = screenToWorld(cx, cy), cell = worldToGrid(world.wx, world.wy);
   if (!fieldAction.cell || fieldAction.cell.gx !== cell.gx || fieldAction.cell.gy !== cell.gy) {
     fieldAction.cell = cell;
+    fieldAction.ready = false;
+    $('constructionInstall').disabled = true;
     $('fieldActionBar').querySelector('span').textContent = '1/2 · Нажмите ещё раз на клетку (' + cell.gx + '; ' + cell.gy + ')';
     render();
     drawPlaceMarker(cell.gx, cell.gy, '1/2');
     return true;
   }
-  const { data, anchor } = fieldAction;
+  fieldAction.ready = true;
+  $('constructionInstall').disabled = false;
+  $('fieldActionHint').textContent = '2/2 · Нажмите «Установить»';
+  render();
+  return true;
+}
+$('constructionInstall').addEventListener('click', () => {
+  if (fieldAction?.kind !== 'construction' || !fieldAction.ready) return;
+  const { data, anchor, cell } = fieldAction;
   try {
     pasteConstruction(data, cell.gx - anchor.gx, cell.gy - anchor.gy);
     clearFieldAction();
   } catch (error) {
     showInfo('Не удалось разместить постройку', error.message);
   }
-  return true;
-}
+});
 
 function buildAnchor(data) {
   const entries = [...data.points, ...data.decorations, ...data.segments.flatMap(
@@ -7705,7 +7738,7 @@ const sectionAppearance = {
   instCreation: ['#d8f0ed', '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12h10M12 7v10"/>'],
   instHierarchy: ['#efe0fa', '<rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v5M5 17v-4h14v4"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/>'],
   cmdAssist: ['#dceeff', '<path d="m4 16 12-12 4 4L8 20H4Zm10-10 4 4M4 20h16"/>'],
-  cmdDebug: ['#ffead3', '<rect x="7" y="6" width="10" height="14" rx="5"/><path d="m8 3 2 3m6-3-2 3M3 9h4m10 0h4M3 14h4m10 0h4m-10 4-3 3m13-3 3 3M12 6v14"/>'],
+  cmdDebug: ['#ffead3', '<path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="8" cy="19" r="2" fill="white"/>'],
   cmdOutput: ['#f9dfe2', '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 8 4 4-4 4m7 0h5"/>'],
   cmdFiles: ['#e1efc9', '<path d="M5 2h9l5 5v15H5Zm9 0v6h5M8 12h8m-8 4h8"/>'],
   cmdLibrary: ['#efe0fa', '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9" y="4" width="5" height="16" rx="1"/><path d="m15 5 4-1 3 15-4 1Z"/>']
@@ -7721,6 +7754,21 @@ document.querySelectorAll('.settings-tree button').forEach(button => {
 });
 
 $('invClose').addEventListener('click', () => $('invCancel').click());
+const selectionHeader = document.createElement('div');
+selectionHeader.className = 'log-header';
+selectionHeader.innerHTML = '<span class="log-title">Выделенные объекты</span>';
+const selectionClose = mkBtn('×','#ffebee','#d32f2f',()=>$('selectCancel').click());
+selectionClose.setAttribute('aria-label','Закрыть выделение');
+selectionHeader.append(selectionClose);
+$('selectActions').prepend(selectionHeader);
+makeDraggablePanel($('selectActions'), selectionHeader);
+const selectionGroups = menuSection($('selectActions').querySelector('.select-buttons-wrapper'), 'Группы', '', false);
+selectionGroups.append($('selectGrpAdd'), $('selectGrpDel'));
+for (const id of ['textColorChoice','colorPalette']) {
+  const box = $(id).querySelector('.modal-box');
+  box.classList.add('color-window');
+}
+makeDraggablePanel($('fieldActionBar'), $('fieldActionHint'));
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
 function saveState() {

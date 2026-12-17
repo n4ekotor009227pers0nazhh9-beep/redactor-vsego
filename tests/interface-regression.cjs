@@ -135,6 +135,8 @@ const { createServer } = require('node:http');
     assert.equal(await empty.locator('#points circle').count(),0);
     assert.match(await empty.locator('#fieldActionHint').innerText(),/1\/2/);
     await empty.mouse.click(550,400);await empty.waitForTimeout(500);
+    assert.equal(await empty.locator('#points circle').count(),0);
+    await empty.locator('#constructionInstall').click();
     assert((await empty.locator('#points circle').count())>0);
     await empty.locator('#btnUndo').click();
     await empty.waitForFunction(()=>document.querySelectorAll('#points circle').length===0);

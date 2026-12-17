@@ -12,6 +12,8 @@ function clearFieldAction() {
 function beginFieldAction(action, hint) {
   setPlacementMode(null);
   fieldAction = action;
+  $('constructionInstall').hidden = action.kind !== 'construction';
+  $('constructionInstall').disabled = true;
   $('fieldActionHint').textContent = hint;
   $('fieldActionBar').hidden = false;
   render();

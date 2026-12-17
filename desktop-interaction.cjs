@@ -28,6 +28,8 @@ class Element {
   querySelectorAll(){return [];}
   closest(){return null;}
   getBoundingClientRect(){return {left:0,top:0,width:this.offsetWidth,height:this.offsetHeight,bottom:this.offsetHeight};}
+  append(...nodes){nodes.forEach(node=>this.appendChild(node));}
+  prepend(node){this.appendChild(node);}
   blur(){} focus(){} setPointerCapture(){} releasePointerCapture(){}
   set innerHTML(v){this.children=[];this._html=v;} get innerHTML(){return this._html||'';}
 }

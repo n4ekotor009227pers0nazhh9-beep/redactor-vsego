@@ -247,6 +247,8 @@ function showColorChoice() {
   var row = $('colorChoiceButtons'); row.innerHTML = '';
   [['Заливку', 'fill'], ['Контур', 'stroke'], ['Обе', 'both']].forEach(function (p) {
     var b = document.createElement('button'); b.style.background = '#f2f2f2'; b.textContent = p[0];
+    b.className = 'color-mode-' + p[1];
+    b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><rect x="4" y="4" width="16" height="16" rx="3" fill="' + (p[1] === 'stroke' ? 'none' : 'currentColor') + '" stroke="currentColor" stroke-width="2"/>' + (p[1] === 'both' ? '<path d="m8 12 3 3 6-7" fill="none" stroke="white" stroke-width="2"/>' : '') + '</svg> ' + p[0];
     b.onclick = function () { textColorMode = p[1]; textColorChoice.classList.remove('show'); colorPalette.classList.add('show'); render(); };
     row.appendChild(b);
   });

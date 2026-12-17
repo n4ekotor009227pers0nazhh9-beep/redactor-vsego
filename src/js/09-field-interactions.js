@@ -149,6 +149,14 @@ function showDeleteFor(hit, cx, cy) {
   }
   wrapper.appendChild(row1);
 
+  if (target.deco && ['command','installer','group'].includes(target.deco.type)) {
+    row1.appendChild(mkBtn('Активировать', '#c2185b', '#fff', () => {
+      const dec = target.deco;
+      hideDeleteLayer();
+      if (dec.type === 'command') runCommandBlock(dec, { triggered: true });
+      else { openInstSettings(dec); activateInstallerDraft(); closeInstSession(); }
+    }));
+  }
   let signals;
   if (target.kind === 'decoration' && target.deco.type === 'command') {
     var command = target.deco, commandRow = mkRow('4px');
