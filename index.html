@@ -74,7 +74,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .custom-obj-btn.active::after { content: ''; position: absolute; inset: 0; border: 3px solid #000; border-radius: inherit; pointer-events: none; }
 .custom-obj-name { position: absolute; top: 1px; left: 0; width: 100%; text-align: center; font-size: 10px; font-weight: 900; color: #000; pointer-events: none; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; line-height: 1; z-index: 2; }
 
-#controls { position: fixed; right: 14px; bottom: calc(372px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; z-index: 20; }
+#controls { position: fixed; left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 10px; z-index: 20; }
 #controls button { width: 50px; height: 50px; border-radius: 50%; border: 1px solid #e3e3e3; background: #fff; color: #222; font-size: 26px; line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,.10); cursor: pointer; font-family: inherit; }
 #btnGotoLast { font-size: 20px !important; }
 #ctrlTooltip { position: fixed; z-index: 100; background: rgba(20,20,20,0.92); color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 500; line-height: 1.3; max-width: 240px; text-align: center; pointer-events: none; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
@@ -88,6 +88,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .modal-box.draggable { padding-left: 38px; }
 .modal-box .drag-handle { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; cursor: grab; touch-action: none; align-content: center; }
 .modal-box .drag-handle .dot { width: 5px; height: 5px; background: #ccc; border-radius: 50%; }
+.color-window { overflow: hidden; border-radius: 14px; }
+.color-window .title { margin: 0; padding: 12px 42px 12px 42px; background: #e8e8e8; border-bottom: 1px solid #cfd3d8; }
+.color-window .drag-handle { top: 16px; left: 12px; transform: none; z-index: 2; }
+.color-window .drag-handle .dot { background: #b7b7b7; }
 .modal-box .title { font-size: 16px; font-weight: 600; margin: 0 0 10px; color: #111; text-align: center; }
 .modal-box .btn-row { display: flex; justify-content: center; gap: 8px; margin-top: 15px; flex-wrap: wrap; }
 .modal-box button { padding: 10px 16px; border-radius: 10px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
@@ -400,7 +404,13 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   border-radius: 8px;
   box-shadow: 0 8px 18px #21334538;
   background: #fff;
+  scrollbar-gutter: stable;
+  clip-path: inset(0 round 10px);
 }
+#cmdSuggestions::-webkit-scrollbar { width: 9px; height: 9px; }
+#cmdSuggestions::-webkit-scrollbar-track { background: transparent; }
+#cmdSuggestions::-webkit-scrollbar-thumb { background: #8c98a6; border: 2px solid #fff; border-radius: 9px; }
+#cmdSuggestions { scrollbar-width: thin; scrollbar-color: #8c98a6 transparent; }
 #cmdSuggestions strong { padding: 5px 7px; color: #405469; font: 700 12px system-ui, sans-serif; }
 #cmdSuggestions button { padding: 6px 7px; border: 0; border-radius: 4px; background: #fff; color: #173a5d; cursor: pointer; font: 13px ui-monospace, monospace; text-align: left; }
 #cmdSuggestions button:hover,#cmdSuggestions button:focus-visible { background: #e8f1fb; outline: 1px solid #3d74aa; }
@@ -915,9 +925,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn info-btn" data-info="triggers" aria-label="О триггерах">i</button>
     <button class="deco-btn" data-deco="button" aria-label="Кнопка"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="1" y="1" width="38" height="38" rx="4" fill="#333"/><circle cx="20" cy="20" r="14" fill="#f44336"/></svg></button>
     <button class="deco-btn" data-deco="wire" aria-label="Провод"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#2196f3" stroke="#0d47a1" stroke-width="4"/></svg></button>
-    <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#000" stroke="#fff" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
-    <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="700" fill="#000" stroke="#fff" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text></svg></button>
-    <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="2" y="2" width="36" height="36" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="20" y="16" text-anchor="middle" dominant-baseline="middle" font-size="6.6" font-weight="700" fill="#fff" font-family="Arial, sans-serif">Командный</text><text x="20" y="25" text-anchor="middle" dominant-baseline="middle" font-size="6.6" font-weight="700" fill="#fff" font-family="Arial, sans-serif">блок</text></svg></button>
+    <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
+    <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text></svg></button>
+    <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><rect x="10" y="20" width="28" height="22" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Командный</text><text x="24" y="15" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">блок</text></svg></button>
   </div>
 
   <div id="customPanel" class="panel-content">
@@ -2361,15 +2371,15 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('circle', { cx: 0, cy: 7, r: 14, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var fcI = opts.forceColor;
     var it = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': isGrp ? 6.5 : 9, 'font-weight': 700,
-      'font-family': 'inherit', fill: fcI ? fcI : '#000', stroke: fcI ? 'none' : '#fff', 'stroke-width': 2.2, 'stroke-linejoin': 'round',
+      'font-family': 'inherit', fill: fcI ? fcI : '#fff', stroke: fcI ? 'none' : '#000', 'stroke-width': 2.2, 'stroke-linejoin': 'round',
       'paint-order': 'stroke', 'pointer-events': 'none' });
     it.textContent = isGrp ? 'Группы блоков' : 'Установщик';
     g.appendChild(it);
   } else if (t === 'command') {
-    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -26, y: -26, width: 52, height: 52, rx: 8, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
-    g.appendChild(mk('rect', { x: -22, y: -22, width: 44, height: 44, rx: 5, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    [['Командный', -4], ['блок', 7]].forEach(function (r) {
-      var tt = mk('text', { x: 0, y: r[1], 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 7.2, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', 'pointer-events': 'none' });
+    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -19, y: -19, width: 38, height: 38, rx: 6, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
+    g.appendChild(mk('rect', { x: -16, y: -16, width: 32, height: 32, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    [['Командный', -27], ['блок', -19]].forEach(function (r) {
+      var tt = mk('text', { x: 0, y: r[1], 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 7, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 1.8, 'paint-order': 'stroke', 'pointer-events': 'none' });
       tt.textContent = r[0]; g.appendChild(tt);
     });
   } else if (t === 'text') {
@@ -3424,6 +3434,8 @@ function makeDraggable(box) {
   var stop = function () { isD = false; };
   handle.addEventListener('pointerup', stop); handle.addEventListener('pointercancel', stop);
 }
+makeDraggable(textColorChoice.querySelector('.modal-box'));
+makeDraggable(colorPalette.querySelector('.modal-box'));
 
 /* ===== ИМЯ ОБЪЕКТА ===== */
 function openNameModal(slotIdx) {
@@ -6964,7 +6976,7 @@ const CMD_LINE_SAMPLES = `
 `.trim().split('\n');
 
 const CMD_HINT_TYPES = [...new Set([
-  'точка', 'квадрат', 'круг', 'треугольник', 'текст', 'кнопка', 'провод', 'установщик', 'группа', 'командный-блок',
+  'точка', 'квадрат', 'круг', 'треугольник', 'вертикальная-палка', 'горизонтальная-палка', 'троеточие', 'текст', 'кнопка', 'провод', 'установщик', 'группа', 'командный-блок',
   ...[...CMD_TYPES].filter(([alias, type]) => type !== 'segment' && /[а-яё]/i.test(alias)).map(([alias]) => alias)
 ])];
 const CMD_HINT_VALUES = {

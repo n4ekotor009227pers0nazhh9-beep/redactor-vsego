@@ -176,6 +176,8 @@ function makeDraggable(box) {
   var stop = function () { isD = false; };
   handle.addEventListener('pointerup', stop); handle.addEventListener('pointercancel', stop);
 }
+makeDraggable(textColorChoice.querySelector('.modal-box'));
+makeDraggable(colorPalette.querySelector('.modal-box'));
 
 /* ===== ИМЯ ОБЪЕКТА ===== */
 function openNameModal(slotIdx) {

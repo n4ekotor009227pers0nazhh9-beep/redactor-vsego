@@ -126,15 +126,15 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('circle', { cx: 0, cy: 7, r: 14, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var fcI = opts.forceColor;
     var it = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': isGrp ? 6.5 : 9, 'font-weight': 700,
-      'font-family': 'inherit', fill: fcI ? fcI : '#000', stroke: fcI ? 'none' : '#fff', 'stroke-width': 2.2, 'stroke-linejoin': 'round',
+      'font-family': 'inherit', fill: fcI ? fcI : '#fff', stroke: fcI ? 'none' : '#000', 'stroke-width': 2.2, 'stroke-linejoin': 'round',
       'paint-order': 'stroke', 'pointer-events': 'none' });
     it.textContent = isGrp ? 'Группы блоков' : 'Установщик';
     g.appendChild(it);
   } else if (t === 'command') {
-    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -26, y: -26, width: 52, height: 52, rx: 8, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
-    g.appendChild(mk('rect', { x: -22, y: -22, width: 44, height: 44, rx: 5, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    [['Командный', -4], ['блок', 7]].forEach(function (r) {
-      var tt = mk('text', { x: 0, y: r[1], 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 7.2, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', 'pointer-events': 'none' });
+    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -19, y: -19, width: 38, height: 38, rx: 6, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
+    g.appendChild(mk('rect', { x: -16, y: -16, width: 32, height: 32, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    [['Командный', -27], ['блок', -19]].forEach(function (r) {
+      var tt = mk('text', { x: 0, y: r[1], 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 7, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 1.8, 'paint-order': 'stroke', 'pointer-events': 'none' });
       tt.textContent = r[0]; g.appendChild(tt);
     });
   } else if (t === 'text') {
