@@ -2,7 +2,15 @@ const BUILD_CODE_LIMIT = 1600000;
 const BUILD_OBJECT_LIMIT = 5000;
 const BUILD_HEADER = 'постройка 1';
 const BUILD_RECORDS = { точка: 'points', отрезок: 'segments', объект: 'decorations' };
-const BUILD_COLOR = /^(?:#[\da-f]{3,8}|[a-z]{1,24})$/i;
+function buildColor(value) {
+  if (/^#[\da-f]{3,8}$/i.test(value) || /^[a-z]{1,24}$/i.test(value)) return true;
+  const match = String(value).match(/^rgba?\((.*)\)$/i);
+  if (!match) return false;
+  const channels = match[1].split(',').map(part => part.trim());
+  return (channels.length === 3 || channels.length === 4) &&
+    channels.slice(0, 3).every(part => /^\d+$/.test(part) && Number(part) <= 255) &&
+    (channels.length === 3 || /^(?:0|1|0?\.\d+)$/.test(channels[3]));
+}
 
 function buildCoordinate(value) {
   if (!Number.isFinite(value) || Math.abs(value) > 1e7 || value !== snap05(value)) throw Error('Неверная координата.');
@@ -37,7 +45,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
   const object = { groups: buildIds(raw.groups) };
   for (const prop of ['color', 'strokeColor', 'labelColor', 'labelStrokeColor']) {
     const color = buildString(raw[prop], 24);
-    if (color && !BUILD_COLOR.test(color)) throw Error('Недопустимый цвет.');
+    if (color && !buildColor(color)) throw Error('Недопустимый цвет.');
     if (color) object[prop] = color;
   }
   for (const prop of ['name', 'oid', 'textId']) {

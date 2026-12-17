@@ -453,12 +453,17 @@ $('cmdText').addEventListener('keydown', event => {
   }
 });
 $('cmdSuggestions').addEventListener('keydown', event => {
-  if (event.key === 'Escape') { $('cmdSuggestions').hidden = true; $('cmdText').focus(); }
+  if (event.key === 'Escape') { event.preventDefault(); $('cmdSuggestions').hidden = true; $('cmdText').focus(); return; }
   if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
     event.preventDefault();
     const buttons = Array.from($('cmdSuggestions').querySelectorAll('button'));
     const offset = event.key === 'ArrowDown' ? 1 : -1;
     buttons[(buttons.indexOf(document.activeElement) + offset + buttons.length) % buttons.length]?.focus();
+    return;
+  }
+  if (['Enter', 'Tab'].includes(event.key) && cmdActiveSuggestion >= 0) {
+    event.preventDefault();
+    $('cmdSuggestions').querySelectorAll('button')[cmdActiveSuggestion]?.click();
   }
 });
 document.addEventListener('pointerdown', event => {
