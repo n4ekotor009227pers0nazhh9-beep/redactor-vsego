@@ -295,6 +295,14 @@ colorEditor.value = 'контур последнее #'; colorEditor.selectionSt
 a.cmdSuggestionsAtCursor(false);
 assert.equal(nodes.get('cmdColorPicker').hidden, false, 'палитра должна работать и для позиционного цвета');
 nodes.get('cmdColorCancel').emit('click');
+colorEditor.value = 'создать квадрат заливка = #'; colorEditor.selectionStart = colorEditor.selectionEnd = colorEditor.value.length;
+a.cmdSuggestionsAtCursor(false);
+assert.equal(nodes.get('cmdColorPicker').hidden, false, 'палитра должна открываться и при пробеле вокруг =');
+nodes.get('cmdColorCancel').emit('click');
+colorEditor.value = 'создать квадрат заливка=rgb'; colorEditor.selectionStart = colorEditor.selectionEnd = colorEditor.value.length;
+a.cmdSuggestionsAtCursor(false);
+assert.equal(nodes.get('cmdColorPicker').hidden, false, 'палитра должна открываться для незавершённого rgb');
+nodes.get('cmdColorCancel').emit('click');
 assert(a.cmdSuggestionsFor('печать ', 1, false).values.some(value => value.trim().startsWith('текст=')));
 for (const alias of ['лог', 'ошибка', 'предупредить']) {
   assert(a.cmdSuggestionsFor(alias + ' ', 1, false).values.some(value => value.trim().startsWith('текст=')), alias + ': no text hint');
