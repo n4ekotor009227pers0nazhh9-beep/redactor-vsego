@@ -115,6 +115,20 @@ function cmdVariable(name, ctx) {
   return ctx.vars.get(name);
 }
 
+function cmdParamValue(value, ctx) {
+  const match = typeof value === 'string' && value.match(/^\$([\p{L}_][\p{L}\p{N}_]*)$/u);
+  return match ? cmdVariable(match[1], ctx) : value;
+}
+
+function cmdColorParam(value, ctx) {
+  const resolved = cmdParamValue(value, ctx);
+  if (resolved != null) {
+    if (typeof resolved !== 'string') throw Error('цвет из переменной должен быть строкой.');
+    cmdCheckColor(resolved);
+  }
+  return resolved;
+}
+
 function cmdValue(expression, ctx) {
   if (expression.variable) return cmdVariable(expression.variable, ctx);
   if (expression.coordinate) return cmdCoord(expression.coordinate, ctx);
@@ -138,7 +152,11 @@ function cmdDisplay(value) {
 }
 
 function cmdInterpolate(text, ctx) {
-  return text.replace(/\{([\p{L}_][\p{L}\p{N}_]*)\}/gu, (match, name) =>
+  const expanded = text.replace(/\{(\$?[\p{L}_][\p{L}\p{N}_]*)\}/gu, (match, name) => {
+    const key = name.replace(/^\$/, '');
+    return ctx.vars.has(key) ? cmdDisplay(ctx.vars.get(key)) : match;
+  });
+  return expanded.replace(/\$([\p{L}_][\p{L}\p{N}_]*)/gu, (match, name) =>
     ctx.vars.has(name) ? cmdDisplay(ctx.vars.get(name)) : match);
 }
 
@@ -323,19 +341,27 @@ function cmdPlace(type, coord, params, ctx) {
   const { gx, gy } = coord;
   const collection = type === 'point' ? points : decorations;
   const occupied = collection.has(key(gx, gy));
-  if (occupied && ['false', 'нет'].includes(params.поверх)) return;
-  if (occupied && !['true', 'да'].includes(params.поверх)) {
+  const over = cmdParamValue(params.поверх, ctx);
+  if (occupied && ['false', 'нет', false].includes(over)) return;
+  if (occupied && !['true', 'да', true].includes(over)) {
     throw Error('Координата ' + gx + ';' + gy + ' уже занята объектом того же типа. Используйте поверх=true или замените объект явно.');
   }
   const item = type === 'point'
     ? { gx, gy, label: '1', fontSize: textBaseFont, color: '#000', strokeColor: null, labelColor: '#fff', labelStrokeColor: '#000', textDir: defaultTextDir, groups: [] }
     : newDeco(type, gx, gy);
-  if (params.текст != null) item[type === 'point' ? 'label' : 'text'] = cmdInterpolate(params.текст, ctx);
-  if (params.размер) item.fontSize = +params.размер;
-  if (params.заливка || params.цвет) item.color = params.заливка || params.цвет;
-  if (params.контур) item.strokeColor = params.контур;
+  if (params.текст != null) {
+    const value = cmdParamValue(params.текст, ctx);
+    item[type === 'point' ? 'label' : 'text'] = cmdInterpolate(typeof value === 'string' ? value : cmdDisplay(value), ctx);
+  }
+  const size = cmdParamValue(params.размер, ctx);
+  if (size != null && size !== '') item.fontSize = +size;
+  const fill = cmdColorParam(params.заливка ?? params.цвет, ctx);
+  if (fill) item.color = fill;
+  const stroke = cmdColorParam(params.контур, ctx);
+  if (stroke) item.strokeColor = stroke;
   if (params.имя) item.name = cmdInterpolate(params.имя, ctx);
-  if (type === 'text' && params.выравнивание) item.align = params.выравнивание === 'слева' ? 'left' : 'center';
+  const align = cmdParamValue(params.выравнивание, ctx);
+  if (type === 'text' && align) item.align = align === 'слева' ? 'left' : 'center';
   collection.set(key(gx, gy), item);
   ctx.last = item;
 }
@@ -402,10 +428,12 @@ function cmdApplyOperation(c, ctx) {
       break;
     case 'линия': {
       cmdCountObjects(ctx, 1);
-      const a = cmdCoord(c.a, ctx), b = cmdCoord(c.b, ctx), arrow = c.params.стрелка;
+      const a = cmdCoord(c.a, ctx), b = cmdCoord(c.b, ctx), arrow = cmdParamValue(c.params.стрелка, ctx);
       if (samePoint(a, b)) throw Error('У отрезка должны быть разные концы.');
       if (segmentExists(a, b)) { emit('warn', 'Такой отрезок уже есть.'); break; }
-      const s = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, color: c.params.заливка || c.params.цвет || null, strokeColor: c.params.контур || null, arrowA: ['начало', 'обе'].includes(arrow), arrowB: ['конец', 'обе'].includes(arrow), isWire: false, speedInf: false, groups: [] };
+      const fill = cmdColorParam(c.params.заливка ?? c.params.цвет, ctx);
+      const stroke = cmdColorParam(c.params.контур, ctx);
+      const s = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, color: fill || null, strokeColor: stroke || null, arrowA: ['начало', 'обе'].includes(arrow), arrowB: ['конец', 'обе'].includes(arrow), isWire: false, speedInf: false, groups: [] };
       segments.push(s); ctx.last = s;
       break;
     }
@@ -442,7 +470,7 @@ function cmdApplyOperation(c, ctx) {
     case 'цвет': case 'заливка': case 'контур':
       for (const { obj, asLabel } of items) {
         if (TRIGGER_TYPES.includes(obj.type)) { emit('warn', 'Технический объект пропущен: ' + (DECO_NAMES[obj.type] || obj.type)); continue; }
-        const fill = c.params.заливка || c.params.цвет, stroke = c.params.контур || c.params.обводка;
+        const fill = cmdColorParam(c.params.заливка ?? c.params.цвет, ctx), stroke = cmdColorParam(c.params.контур ?? c.params.обводка, ctx);
         if (fill) obj[asLabel ? 'labelColor' : 'color'] = fill;
         if (stroke) obj[asLabel ? 'labelStrokeColor' : 'strokeColor'] = stroke;
       }
@@ -451,15 +479,16 @@ function cmdApplyOperation(c, ctx) {
       const at = coord();
       cmdCountObjects(ctx, 1);
       const existing = points.get(key(at.gx, at.gy)) || decorations.get(key(at.gx, at.gy));
-      cmdSetText(at, text(), +c.params.размер);
+      cmdSetText(at, text(), +(cmdParamValue(c.params.размер, ctx) || 0));
       const label = decorations.get(key(at.gx, at.gy));
-      if (!points.has(key(at.gx, at.gy)) && label?.type === 'text' && c.params.выравнивание) {
-        label.align = c.params.выравнивание === 'слева' ? 'left' : 'center';
+      const align = cmdParamValue(c.params.выравнивание, ctx);
+      if (!points.has(key(at.gx, at.gy)) && label?.type === 'text' && align) {
+        label.align = align === 'слева' ? 'left' : 'center';
       }
       if (!existing || (existing.type && existing.type !== 'text')) ctx.last = decorations.get(key(at.gx, at.gy));
       break;
     }
-    case 'шрифт': items.filter(({ obj }) => 'label' in obj || obj.type === 'text').forEach(({ obj }) => { obj.fontSize = +c.params.размер; }); break;
+    case 'шрифт': items.filter(({ obj }) => 'label' in obj || obj.type === 'text').forEach(({ obj }) => { obj.fontSize = +cmdParamValue(c.params.размер, ctx); }); break;
     case 'имя': items.forEach(({ obj }) => { obj.name = text(); }); break;
     case 'слой': {
       for (const kind of ['point', 'deco', 'segment']) {
@@ -468,7 +497,7 @@ function cmdApplyOperation(c, ctx) {
         const collection = kind === 'point' ? points : kind === 'deco' ? decorations : segments;
         const order = Array.from(collection.values());
         const a = order.filter(item => selected.has(item)), b = order.filter(item => !selected.has(item));
-        const combined = c.direction === 'вверх' ? b.concat(a) : a.concat(b);
+        const combined = cmdParamValue(c.direction, ctx) === 'вверх' ? b.concat(a) : a.concat(b);
         if (kind === 'segment') segments = combined;
         else {
           collection.clear();

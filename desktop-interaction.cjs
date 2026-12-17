@@ -123,6 +123,13 @@ assert.equal(parsed.ok,true,parsed.errors.join('; '));
 parsed=a.cmdValidate('постваить точка 1;1');
 assert.equal(parsed.ok,false);
 assert.match(parsed.errors[0],/поставить/);
+// Каноническое присваивание начинается с доллара и должно исполняться как
+// обычная строка программы, в том числе внутри условия. Вариант без пробелов
+// вокруг «=» и интерполяция {$имя} проверяются отдельно.
+parsed = a.cmdValidate('$аб = 1\nесли $аб == 1 {\n  создать точка коорд=500;0 текст="{$аб}"\n}');
+assert.equal(parsed.ok, true, parsed.errors.join('; '));
+assert.equal(a.cmdValidate('$строка="Готово"').ok, true);
+assert.equal(a.cmdValidate('$ошибка = 1 {').ok, false);
 const cmd=a.newDeco('command',0,0);
 assert.equal(a.triggerIsConfigured(cmd),false);
 assert.equal(a.triggerIsConfigured({...cmd,code:'// только комментарий'}),false);
@@ -138,6 +145,18 @@ assert.equal(a.getDeco(30,0).color,'#ad2839');
 assert.equal(a.getDeco(31,0).color,null);
 a.undo();
 assert.equal(a.getDeco(30,0),undefined);
+cmd.code='$аб = 1\nесли $аб == 1 {\n  создать точка коорд=500;0 текст="{$аб}"\n}';
+a.runCommandBlock(cmd);
+assert.equal(a.getPoint(500,0).label, '1');
+a.undo();
+assert.equal(a.getPoint(500,0), undefined);
+cmd.code='$цвет = "#ad2839"\n$размер = 24\nсоздать квадрат коорд=501;0 заливка=$цвет размер=$размер текст="Цвет $цвет"';
+a.runCommandBlock(cmd);
+assert.equal(a.getDeco(501,0).color, '#ad2839');
+assert.equal(a.getDeco(501,0).fontSize, 24);
+assert.equal(a.getDeco(501,0).text, 'Цвет #ad2839');
+a.undo();
+assert.equal(a.getDeco(501,0), undefined);
 for (const source of [
   'цвет заливка=#ad2839 коорд=30;0',
   'цвет #1 заливка=#ad2839 коорд=30;0',
@@ -237,6 +256,8 @@ assert.equal(a.getPoint(180, 0).labelColor, '#fff');
 const commandMenu = a.cmdSuggestionsFor('', 0, false);
 assert(!commandMenu.values.some(value => /^(?:поставить|добавить|дублировать|лог|предупредить|ошибка)\b/.test(value)));
 assert(a.cmdSuggestionsFor('создать круг ', 2, false).values.some(value => value.trim() === 'коорд=здесь'));
+assert(a.cmdSuggestionsFor('$', 0, false).values.includes('$значение = 0'));
+assert(a.cmdSuggestionsFor('$аб = ', 2, false).values.includes(' 1'));
 assert(a.cmdSuggestionsFor('печать ', 1, false).values.some(value => value.trim().startsWith('текст=')));
 for (const alias of ['лог', 'ошибка', 'предупредить']) {
   assert(a.cmdSuggestionsFor(alias + ' ', 1, false).values.some(value => value.trim().startsWith('текст=')), alias + ': no text hint');

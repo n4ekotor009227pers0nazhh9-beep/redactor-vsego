@@ -99,7 +99,7 @@ const CMD_REGISTRY = [
   { name: 'нажать', aliases: ['зажать', 'отжать', 'сигнал'], category: 'trigger', target: 'кнопка или триггер', params: ['коорд', 'объект'], example: 'нажать коорд=2;2' },
   { name: 'камера', aliases: [], category: 'camera', target: 'координата или объект', params: ['к'], example: 'камера к=2;1' },
   { name: 'параметры', aliases: [], category: 'action', target: 'объект или выбор', params: ['свойство', 'сохранить'], example: 'параметры объект=#7 свойство=имя сохранить=$имя' },
-  { name: 'пусть', aliases: [], category: 'control', target: 'переменная', params: [], example: 'пусть $тест = 5' },
+  { name: '$имя =', aliases: ['пусть'], category: 'control', target: 'переменная', params: [], example: '$тест = 5' },
   { name: 'если', aliases: [], category: 'control', target: 'условие', params: [], example: 'если пусто здесь {' },
   { name: 'иначе', aliases: ['иначе-если'], category: 'control', target: 'ветка условия', params: [], example: '} иначе {' },
   { name: 'цикл', aliases: ['повторить'], category: 'control', target: 'число или коллекция', params: ['раз', 'для', 'из', 'пока'], example: 'цикл раз=3 {' },
@@ -189,7 +189,8 @@ function cmdValidate(code) {
       const body = source.slice(closing ? 1 : 0, opening ? -1 : undefined).trim();
       const tokens = cmdTokenize(body, line);
       const quoted = tokens.quoted;
-      const name = tokens.shift()?.toLowerCase();
+      const rawName = tokens.shift();
+      const name = rawName?.toLowerCase();
       if (closing) {
         if (stack.length === 1) fail('лишняя закрывающая скобка.');
         previousBranch = stack.pop().node;
@@ -207,6 +208,30 @@ function cmdValidate(code) {
       }
       if (closing) fail('после закрывающей скобки допускается «иначе {».');
       previousBranch = null;
+      // Переменная — самостоятельная форма строки, а не имя команды:
+      // `$имя = выражение`. Старый вариант «пусть имя = выражение» остаётся
+      // ниже как совместимый алиас, но канонический синтаксис начинается с $.
+      if (rawName?.startsWith('$')) {
+        if (opening) fail('у присваивания переменной нет блока.');
+        let variableToken = rawName;
+        let expressionTokens = [];
+        let expressionQuoted = quoted;
+        let expressionOffset = 2;
+        const inline = String(rawName).match(/^(\$[\p{L}_][\p{L}\p{N}_]*)=([\s\S]*)$/u);
+        if (inline) {
+          variableToken = inline[1];
+          expressionTokens = [inline[2]];
+          expressionQuoted = quoted.has(0) ? new Set([0]) : new Set();
+          expressionOffset = 0;
+        } else {
+          if (tokens.shift() !== '=') fail('после имени переменной ожидался знак «=».');
+          expressionTokens = tokens.splice(0);
+        }
+        const assignment = { line, cmd: 'пусть', variable: cmdReadVariable(variableToken) };
+        assignment.expression = cmdExpression(expressionTokens, expressionQuoted, expressionOffset);
+        stack.at(-1).body.push(assignment);
+        return;
+      }
       const c = { line, cmd: name };
       const coordinateError = () => fail('ожидалась координата в формате X;Y или X,Y, например 20,20.');
       const address = (keys = ['коорд', 'координаты', 'к']) => {
@@ -303,11 +328,12 @@ function cmdValidate(code) {
           if (!allowed.includes(key)) {
             fail('Неизвестный параметр «' + key + '». Допустимы: ' + allowed.join(', ') + '.');
           }
-          if (['размер', 'масштаб'].includes(key) && (!(cmdParseNum(val) > 0) || Number(val) > 500)) fail('параметр «' + key + '» должен быть числом от 0 до 500.');
-          if (['заливка', 'контур', 'цвет', 'обводка'].includes(key)) cmdCheckColor(val);
-          if (key === 'поверх' && !['true', 'false', 'да', 'нет'].includes(val)) fail('поверх: true, false, да или нет.');
-          if (key === 'выравнивание' && !['слева', 'центр'].includes(val)) fail('выравнивание: слева или центр.');
-          if (key === 'стрелка' && !['начало', 'конец', 'обе', 'нет'].includes(val)) fail('стрелка: начало, конец, обе или нет.');
+          const variable = /^\$[\p{L}_][\p{L}\p{N}_]*$/u.test(val);
+          if (['размер', 'масштаб'].includes(key) && !variable && (!(cmdParseNum(val) > 0) || Number(val) > 500)) fail('параметр «' + key + '» должен быть числом от 0 до 500.');
+          if (['заливка', 'контур', 'цвет', 'обводка'].includes(key) && !variable) cmdCheckColor(val);
+          if (key === 'поверх' && !variable && !['true', 'false', 'да', 'нет'].includes(val)) fail('поверх: true, false, да или нет.');
+          if (key === 'выравнивание' && !variable && !['слева', 'центр'].includes(val)) fail('выравнивание: слева или центр.');
+          if (key === 'стрелка' && !variable && !['начало', 'конец', 'обе', 'нет'].includes(val)) fail('стрелка: начало, конец, обе или нет.');
           c.params[key] = val; c.args.push(token);
         }
       };

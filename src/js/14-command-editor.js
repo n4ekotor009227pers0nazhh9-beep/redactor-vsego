@@ -26,6 +26,7 @@ const CMD_EXAMPLES = [
 
 function cmdCategory(source) {
   const name = source.trim().replace(/^}\s*/, '').split(/\s+/)[0].toLowerCase();
+  if (/^\$[\p{L}_][\p{L}\p{N}_]*(?:=|\s|$)/u.test(name)) return 'control';
   if (['сообщить', 'печать', 'лог'].includes(name)) return 'output';
   if (['поставить', 'создать', 'добавить', 'линия', 'заменить'].includes(name)) return 'create';
   if (['удалить', 'очистить', 'ошибка', 'предупредить'].includes(name)) return 'remove';
