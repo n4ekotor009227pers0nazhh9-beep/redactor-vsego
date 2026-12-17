@@ -174,6 +174,30 @@ assert.equal('  поставить точка 1;-4'.slice(typeMenu.start, typeMe
 const arrowMenu = a.cmdSuggestionsFor('линия 0;0 2;0 стрелка=конец', 3, true);
 assert(arrowMenu.values.includes('обе'));
 assert.equal('линия 0;0 2;0 стрелка=конец'.slice(arrowMenu.start, arrowMenu.end), 'конец');
+// В автоматический список попадают только исполняемые канонические формы.
+const commandMenu = a.cmdSuggestionsFor('', 0, false);
+assert(!commandMenu.values.some(value => /^(?:поставить|добавить|дублировать|лог|предупредить|ошибка)\b/.test(value)));
+assert(a.cmdSuggestionsFor('создать круг ', 2, false).values.some(value => value.trim() === 'коорд=здесь'));
+assert(a.cmdSuggestionsFor('печать ', 1, false).values.some(value => value.trim().startsWith('текст=')));
+assert(a.cmdSuggestionsFor('переместить выделение ', 2, false).values.some(value => value.trim() === 'в=здесь'));
+assert(a.cmdSuggestionsFor('группа добавить ', 2, false).values.some(value => value.trim() === 'выбор=выделение'));
+assert(a.cmdSuggestionsFor('линия ', 1, false).values.some(value => value.trim() === 'начало=здесь'));
+assert(a.cmdSuggestionsFor('линия начало=здесь ', 2, false).values.some(value => value.trim() === 'конец=здесь'));
+assert(a.cmdSuggestionsFor('текст ', 1, false).values.some(value => value.trim() === 'коорд=здесь'));
+assert(a.cmdSuggestionsFor('камера ', 1, false).values.some(value => value.trim() === 'к=здесь'));
+assert.equal(a.cmdSuggestionsFor('имя последнее значение=', 2, true).values[0], '"имя"');
+for (const sample of [
+  'создать квадрат коорд=11;1 цвет=rgb(100,200,100)',
+  'копировать выделение в=~3;0',
+  'переместить выделение смещение=~1;0',
+  'повернуть выделение угол=90',
+  'масштаб камера значение=1.5',
+  'текст коорд=~1;0 текст="Надпись"',
+  'имя последнее значение="объект"',
+  'группа добавить выбор=выделение в=&g1',
+  'найти тип=кнопка область=0;0...10;10 сохранить=$кнопки',
+  'печать текст="Проверка" уровень=предупреждение'
+]) assert.equal(a.cmdValidate(sample).ok, true, sample);
 
 const labeled = { gx: 10, gy: 2, label: 'Надпись', groups: [17], labelGroups: [] };
 const adjacent = { gx: 11, gy: 2, label: '', groups: [] };
