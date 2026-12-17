@@ -6059,7 +6059,7 @@ function cmdTransform(items, origin, transform, copy, ctx) {
     }
     return { kind, obj, clone };
   });
-  if (!copy) {
+  {
     const moving = new Set(items.map(item => item.obj));
     const destinations = { point: new Set(), deco: new Set() };
     const nodes = new Map(), dots = new Map(), movedLines = new Map();
@@ -6067,11 +6067,12 @@ function cmdTransform(items, origin, transform, copy, ctx) {
       if (kind === 'segment') { movedLines.set(obj, clone); continue; }
       const cell = key(clone.gx, clone.gy);
       const occupant = (kind === 'point' ? points : decorations).get(cell);
-      if (destinations[kind].has(cell) || occupant && !moving.has(occupant)) throw Error('Клетка ' + clone.gx + ';' + clone.gy + ' занята.');
+      if (destinations[kind].has(cell) || !copy && occupant && !moving.has(occupant)) throw Error('Клетка ' + clone.gx + ';' + clone.gy + ' занята.');
       destinations[kind].add(cell);
       if (kind === 'deco' && isNode(obj.type)) nodes.set(key(obj.gx, obj.gy), clone);
       if (kind === 'point' && !obj.noDot) dots.set(key(obj.gx, obj.gy), clone);
     }
+    if (copy) return cmdTransformCopy(translated, ctx);
     const signatures = new Map(), changed = [];
     for (const line of segments) {
       const locations = line.isWire ? nodes : dots;
@@ -6106,6 +6107,27 @@ function cmdTransform(items, origin, transform, copy, ctx) {
       segments.push(item);
     } else (kind === 'point' ? points : decorations).set(key(item.gx, item.gy), item);
     if (copy) ctx.last = item;
+  }
+}
+
+function cmdTransformCopy(translated, ctx) {
+  const signatures = new Set();
+  for (const { kind, clone } of translated) {
+    if (kind !== 'segment') continue;
+    const ends = [key(clone.ax, clone.ay), key(clone.bx, clone.by)];
+    if (!clone.isWire) ends.sort();
+    const signature = (clone.isWire ? 'wire:' : 'line:') + ends.join(':');
+    if (signatures.has(signature) || segments.some(s => {
+      const current = [key(s.ax, s.ay), key(s.bx, s.by)];
+      if (!s.isWire) current.sort();
+      return (s.isWire ? 'wire:' : 'line:') + current.join(':') === signature;
+    })) throw Error('Такой отрезок уже существует.');
+    signatures.add(signature);
+  }
+  for (const { kind, clone } of translated) {
+    if (kind === 'segment') segments.push(clone);
+    else (kind === 'point' ? points : decorations).set(key(clone.gx, clone.gy), clone);
+    ctx.last = clone;
   }
 }
 
@@ -6222,7 +6244,7 @@ function cmdApplyOperation(c, ctx) {
     }
     case 'цвет': case 'заливка': case 'контур':
       for (const { obj, asLabel } of items) {
-        if (isNode(obj.type) || obj.type === 'button') { emit('warn', 'Технический объект пропущен: ' + (DECO_NAMES[obj.type] || obj.type)); continue; }
+        if (TRIGGER_TYPES.includes(obj.type)) { emit('warn', 'Технический объект пропущен: ' + (DECO_NAMES[obj.type] || obj.type)); continue; }
         const fill = c.params.заливка || c.params.цвет, stroke = c.params.контур || c.params.обводка;
         if (fill) obj[asLabel ? 'labelColor' : 'color'] = fill;
         if (stroke) obj[asLabel ? 'labelStrokeColor' : 'strokeColor'] = stroke;
