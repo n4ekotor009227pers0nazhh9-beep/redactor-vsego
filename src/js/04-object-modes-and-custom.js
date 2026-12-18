@@ -41,7 +41,10 @@ function snapDeco(d) {
   }
   if (d.name) o.name = d.name;
   if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
-  if (d.type === 'inverter') o.temporaryInversion = !!d.temporaryInversion;
+  if (d.type === 'inverter') {
+    o.temporaryInversion = !!d.temporaryInversion;
+    o.invertOtherInverters = !!d.invertOtherInverters;
+  }
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -57,7 +60,10 @@ function makeDeco(s, x, y, dx, dy) {
   }
   if (s.name) nd.name = s.name;
   if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
-  if (s.type === 'inverter') nd.temporaryInversion = !!s.temporaryInversion;
+  if (s.type === 'inverter') {
+    nd.temporaryInversion = !!s.temporaryInversion;
+    nd.invertOtherInverters = !!s.invertOtherInverters;
+  }
   return nd;
 }
 function triggerIsConfigured(d) {
@@ -74,7 +80,7 @@ function newDeco(type, gx, gy) {
   if (type === 'installer') { d.tg = null; d.item = null; }
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
-  if (type === 'inverter') d.temporaryInversion = false;
+  if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
   return d;
 }
 
@@ -220,7 +226,7 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'stick-horiz') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.1042) + '" width="0.9167" height="0.2083" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
     else if (t === 'wire') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
-    else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
+    else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
       svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">' + (t === 'group' ? 'Группы блоков' : 'Установщик') + '</text>';

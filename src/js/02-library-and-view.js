@@ -99,6 +99,8 @@ function applyAction(a, mode) {
     a.changes.forEach(function (c) { c.seg.speedInf = u ? c.old : a.newVal; });
   } else if (a.type === 'SET_INVERTER_MODE') {
     setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
+  } else if (a.type === 'SET_INVERTER_LINK_MODE') {
+    setInverterLinkMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'EDIT_INSTALLER') {
     a.dec.tg = safeClone(u ? a.oldTg : a.newTg);
     a.dec.item = safeClone(u ? a.oldItem : a.newItem);
@@ -365,9 +367,15 @@ function setInverterTemporaryMode(dec, enabled) {
   dec._signalKey = key(dec.gx, dec.gy);
   dec._runs = [];
   dec._outputOn = false;
-  dec._tempUntil = enabled ? performance.now() + 1000 : null;
-  dec._tempWasInput = false;
+  dec._tempUntil = null;
   dec._tempExpired = false;
+  dec._lastTempInputAt = null;
+  dec._tempDirectInputOn = false;
+  activeSignalCacheSignature = null;
+}
+function setInverterLinkMode(dec, enabled) {
+  if (!dec || dec.type !== 'inverter') return;
+  dec.invertOtherInverters = !!enabled;
   activeSignalCacheSignature = null;
 }
 
@@ -391,10 +399,11 @@ function recomputeActive() {
         var position = key(d.gx, d.gy);
         if (d._signalKey !== position) {
           d._signalKey = position; d._runs = []; d._outputOn = false;
-          d._tempUntil = null; d._tempWasInput = false; d._tempExpired = false;
+          d._tempUntil = null; d._tempExpired = false; d._lastTempInputAt = null;
+          d._tempDirectInputOn = false; d._disabledByInverter = false;
         }
         inverters.push(d);
-        signature.push('i:' + position + ':' + !!d.temporaryInversion + ':' + d._tempUntil + ':' + !!d._tempWasInput + ':' + !!d._tempExpired);
+        signature.push('i:' + position + ':' + !!d.temporaryInversion + ':' + !!d.invertOtherInverters + ':' + d._tempUntil + ':' + d._lastTempInputAt + ':' + !!d._tempExpired);
       } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy));
     }
   });
@@ -406,7 +415,7 @@ function recomputeActive() {
 
   animUntil = 0;
   var clusters = buildClusters();
-  var outMap = new Map(), inverterInputs = new Set();
+  var outMap = new Map(), inverterInputs = new Set(), inverterInputsFromInverter = new Set(), inverterInputStarts = new Map();
   segments.forEach(function (s) {
     if (!s.isWire) return;
     s.active = false; s.full = false; s.lit = null; s.pk = null;
@@ -415,6 +424,11 @@ function recomputeActive() {
     l0.push(s);
   });
   decorations.forEach(function (d) { if (isNode(d.type)) d.isActive = false; });
+  function recordInverterInputStart(k, start) {
+    var starts = inverterInputStarts.get(k);
+    if (!starts) { starts = []; inverterInputStarts.set(k, starts); }
+    if (starts.indexOf(start) === -1) starts.push(start);
+  }
   function propagateSource(b, start, tEnd, inverterSource) {
     if (tEnd <= start) return;
     var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
@@ -434,12 +448,19 @@ function recomputeActive() {
     proxNodes(b).forEach(function (w0) {
       // Прямые связи инвертор↔инвертор решаются ниже последовательно, чтобы
       // взаимное соседство не гасило оба выхода и не создавало бесконечное мигание.
-      if (inverterSource && w0.type === 'inverter') return;
+      if (inverterSource && w0.type === 'inverter') {
+        // Выключенный инвертор становится проходным узлом для сигнала.
+        if (w0._disabledByInverter) heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd });
+        return;
+      }
       heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd });
     });
     if (inverterSource) send(key(b.gx, b.gy), start, tEnd);
     while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
       var ev = heapPop(heap); cnt++;
+      var eventNode = decorations.get(ev.k);
+      if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
+          (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
       var list = iv.get(ev.k) || [], covered = false, i;
       for (i = 0; i < list.length; i++) {
         if (list[i][0] <= ev.a + 1e-6 && list[i][1] >= ev.b - 1e-6) { covered = true; break; }
@@ -452,8 +473,8 @@ function recomputeActive() {
       });
       rest.push([na, nb]); iv.set(ev.k, rest);
       var cur = decorations.get(ev.k);
-      if (cur && cur.type === 'inverter') continue; // вход инвертора не передаёт сигнал дальше
-      if (cur && cur.type === 'wire') {
+      if (cur && cur.type === 'inverter' && !cur._disabledByInverter) continue; // работающий инвертор поглощает вход
+      if (cur && (cur.type === 'wire' || cur.type === 'inverter')) {
         proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b }); });
       }
       send(ev.k, ev.a, ev.b);
@@ -464,7 +485,11 @@ function recomputeActive() {
       list.forEach(function (x) {
         if (now >= x[0] && now < x[1]) {
           if (w.type === 'inverter') {
-            if (!inverterSource || w !== b) inverterInputs.add(k);
+            if (!inverterSource) inverterInputs.add(k);
+            else if (w !== inverterSource && inverterSource.invertOtherInverters) {
+              inverterInputs.add(k);
+              inverterInputsFromInverter.add(k);
+            }
           }
           else w.isActive = true;
         }
@@ -477,37 +502,80 @@ function recomputeActive() {
     if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) { b._on = null; b._off = null; }
   }
   decorations.forEach(function (b) {
-    if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, false);
+    if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, null);
   });
   inverters.forEach(function (d) {
-    (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], true); });
+    (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], d); });
   });
   var inverterChanged = false;
-  var orderedInverters = inverters.slice().sort(function (a, b) { return a.gx - b.gx || a.gy - b.gy; });
+  var directInverterSources = new Map(), directIndegree = new Map(), directEdges = new Map();
+  inverters.forEach(function (d) { directIndegree.set(key(d.gx, d.gy), 0); });
+  inverters.forEach(function (source) {
+    if (!source.invertOtherInverters) return;
+    var sk = key(source.gx, source.gy), targets = [];
+    proxNodes(source).forEach(function (target) {
+      if (target.type !== 'inverter' || target === source) return;
+      var tk = key(target.gx, target.gy), sources = directInverterSources.get(tk);
+      if (!sources) { sources = []; directInverterSources.set(tk, sources); }
+      sources.push(source);
+      targets.push(tk);
+      directIndegree.set(tk, (directIndegree.get(tk) || 0) + 1);
+    });
+    directEdges.set(sk, targets);
+  });
+  function inverterPositionOrder(a, b) { return a.gx - b.gx || a.gy - b.gy; }
+  var availableInverters = inverters.filter(function (d) { return directIndegree.get(key(d.gx, d.gy)) === 0; }).sort(inverterPositionOrder);
+  var orderedInverters = [];
+  while (availableInverters.length) {
+    var nextInverter = availableInverters.shift(), nextKey = key(nextInverter.gx, nextInverter.gy);
+    orderedInverters.push(nextInverter);
+    (directEdges.get(nextKey) || []).forEach(function (tk) {
+      var degree = (directIndegree.get(tk) || 0) - 1;
+      directIndegree.set(tk, degree);
+      if (degree === 0) {
+        var target = decorations.get(tk);
+        if (target && target.type === 'inverter') availableInverters.push(target);
+      }
+    });
+    availableInverters.sort(inverterPositionOrder);
+  }
+  // В цикле выбираем стабильный узел начала; обратные дуги в текущем проходе
+  // игнорируются, чтобы взаимные инверторы не мигали и не зависели от порядка обхода.
+  inverters.filter(function (d) { return orderedInverters.indexOf(d) === -1; }).sort(inverterPositionOrder).forEach(function (d) {
+    orderedInverters.push(d);
+  });
   var resolvedActiveInverters = new Set();
   orderedInverters.forEach(function (d) {
-    var hasInput = inverterInputs.has(key(d.gx, d.gy)), on;
-    if (!hasInput) {
-      hasInput = proxNodes(d).some(function (source) {
-        return source.type === 'inverter' && resolvedActiveInverters.has(key(source.gx, source.gy));
-      });
+    var dk = key(d.gx, d.gy), directInverterInput = (directInverterSources.get(dk) || []).some(function (source) {
+      return resolvedActiveInverters.has(key(source.gx, source.gy));
+    });
+    if (directInverterInput) {
+      inverterInputs.add(dk);
+      inverterInputsFromInverter.add(dk);
     }
+    var hasInput = inverterInputs.has(dk), on;
+    d._disabledByInverter = inverterInputsFromInverter.has(dk);
     if (d.temporaryInversion) {
-      if (hasInput) {
-        d._tempWasInput = true;
-        d._tempExpired = false;
-        d._tempUntil = null;
-        on = false;
-      } else {
-        if (d._tempWasInput || (!d._tempExpired && d._tempUntil == null)) {
-          d._tempUntil = now + 1000;
+      var starts = inverterInputStarts.get(dk) || [];
+      starts.sort(function (a, b) { return a - b; });
+      starts.forEach(function (signalStart) {
+        if (d._lastTempInputAt == null || signalStart > d._lastTempInputAt + 1e-6) {
+          d._lastTempInputAt = signalStart;
+          d._tempUntil = signalStart + 1000;
           d._tempExpired = false;
         }
-        d._tempWasInput = false;
-        on = d._tempUntil != null && now < d._tempUntil;
-        if (!on) { d._tempUntil = null; d._tempExpired = true; }
-        else if (d._tempUntil + 60 > animUntil) animUntil = d._tempUntil + 60;
+      });
+      if (directInverterInput && !d._tempDirectInputOn && (d._lastTempInputAt == null || now > d._lastTempInputAt + 1e-6)) {
+        d._lastTempInputAt = now;
+        d._tempUntil = now + 1000;
+        d._tempExpired = false;
       }
+      d._tempDirectInputOn = directInverterInput;
+      // Временный инвертор начинает работу при получении нового сигнала.
+      // Пока окно открыто, выход активен; удерживаемый вход не запускает его повторно.
+      on = !d._disabledByInverter && d._tempUntil != null && now < d._tempUntil;
+      if (!on && d._tempUntil != null && now >= d._tempUntil) { d._tempUntil = null; d._tempExpired = true; }
+      else if (on && d._tempUntil + 60 > animUntil) animUntil = d._tempUntil + 60;
     } else on = !hasInput;
     if (!!d._outputOn !== on) {
       if (on) {

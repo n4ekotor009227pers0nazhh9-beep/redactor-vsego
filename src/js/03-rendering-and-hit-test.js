@@ -80,9 +80,12 @@ function decoColors(dec, selected, fc) {
   }
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
-  if (t === 'inverter') return dec.temporaryInversion
-    ? { fill: INVERTER_TEMP_FILL, stroke: INVERTER_TEMP_STROKE }
-    : { fill: dec.color || INVERTER_FILL, stroke: dec.strokeColor || INVERTER_STROKE };
+  if (t === 'inverter') {
+    if (dec._disabledByInverter) return { fill: INVERTER_DISABLED_FILL, stroke: INVERTER_DISABLED_STROKE };
+    return dec.temporaryInversion
+      ? { fill: INVERTER_TEMP_FILL, stroke: INVERTER_TEMP_STROKE }
+      : { fill: dec.color || INVERTER_FILL, stroke: dec.strokeColor || INVERTER_STROKE };
+  }
   if (t === 'installer') return { fill: dec.color || INST_FILL, stroke: dec.strokeColor || INST_STROKE };
   if (t === 'group') return { fill: dec.color || GRP_FILL, stroke: dec.strokeColor || GRP_STROKE };
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
@@ -123,14 +126,14 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
   } else if (t === 'inverter') {
-    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 5 }));
     var mark = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 22, 'font-weight': 600,
       'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
     mark.textContent = '!'; g.appendChild(mark);
   } else if (t === 'installer' || t === 'group') {
     var isGrp = (t === 'group');
     if (dec.isActive && !selected && !opts.forceColor) {
-      g.appendChild(mk('circle', { cx: 0, cy: 7, r: 18.5, fill: 'none', stroke: isGrp ? GRP_ON : INST_ON, 'stroke-width': 3 }));
+      g.appendChild(mk('circle', { cx: 0, cy: 7, r: 19, fill: 'none', stroke: isGrp ? GRP_ON : INST_ON, 'stroke-width': 3 }));
     }
     g.appendChild(mk('circle', { cx: 0, cy: 7, r: 14, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var fcI = opts.forceColor;
@@ -140,11 +143,14 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     it.textContent = isGrp ? 'Группы блоков' : 'Установщик';
     g.appendChild(it);
   } else if (t === 'command') {
-    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -17, y: -10, width: 34, height: 34, rx: 5, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
+    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -19, y: -12, width: 38, height: 38, rx: 6, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
     g.appendChild(mk('rect', { x: -14, y: -7, width: 28, height: 28, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var tt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
     tt.textContent = 'Командный блок'; g.appendChild(tt);
   } else if (t === 'world') {
+    if (dec.isActive && !selected && !opts.forceColor) {
+      g.appendChild(mk('polygon', { points: '0,-17 24,7 0,31 -24,7', fill: 'none', stroke: '#d81b60', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }));
+    }
     g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
     var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
       'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
@@ -169,6 +175,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     badge.textContent = '+'; g.appendChild(badge);
   }
   decoG.appendChild(g);
+  return g;
 }
 
 function drawMultilineText(parent, text, cx, cy, fs, fillColor, strokeColor, align) {

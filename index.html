@@ -1531,6 +1531,7 @@ var BTN_FILL = '#f44336', BTN_BASE = '#333333', BTN_ACTIVE = '#4caf50';
 var WIRE_FILL = '#2196f3', WIRE_STROKE = '#0d47a1', WIRE_ON_FILL = '#81d4fa', WIRE_ON_STROKE = '#2196f3';
 var INVERTER_FILL = '#fb8c00', INVERTER_STROKE = '#a64b00';
 var INVERTER_TEMP_FILL = '#ce93d8', INVERTER_TEMP_STROKE = '#6a1b9a';
+var INVERTER_DISABLED_FILL = '#174a7a', INVERTER_DISABLED_STROKE = '#061d35';
 var INST_FILL = '#b2f23c', INST_STROKE = '#3f8f1c', INST_ON = '#00e676';
 var GRP_FILL = '#81d4fa', GRP_STROKE = '#1a4f9c', GRP_LINE = '#1565c0', GRP_ON = '#00b0ff';
 var SIGNAL_SPEED = 5;
@@ -1986,6 +1987,8 @@ function applyAction(a, mode) {
     a.changes.forEach(function (c) { c.seg.speedInf = u ? c.old : a.newVal; });
   } else if (a.type === 'SET_INVERTER_MODE') {
     setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
+  } else if (a.type === 'SET_INVERTER_LINK_MODE') {
+    setInverterLinkMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'EDIT_INSTALLER') {
     a.dec.tg = safeClone(u ? a.oldTg : a.newTg);
     a.dec.item = safeClone(u ? a.oldItem : a.newItem);
@@ -2252,9 +2255,15 @@ function setInverterTemporaryMode(dec, enabled) {
   dec._signalKey = key(dec.gx, dec.gy);
   dec._runs = [];
   dec._outputOn = false;
-  dec._tempUntil = enabled ? performance.now() + 1000 : null;
-  dec._tempWasInput = false;
+  dec._tempUntil = null;
   dec._tempExpired = false;
+  dec._lastTempInputAt = null;
+  dec._tempDirectInputOn = false;
+  activeSignalCacheSignature = null;
+}
+function setInverterLinkMode(dec, enabled) {
+  if (!dec || dec.type !== 'inverter') return;
+  dec.invertOtherInverters = !!enabled;
   activeSignalCacheSignature = null;
 }
 
@@ -2278,10 +2287,11 @@ function recomputeActive() {
         var position = key(d.gx, d.gy);
         if (d._signalKey !== position) {
           d._signalKey = position; d._runs = []; d._outputOn = false;
-          d._tempUntil = null; d._tempWasInput = false; d._tempExpired = false;
+          d._tempUntil = null; d._tempExpired = false; d._lastTempInputAt = null;
+          d._tempDirectInputOn = false; d._disabledByInverter = false;
         }
         inverters.push(d);
-        signature.push('i:' + position + ':' + !!d.temporaryInversion + ':' + d._tempUntil + ':' + !!d._tempWasInput + ':' + !!d._tempExpired);
+        signature.push('i:' + position + ':' + !!d.temporaryInversion + ':' + !!d.invertOtherInverters + ':' + d._tempUntil + ':' + d._lastTempInputAt + ':' + !!d._tempExpired);
       } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy));
     }
   });
@@ -2293,7 +2303,7 @@ function recomputeActive() {
 
   animUntil = 0;
   var clusters = buildClusters();
-  var outMap = new Map(), inverterInputs = new Set();
+  var outMap = new Map(), inverterInputs = new Set(), inverterInputsFromInverter = new Set(), inverterInputStarts = new Map();
   segments.forEach(function (s) {
     if (!s.isWire) return;
     s.active = false; s.full = false; s.lit = null; s.pk = null;
@@ -2302,6 +2312,11 @@ function recomputeActive() {
     l0.push(s);
   });
   decorations.forEach(function (d) { if (isNode(d.type)) d.isActive = false; });
+  function recordInverterInputStart(k, start) {
+    var starts = inverterInputStarts.get(k);
+    if (!starts) { starts = []; inverterInputStarts.set(k, starts); }
+    if (starts.indexOf(start) === -1) starts.push(start);
+  }
   function propagateSource(b, start, tEnd, inverterSource) {
     if (tEnd <= start) return;
     var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
@@ -2321,12 +2336,19 @@ function recomputeActive() {
     proxNodes(b).forEach(function (w0) {
       // Прямые связи инвертор↔инвертор решаются ниже последовательно, чтобы
       // взаимное соседство не гасило оба выхода и не создавало бесконечное мигание.
-      if (inverterSource && w0.type === 'inverter') return;
+      if (inverterSource && w0.type === 'inverter') {
+        // Выключенный инвертор становится проходным узлом для сигнала.
+        if (w0._disabledByInverter) heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd });
+        return;
+      }
       heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd });
     });
     if (inverterSource) send(key(b.gx, b.gy), start, tEnd);
     while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
       var ev = heapPop(heap); cnt++;
+      var eventNode = decorations.get(ev.k);
+      if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
+          (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
       var list = iv.get(ev.k) || [], covered = false, i;
       for (i = 0; i < list.length; i++) {
         if (list[i][0] <= ev.a + 1e-6 && list[i][1] >= ev.b - 1e-6) { covered = true; break; }
@@ -2339,8 +2361,8 @@ function recomputeActive() {
       });
       rest.push([na, nb]); iv.set(ev.k, rest);
       var cur = decorations.get(ev.k);
-      if (cur && cur.type === 'inverter') continue; // вход инвертора не передаёт сигнал дальше
-      if (cur && cur.type === 'wire') {
+      if (cur && cur.type === 'inverter' && !cur._disabledByInverter) continue; // работающий инвертор поглощает вход
+      if (cur && (cur.type === 'wire' || cur.type === 'inverter')) {
         proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b }); });
       }
       send(ev.k, ev.a, ev.b);
@@ -2351,7 +2373,11 @@ function recomputeActive() {
       list.forEach(function (x) {
         if (now >= x[0] && now < x[1]) {
           if (w.type === 'inverter') {
-            if (!inverterSource || w !== b) inverterInputs.add(k);
+            if (!inverterSource) inverterInputs.add(k);
+            else if (w !== inverterSource && inverterSource.invertOtherInverters) {
+              inverterInputs.add(k);
+              inverterInputsFromInverter.add(k);
+            }
           }
           else w.isActive = true;
         }
@@ -2364,37 +2390,80 @@ function recomputeActive() {
     if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) { b._on = null; b._off = null; }
   }
   decorations.forEach(function (b) {
-    if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, false);
+    if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, null);
   });
   inverters.forEach(function (d) {
-    (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], true); });
+    (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], d); });
   });
   var inverterChanged = false;
-  var orderedInverters = inverters.slice().sort(function (a, b) { return a.gx - b.gx || a.gy - b.gy; });
+  var directInverterSources = new Map(), directIndegree = new Map(), directEdges = new Map();
+  inverters.forEach(function (d) { directIndegree.set(key(d.gx, d.gy), 0); });
+  inverters.forEach(function (source) {
+    if (!source.invertOtherInverters) return;
+    var sk = key(source.gx, source.gy), targets = [];
+    proxNodes(source).forEach(function (target) {
+      if (target.type !== 'inverter' || target === source) return;
+      var tk = key(target.gx, target.gy), sources = directInverterSources.get(tk);
+      if (!sources) { sources = []; directInverterSources.set(tk, sources); }
+      sources.push(source);
+      targets.push(tk);
+      directIndegree.set(tk, (directIndegree.get(tk) || 0) + 1);
+    });
+    directEdges.set(sk, targets);
+  });
+  function inverterPositionOrder(a, b) { return a.gx - b.gx || a.gy - b.gy; }
+  var availableInverters = inverters.filter(function (d) { return directIndegree.get(key(d.gx, d.gy)) === 0; }).sort(inverterPositionOrder);
+  var orderedInverters = [];
+  while (availableInverters.length) {
+    var nextInverter = availableInverters.shift(), nextKey = key(nextInverter.gx, nextInverter.gy);
+    orderedInverters.push(nextInverter);
+    (directEdges.get(nextKey) || []).forEach(function (tk) {
+      var degree = (directIndegree.get(tk) || 0) - 1;
+      directIndegree.set(tk, degree);
+      if (degree === 0) {
+        var target = decorations.get(tk);
+        if (target && target.type === 'inverter') availableInverters.push(target);
+      }
+    });
+    availableInverters.sort(inverterPositionOrder);
+  }
+  // В цикле выбираем стабильный узел начала; обратные дуги в текущем проходе
+  // игнорируются, чтобы взаимные инверторы не мигали и не зависели от порядка обхода.
+  inverters.filter(function (d) { return orderedInverters.indexOf(d) === -1; }).sort(inverterPositionOrder).forEach(function (d) {
+    orderedInverters.push(d);
+  });
   var resolvedActiveInverters = new Set();
   orderedInverters.forEach(function (d) {
-    var hasInput = inverterInputs.has(key(d.gx, d.gy)), on;
-    if (!hasInput) {
-      hasInput = proxNodes(d).some(function (source) {
-        return source.type === 'inverter' && resolvedActiveInverters.has(key(source.gx, source.gy));
-      });
+    var dk = key(d.gx, d.gy), directInverterInput = (directInverterSources.get(dk) || []).some(function (source) {
+      return resolvedActiveInverters.has(key(source.gx, source.gy));
+    });
+    if (directInverterInput) {
+      inverterInputs.add(dk);
+      inverterInputsFromInverter.add(dk);
     }
+    var hasInput = inverterInputs.has(dk), on;
+    d._disabledByInverter = inverterInputsFromInverter.has(dk);
     if (d.temporaryInversion) {
-      if (hasInput) {
-        d._tempWasInput = true;
-        d._tempExpired = false;
-        d._tempUntil = null;
-        on = false;
-      } else {
-        if (d._tempWasInput || (!d._tempExpired && d._tempUntil == null)) {
-          d._tempUntil = now + 1000;
+      var starts = inverterInputStarts.get(dk) || [];
+      starts.sort(function (a, b) { return a - b; });
+      starts.forEach(function (signalStart) {
+        if (d._lastTempInputAt == null || signalStart > d._lastTempInputAt + 1e-6) {
+          d._lastTempInputAt = signalStart;
+          d._tempUntil = signalStart + 1000;
           d._tempExpired = false;
         }
-        d._tempWasInput = false;
-        on = d._tempUntil != null && now < d._tempUntil;
-        if (!on) { d._tempUntil = null; d._tempExpired = true; }
-        else if (d._tempUntil + 60 > animUntil) animUntil = d._tempUntil + 60;
+      });
+      if (directInverterInput && !d._tempDirectInputOn && (d._lastTempInputAt == null || now > d._lastTempInputAt + 1e-6)) {
+        d._lastTempInputAt = now;
+        d._tempUntil = now + 1000;
+        d._tempExpired = false;
       }
+      d._tempDirectInputOn = directInverterInput;
+      // Временный инвертор начинает работу при получении нового сигнала.
+      // Пока окно открыто, выход активен; удерживаемый вход не запускает его повторно.
+      on = !d._disabledByInverter && d._tempUntil != null && now < d._tempUntil;
+      if (!on && d._tempUntil != null && now >= d._tempUntil) { d._tempUntil = null; d._tempExpired = true; }
+      else if (on && d._tempUntil + 60 > animUntil) animUntil = d._tempUntil + 60;
     } else on = !hasInput;
     if (!!d._outputOn !== on) {
       if (on) {
@@ -2576,9 +2645,12 @@ function decoColors(dec, selected, fc) {
   }
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
-  if (t === 'inverter') return dec.temporaryInversion
-    ? { fill: INVERTER_TEMP_FILL, stroke: INVERTER_TEMP_STROKE }
-    : { fill: dec.color || INVERTER_FILL, stroke: dec.strokeColor || INVERTER_STROKE };
+  if (t === 'inverter') {
+    if (dec._disabledByInverter) return { fill: INVERTER_DISABLED_FILL, stroke: INVERTER_DISABLED_STROKE };
+    return dec.temporaryInversion
+      ? { fill: INVERTER_TEMP_FILL, stroke: INVERTER_TEMP_STROKE }
+      : { fill: dec.color || INVERTER_FILL, stroke: dec.strokeColor || INVERTER_STROKE };
+  }
   if (t === 'installer') return { fill: dec.color || INST_FILL, stroke: dec.strokeColor || INST_STROKE };
   if (t === 'group') return { fill: dec.color || GRP_FILL, stroke: dec.strokeColor || GRP_STROKE };
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
@@ -2619,14 +2691,14 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
   } else if (t === 'inverter') {
-    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 5 }));
     var mark = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 22, 'font-weight': 600,
       'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
     mark.textContent = '!'; g.appendChild(mark);
   } else if (t === 'installer' || t === 'group') {
     var isGrp = (t === 'group');
     if (dec.isActive && !selected && !opts.forceColor) {
-      g.appendChild(mk('circle', { cx: 0, cy: 7, r: 18.5, fill: 'none', stroke: isGrp ? GRP_ON : INST_ON, 'stroke-width': 3 }));
+      g.appendChild(mk('circle', { cx: 0, cy: 7, r: 19, fill: 'none', stroke: isGrp ? GRP_ON : INST_ON, 'stroke-width': 3 }));
     }
     g.appendChild(mk('circle', { cx: 0, cy: 7, r: 14, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var fcI = opts.forceColor;
@@ -2636,11 +2708,14 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     it.textContent = isGrp ? 'Группы блоков' : 'Установщик';
     g.appendChild(it);
   } else if (t === 'command') {
-    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -17, y: -10, width: 34, height: 34, rx: 5, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
+    if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -19, y: -12, width: 38, height: 38, rx: 6, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
     g.appendChild(mk('rect', { x: -14, y: -7, width: 28, height: 28, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var tt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
     tt.textContent = 'Командный блок'; g.appendChild(tt);
   } else if (t === 'world') {
+    if (dec.isActive && !selected && !opts.forceColor) {
+      g.appendChild(mk('polygon', { points: '0,-17 24,7 0,31 -24,7', fill: 'none', stroke: '#d81b60', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }));
+    }
     g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
     var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
       'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
@@ -2665,6 +2740,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     badge.textContent = '+'; g.appendChild(badge);
   }
   decoG.appendChild(g);
+  return g;
 }
 
 function drawMultilineText(parent, text, cx, cy, fs, fillColor, strokeColor, align) {
@@ -3160,7 +3236,10 @@ function snapDeco(d) {
   }
   if (d.name) o.name = d.name;
   if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
-  if (d.type === 'inverter') o.temporaryInversion = !!d.temporaryInversion;
+  if (d.type === 'inverter') {
+    o.temporaryInversion = !!d.temporaryInversion;
+    o.invertOtherInverters = !!d.invertOtherInverters;
+  }
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -3176,7 +3255,10 @@ function makeDeco(s, x, y, dx, dy) {
   }
   if (s.name) nd.name = s.name;
   if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
-  if (s.type === 'inverter') nd.temporaryInversion = !!s.temporaryInversion;
+  if (s.type === 'inverter') {
+    nd.temporaryInversion = !!s.temporaryInversion;
+    nd.invertOtherInverters = !!s.invertOtherInverters;
+  }
   return nd;
 }
 function triggerIsConfigured(d) {
@@ -3193,7 +3275,7 @@ function newDeco(type, gx, gy) {
   if (type === 'installer') { d.tg = null; d.item = null; }
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
-  if (type === 'inverter') d.temporaryInversion = false;
+  if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
   return d;
 }
 
@@ -3339,7 +3421,7 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'stick-horiz') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.1042) + '" width="0.9167" height="0.2083" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
     else if (t === 'wire') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
-    else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
+    else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
       svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">' + (t === 'group' ? 'Группы блоков' : 'Установщик') + '</text>';
@@ -5415,6 +5497,18 @@ function showDeleteFor(hit, cx, cy) {
         target: { gx: inverter.gx, gy: inverter.gy } });
     };
     inverterSettings.appendChild(temporaryMode.el);
+    var linkedInvertersMode = mkCheck('Инвертировать саму работу инвертаторов (работает по проводу от одного инв. к другому)', !!inverter.invertOtherInverters);
+    linkedInvertersMode.el.style.flexBasis = '100%';
+    linkedInvertersMode.el.style.whiteSpace = 'normal';
+    linkedInvertersMode.input.style.flexShrink = '0';
+    linkedInvertersMode.input.onchange = function () {
+      var oldMode = !!inverter.invertOtherInverters, newMode = !!linkedInvertersMode.input.checked;
+      if (oldMode === newMode) return;
+      setInverterLinkMode(inverter, newMode);
+      pushHistory({ type: 'SET_INVERTER_LINK_MODE', dec: inverter, oldMode: oldMode, newMode: newMode,
+        target: { gx: inverter.gx, gy: inverter.gy } });
+    };
+    inverterSettings.appendChild(linkedInvertersMode.el);
   }
 
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
@@ -6409,7 +6503,7 @@ function cmdSetText(c, text, size) {
   return true;
 }
 
-const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse']);
+const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse']);
 const CMD_COLLECTIONS = ['p', 's', 'd'];
 let commandRunning = false;
 let commandGhosts = [];
@@ -8643,7 +8737,10 @@ function readBuildObject(value, kind, budget, depth = 0) {
   object.type = raw.type;
   object.text = buildString(raw.text);
   object.align = raw.align === 'left' ? 'left' : 'center';
-  if (object.type === 'inverter') object.temporaryInversion = raw.temporaryInversion === true;
+  if (object.type === 'inverter') {
+    object.temporaryInversion = raw.temporaryInversion === true;
+    object.invertOtherInverters = raw.invertOtherInverters === true;
+  }
   if (object.type === 'command') {
     object.code = buildString(raw.code, 200000) ?? '';
     object.commandSafe = raw.commandSafe === true;
@@ -9018,7 +9115,7 @@ function saveState() {
     });
     decorations.forEach(function (d) {
       var c = Object.assign({}, d);
-      ['_on', '_off', '_pt', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', 'isActive', 'pulse'].forEach(function (k) { delete c[k]; });
+      ['_on', '_off', '_pt', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', 'isActive', 'pulse'].forEach(function (k) { delete c[k]; });
       o.d.push(c);
     });
     localStorage.setItem('setka5_2_v1', JSON.stringify(o));

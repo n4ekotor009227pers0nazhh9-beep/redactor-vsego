@@ -313,6 +313,18 @@ function showDeleteFor(hit, cx, cy) {
         target: { gx: inverter.gx, gy: inverter.gy } });
     };
     inverterSettings.appendChild(temporaryMode.el);
+    var linkedInvertersMode = mkCheck('Инвертировать саму работу инвертаторов (работает по проводу от одного инв. к другому)', !!inverter.invertOtherInverters);
+    linkedInvertersMode.el.style.flexBasis = '100%';
+    linkedInvertersMode.el.style.whiteSpace = 'normal';
+    linkedInvertersMode.input.style.flexShrink = '0';
+    linkedInvertersMode.input.onchange = function () {
+      var oldMode = !!inverter.invertOtherInverters, newMode = !!linkedInvertersMode.input.checked;
+      if (oldMode === newMode) return;
+      setInverterLinkMode(inverter, newMode);
+      pushHistory({ type: 'SET_INVERTER_LINK_MODE', dec: inverter, oldMode: oldMode, newMode: newMode,
+        target: { gx: inverter.gx, gy: inverter.gy } });
+    };
+    inverterSettings.appendChild(linkedInvertersMode.el);
   }
 
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»

@@ -47,7 +47,7 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
   objBox,recomputeActive,
-  applyAction,setInverterTemporaryMode,decoColors,snapDeco,makeDeco,
+  applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,
   originalShowDeleteFor:showDeleteFor,
   openContextMenu:(hit,cx=120,cy=120)=>showDeleteFor(hit,cx,cy),
   snapshotBoard:()=>({p:new Map(points),s:segments.slice(),d:new Map(decorations)}),
@@ -904,21 +904,32 @@ const adjacentWire=addInverter('wire',1,0), adjacentTrigger=addInverter('world',
 testNow=base; a.recomputeActive(); testNow=base+100; a.recomputeActive();
 assert.equal(inv.isActive,true); assert.equal(adjacentWire.isActive,true); assert.equal(adjacentTrigger.isActive,true);
 
-// Соседний инвертор получает сигнал; выход первого остаётся синим.
+// Обычный инвертор не отключает другой инвертор без специальной настройки.
 base=freshInverterBoard(); const first=addInverter('inverter',0,0), second=addInverter('inverter',1,0);
 testNow=base; a.recomputeActive(); testNow=base+10; a.recomputeActive();
-assert.equal(first.isActive,true); assert.equal(second.isActive,false,'neighboring inverter receives energy from the first');
+assert.equal(first.isActive,true); assert.equal(second.isActive,true,'inverter-to-inverter control is off by default');
+first.invertOtherInverters=true; testNow=base+20; a.recomputeActive();
+assert.equal(second.isActive,false,'an enabled inverter control disables a neighboring inverter');
+assert.deepEqual({...a.decoColors(second)},{fill:'#174a7a',stroke:'#061d35'},'disabled inverter uses the dark blue state');
 const blueTarget=addInverter('wire',4,0); addWire(0,0,4,0,true);
-testNow=base+20; a.recomputeActive();
+testNow=base+30; a.recomputeActive();
 const blueOutput=a.getSegments().at(-1); assert.equal(blueOutput.color,undefined); assert.equal(blueOutput.strokeColor,undefined);
+base=freshInverterBoard(); const rightSource=addInverter('inverter',1,0), leftTarget=addInverter('inverter',0,0);
+rightSource.invertOtherInverters=true; testNow=base; a.recomputeActive(); testNow=base+10; a.recomputeActive();
+assert.equal(leftTarget._disabledByInverter,true,'direct inverter control works in either coordinate direction');
 
 // Самопетля не может выключить источник; цикл из двух инверторов ограничен MAX_EVENTS.
 base=freshInverterBoard(); inv=addInverter('inverter',0,0); addInverter('wire',1,0);
 addWire(0,0,1,0,true); addWire(1,0,0,0,true);
 testNow=base; a.recomputeActive(); testNow=base+20; a.recomputeActive(); assert.equal(inv.isActive,true,'an inverter ignores its own returning packet');
-base=freshInverterBoard(); const loopA=addInverter('inverter',0,0), loopB=addInverter('inverter',1,0);
+base=freshInverterBoard(); const loopA=addInverter('inverter',0,0), loopB=addInverter('inverter',1,0); loopA.invertOtherInverters=true;
 testNow=base; a.recomputeActive(); testNow=base+20; a.recomputeActive();
 assert.equal(loopA.isActive,true); assert.equal(loopB.isActive,false);
+base=freshInverterBoard(); const mutualA=addInverter('inverter',0,0), mutualB=addInverter('inverter',1,0);
+mutualA.invertOtherInverters=mutualB.invertOtherInverters=true;
+for(let dt=0;dt<500;dt+=25) { testNow=base+dt; a.recomputeActive(); }
+assert.equal(mutualA.isActive,true,'mutual inverter links settle to a deterministic stable state');
+assert.equal(mutualB.isActive,false,'mutual inverter links do not alternate every frame');
 
 // Замкнутый провод повторяет короткий входной импульс, а инвертор переключается
 // по приходу каждого пакета, сохраняя интервалы между циклами.
@@ -932,34 +943,43 @@ testNow=base+450; a.recomputeActive(); assert.equal(cycleInverter.isActive,false
 testNow=base+800; a.recomputeActive(); assert.equal(cycleInverter.isActive,true,'the inverter restores between loop packets');
 testNow=base+1250; a.recomputeActive(); assert.equal(cycleInverter.isActive,false,'the next loop packet suppresses it again');
 
-// Режим нажатия «Временное инвертирование»: фиолетовая палитра и выход ровно на короткое окно.
-base=freshInverterBoard(); const temporary=addInverter('inverter',0,0), tempTarget=addInverter('wire',0,1);
+// Временный режим сам не запускается: только новый сигнал открывает секундное окно.
+base=freshInverterBoard(); const temporary=addInverter('inverter',0,0), tempTarget=addInverter('wire',1,0);
 a.setInverterTemporaryMode(temporary,true);
 assert.deepEqual({...a.decoColors(temporary)},{fill:'#ce93d8',stroke:'#6a1b9a'});
-testNow=base; a.recomputeActive(); assert.equal(temporary.isActive,true);
-testNow=base+999; a.recomputeActive(); assert.equal(temporary.isActive,true,'temporary output lasts about one second');
-testNow=base+1001; a.recomputeActive(); assert.equal(temporary.isActive,false);
-testNow=base+1018; a.recomputeActive(); assert.equal(tempTarget.isActive,false,'downstream output clears on the next signal frame');
+testNow=base; a.recomputeActive(); assert.equal(temporary.isActive,false,'changing the mode alone does not start inversion');
+testNow=base+5000; a.recomputeActive(); assert.equal(temporary.isActive,false,'temporary mode remains idle until an input arrives');
+const tempTrigger=addInverter('button',0,1); tempTrigger.toggleState=true;
+testNow=base+5100; a.recomputeActive(); assert.equal(temporary.isActive,true,'a received signal starts the temporary output immediately');
+tempTrigger.toggleState=false; testNow=base+5101; a.recomputeActive();
+testNow=base+6099; a.recomputeActive(); assert.equal(temporary.isActive,true,'temporary output lasts one second from the signal');
+testNow=base+6101; a.recomputeActive(); assert.equal(temporary.isActive,false,'temporary output turns off after its one-second window');
+testNow=base+6118; a.recomputeActive(); assert.equal(tempTarget.isActive,false,'downstream output clears after the temporary window');
 base=freshInverterBoard(); const resumedTemporary=addInverter('inverter',0,0);
 a.setInverterTemporaryMode(resumedTemporary,true); testNow=base; a.recomputeActive();
 testNow=base+5000; a.recomputeActive();
-assert.equal(resumedTemporary.isActive,false,'a paused/backgrounded page still expires temporary inversion on return');
+assert.equal(resumedTemporary.isActive,false,'a paused page does not start temporary inversion without an input');
 
-// После сигнала/удержания временный режим даёт новое окно на отпускании, затем остаётся выключенным.
+// Удерживаемый вход запускает одно окно, не перезапуская его на каждом кадре.
 base=freshInverterBoard(); const tempHeld=addInverter('inverter',0,0), tempButton=addInverter('button',0,1);
 a.setInverterTemporaryMode(tempHeld,true); tempButton.toggleState=true;
-testNow=base; a.recomputeActive(); assert.equal(tempHeld.isActive,false);
-testNow=base+5000; a.recomputeActive(); assert.equal(tempHeld.isActive,false,'held button blocks temporary inversion for its entire hold');
-tempButton.toggleState=false; testNow=base+5001; a.recomputeActive(); assert.equal(tempHeld.isActive,true,'release starts a fresh temporary inversion window');
-testNow=base+6002; a.recomputeActive(); assert.equal(tempHeld.isActive,false,'temporary output switches off after its window');
+testNow=base; a.recomputeActive(); assert.equal(tempHeld.isActive,true,'a held button starts temporary inversion');
+testNow=base+999; a.recomputeActive(); assert.equal(tempHeld.isActive,true,'held input does not suppress the active temporary window');
+testNow=base+1001; a.recomputeActive(); assert.equal(tempHeld.isActive,false,'held input does not restart the one-second window');
+tempButton.toggleState=false; testNow=base+5000; a.recomputeActive(); assert.equal(tempHeld.isActive,false,'release does not trigger a new temporary window');
 
-// Повторные импульсы запускают отдельные интервалы; отключение галочки возвращает постоянный режим.
+// Новый импульс продлевает окно; отключение режима сразу возвращает постоянную палитру и работу.
 base=freshInverterBoard(); const tempPulse=addInverter('inverter',0,0), pulseInput=addInverter('button',0,1);
 a.setInverterTemporaryMode(tempPulse,true); testNow=base; a.recomputeActive();
 testNow=base+1200; a.recomputeActive(); assert.equal(tempPulse.isActive,false);
 pulseInput.toggleState=true; testNow=base+1300; a.recomputeActive();
+assert.equal(tempPulse.isActive,true);
 pulseInput.toggleState=false; testNow=base+1400; a.recomputeActive(); assert.equal(tempPulse.isActive,true);
-testNow=base+2401; a.recomputeActive(); assert.equal(tempPulse.isActive,false);
+pulseInput.toggleState=true; testNow=base+2000; a.recomputeActive();
+assert.equal(tempPulse.isActive,true,'a second signal retriggers the one-second window');
+pulseInput.toggleState=false; testNow=base+2050; a.recomputeActive();
+testNow=base+2999; a.recomputeActive(); assert.equal(tempPulse.isActive,true);
+testNow=base+3001; a.recomputeActive(); assert.equal(tempPulse.isActive,false);
 a.setInverterTemporaryMode(tempPulse,false); testNow=base+2500; a.recomputeActive();
 assert.equal(tempPulse.isActive,true,'unchecking temporary mode restores continuous inversion');
 
@@ -968,17 +988,66 @@ base=freshInverterBoard(); const menuInv=addInverter('inverter',0,0);
 a.originalShowDeleteFor({kind:'deco',deco:menuInv},120,120);
 function walkElements(el,out=[]) { if(!el||typeof el!=='object')return out;out.push(el);(el.children||[]).forEach(ch=>walkElements(ch,out));return out; }
 const menuNodes=walkElements(nodes.get('deleteActions'));
-const tempCheck=menuNodes.find(el=>el.type==='checkbox');
-assert(tempCheck,'the inverter context menu has a mode checkbox');
+const inverterChecks=menuNodes.filter(el=>el.type==='checkbox');
+const tempCheck=inverterChecks[0]; const linkedCheck=inverterChecks[1];
+assert(tempCheck && linkedCheck,'the inverter context menu has both mode checkboxes');
 assert(menuNodes.some(el=>el.textContent==='Временное инвертирование'));
+assert(menuNodes.some(el=>el.textContent==='Инвертировать саму работу инвертаторов (работает по проводу от одного инв. к другому)'));
 tempCheck.checked=true; tempCheck.onchange(); assert.equal(menuInv.temporaryInversion,true);
+assert.deepEqual({...a.decoColors(menuInv)},{fill:'#ce93d8',stroke:'#6a1b9a'},'temporary checkbox updates the block colors immediately');
+tempCheck.checked=false; tempCheck.onchange(); assert.equal(menuInv.temporaryInversion,false);
+assert.deepEqual({...a.decoColors(menuInv)},{fill:'#fb8c00',stroke:'#a64b00'},'unchecking temporary mode restores the normal colors immediately');
+tempCheck.checked=true; tempCheck.onchange();
+assert.equal(linkedCheck.checked,false,'inverter link control is off initially');
+linkedCheck.checked=true; linkedCheck.onchange(); assert.equal(menuInv.invertOtherInverters,true);
+linkedCheck.checked=false; linkedCheck.onchange(); assert.equal(menuInv.invertOtherInverters,false);
 const sections=walkElements(nodes.get('deleteActions')).filter(el=>el.tagName==='details');
 assert.equal(sections.length,2,'inverter settings appear above the Groups section');
-const copied=a.makeDeco(a.snapDeco(menuInv),4,0,4,0); assert.equal(copied.temporaryInversion,true);
+menuInv.invertOtherInverters=true;
+const copied=a.makeDeco(a.snapDeco(menuInv),4,0,4,0); assert.equal(copied.temporaryInversion,true); assert.equal(copied.invertOtherInverters,true);
 const importedMode=a.readConstruction(a.makeConstructionCode()).decorations.find(d=>d.type==='inverter');
-assert.equal(importedMode.temporaryInversion,true,'construction export/import preserves the inverter mode');
+assert.equal(importedMode.temporaryInversion,true,'construction export/import preserves the temporary mode');
+assert.equal(importedMode.invertOtherInverters,true,'construction export/import preserves inverter link control');
 a.applyAction({type:'SET_INVERTER_MODE',dec:menuInv,oldMode:false,newMode:true},'undo'); assert.equal(menuInv.temporaryInversion,false);
 a.applyAction({type:'SET_INVERTER_MODE',dec:menuInv,oldMode:false,newMode:true},'redo'); assert.equal(menuInv.temporaryInversion,true);
+a.applyAction({type:'SET_INVERTER_LINK_MODE',dec:menuInv,oldMode:false,newMode:true},'undo'); assert.equal(menuInv.invertOtherInverters,false);
+a.applyAction({type:'SET_INVERTER_LINK_MODE',dec:menuInv,oldMode:false,newMode:true},'redo'); assert.equal(menuInv.invertOtherInverters,true);
+
+// Внешнее управление вновь включает инвертор; отключённый инвертор пропускает сигнал дальше.
+base=freshInverterBoard(); const linkSource=addInverter('inverter',0,0), linkTarget=addInverter('inverter',4,0);
+linkSource.invertOtherInverters=true; addWire(0,0,4,0,true); const reenableButton=addInverter('button',0,1);
+testNow=base; a.recomputeActive(); testNow=base+10; a.recomputeActive();
+assert.equal(linkTarget._disabledByInverter,true,'inverter signal disables a downstream inverter');
+reenableButton.toggleState=true; testNow=base+20; a.recomputeActive();
+assert.equal(linkSource.isActive,false,'button input suppresses the controlling inverter');
+testNow=base+30; a.recomputeActive();
+assert.equal(linkTarget._disabledByInverter,false,'the target regains its inverter ability when the source turns off');
+assert.equal(linkTarget.isActive,true,'the re-enabled target resumes normal inversion');
+
+base=freshInverterBoard(); const forwardingSource=addInverter('inverter',0,0), forwardingTarget=addInverter('inverter',4,0);
+const forwardingEnd=addInverter('wire',8,0); forwardingSource.invertOtherInverters=true;
+addWire(0,0,4,0,true); addWire(4,0,8,0,true);
+testNow=base; a.recomputeActive(); testNow=base+10; a.recomputeActive();
+assert.equal(forwardingTarget._disabledByInverter,true);
+testNow=base+20; a.recomputeActive();
+assert.equal(forwardingEnd.isActive,true,'disabled inverter passes the signal along as a wire node');
+
+base=freshInverterBoard(); const disabledTempSource=addInverter('inverter',0,0), disabledTemp=addInverter('inverter',4,0);
+disabledTempSource.invertOtherInverters=true; disabledTemp.temporaryInversion=true; addWire(0,0,4,0,true);
+testNow=base; a.recomputeActive(); testNow=base+10; a.recomputeActive();
+assert.equal(disabledTemp._disabledByInverter,true);
+assert.deepEqual({...a.decoColors(disabledTemp)},{fill:'#174a7a',stroke:'#061d35'},'inverter control also darkens a temporary inverter');
+
+// У активных установщика, группового, командного и мирового триггеров рисуется контур выделения.
+function renderChildren(type) { const d=addInverter(type,0,0); d.isActive=true; return a.drawDecoration(d,false,0,0).children; }
+for(const type of ['installer','group']) {
+  const children=renderChildren(type); assert.equal(children[0].tagName,'circle');
+  assert.equal(children[0].getAttribute('r'),'19');
+}
+const commandHighlight=renderChildren('command');
+assert.equal(commandHighlight[0].tagName,'rect'); assert.equal(commandHighlight[0].getAttribute('width'),'38');
+const worldHighlight=renderChildren('world');
+assert.equal(worldHighlight[0].tagName,'polygon'); assert.equal(worldHighlight[0].getAttribute('stroke'),'#d81b60');
 
 // Перетаскиваемая стрелка использует геометрию провода (корпус 7.5px и головка),
 // а не тонкую линию с увеличенной длиной.
