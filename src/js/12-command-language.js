@@ -73,7 +73,7 @@ function cmdSelector(v) {
 
 const CMD_TYPES = new Map([
   ['точка', 'point'], ['линия', 'segment'], ['текст', 'text'], ['кнопка', 'button'],
-  ['провод', 'wire'], ['команда', 'command'], ['командный-блок', 'command'],
+  ['провод', 'wire'], ['инвертор', 'inverter'], ['команда', 'command'], ['командный-блок', 'command'],
   ['группа', 'group'], ['установщик', 'installer']
 ]);
 

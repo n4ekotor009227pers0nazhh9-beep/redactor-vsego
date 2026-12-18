@@ -75,11 +75,12 @@ function decoColors(dec, selected, fc) {
     return { fill: SEL_COLOR, stroke: SEL_COLOR };
   }
   if (fc) {
-    if (t === 'button' || t === 'wire') return { fill: '#666', stroke: fc };
+    if (t === 'button' || t === 'wire' || t === 'inverter') return { fill: '#666', stroke: fc };
     return { fill: fc, stroke: fc };
   }
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
+  if (t === 'inverter') return { fill: dec.color || INVERTER_FILL, stroke: dec.strokeColor || INVERTER_STROKE };
   if (t === 'installer') return { fill: dec.color || INST_FILL, stroke: dec.strokeColor || INST_STROKE };
   if (t === 'group') return { fill: dec.color || GRP_FILL, stroke: dec.strokeColor || GRP_STROKE };
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
@@ -119,6 +120,11 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 15, fill: col.fill }));
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+  } else if (t === 'inverter') {
+    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    var mark = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 27, 'font-weight': 800,
+      'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 2.3, 'paint-order': 'stroke', 'pointer-events': 'none' });
+    mark.textContent = '!'; g.appendChild(mark);
   } else if (t === 'installer' || t === 'group') {
     var isGrp = (t === 'group');
     if (dec.isActive && !selected && !opts.forceColor) {
@@ -561,7 +567,7 @@ function distToSegment(px, py, ax, ay, bx, by) {
 }
 function decoHitTestAt(dec, wx, wy) {
   if (dec.type === 'text') { var b = decoTextBounds(dec); return wx >= b.x1 && wx <= b.x2 && wy >= b.y1 && wy <= b.y2; }
-  var half = dec.type === 'wire' ? 22 : CELL / 2;
+  var half = dec.type === 'wire' || dec.type === 'inverter' ? 22 : CELL / 2;
   return Math.abs(wx - dec.gx * CELL) <= half && Math.abs(wy - dec.gy * CELL) <= half;
 }
 function labelHit(wx, wy) {

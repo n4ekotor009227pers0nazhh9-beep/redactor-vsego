@@ -71,7 +71,7 @@ const CMD_HINT_TYPES = [
   ['стрелка-влево', 'arrow-left'], ['стрелка-вправо', 'arrow-right'],
   ['квадрат', 'square'], ['круг', 'circle'], ['треугольник', 'triangle'],
   ['вертикальная-палка', 'stick-vert'], ['горизонтальная-палка', 'stick-horiz'],
-  ['троеточие', 'dots'], ['текст', 'text'], ['кнопка', 'button'], ['провод', 'wire'],
+  ['троеточие', 'dots'], ['текст', 'text'], ['кнопка', 'button'], ['провод', 'wire'], ['инвертор', 'inverter'],
   ['установщик', 'installer'], ['группа', 'group'], ['командный-блок', 'command'],
   ['мировой-триггер', 'world']
 ].filter(([name, type]) => CMD_TYPES.get(name) === type).map(([name]) => name);

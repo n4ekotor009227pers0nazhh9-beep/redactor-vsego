@@ -236,7 +236,7 @@ function decoTextBounds(dec) {
   return { x1: align === 'left' ? ccx - pad : ccx - textW / 2 - pad, y1: ccy - totalH / 2 - pad,
            x2: align === 'left' ? ccx + textW + pad : ccx + textW / 2 + pad, y2: ccy + totalH / 2 + pad };
 }
-/* ===== АКТИВНОСТЬ КНОПОК И ПРОВОДОВ =====
+/* ===== АКТИВНОСТЬ КНОПОК, ИНВЕРТОРОВ И ПРОВОДОВ =====
    Сигнал бежит по стрелкам-проводам со скоростью SIGNAL_SPEED клеток/сек (или мгновенно при speedInf)
    и мгновенно передаётся «рядом» (радиус PROX) от кнопки и блоков провода.
    Блоки провода рядом образуют «скопление»: стрелка внутри одного скопления только рисует огонёк и цикл не создаёт.
@@ -287,7 +287,7 @@ function buildAdj() {
     add(ka, kb, segTimeMs(s));
   });
   decorations.forEach(function (d) {
-    if (d.type !== 'wire') return;
+    if (d.type !== 'wire' && d.type !== 'inverter') return;
     var k = key(d.gx, d.gy);
     proxNodes(d).forEach(function (n) { add(k, key(n.gx, n.gy), 0); });
   });
@@ -360,7 +360,7 @@ function recomputeActive() {
   var now = performance.now();
   animUntil = 0;
   var clusters = buildClusters();
-  var outMap = new Map();
+  var outMap = new Map(), inverterInputs = new Set(), inverters = [];
   segments.forEach(function (s) {
     if (!s.isWire) return;
     s.active = false; s.full = false; s.lit = null; s.pk = null;
@@ -369,17 +369,39 @@ function recomputeActive() {
     l0.push(s);
   });
   decorations.forEach(function (d) {
-    if (isNode(d.type)) { d.isActive = false; return; }
+    if (isNode(d.type)) {
+      d.isActive = false;
+      if (d.type === 'inverter') {
+        var position = key(d.gx, d.gy);
+        if (d._signalKey !== position) { d._signalKey = position; d._runs = []; d._outputOn = false; }
+        inverters.push(d);
+      }
+      return;
+    }
     if (d.type !== 'button') return;
     var on = !!(d.toggleState || d.pulse);
     if (on) { if (d._on == null || d._off != null) { d._on = now; d._off = null; } }
     else if (d._on != null && d._off == null) d._off = now;
     d.isActive = on;
   });
-  decorations.forEach(function (b) {
-    if (b.type !== 'button' || b._on == null) return;
-    var heap = [], iv = new Map(), tEnd = (b._off == null) ? INF : b._off, cnt = 0, endT = 0, capped = false;
-    proxNodes(b).forEach(function (w0) { heapPush(heap, { k: key(w0.gx, w0.gy), a: b._on, b: tEnd }); });
+  function propagateSource(b, start, tEnd, inverterSource) {
+    if (tEnd <= start) return;
+    var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
+    function send(k, a, end) {
+      var outs = outMap.get(k);
+      if (!outs) return;
+      outs.forEach(function (s) {
+        var T = segTimeMs(s), tk = key(s.bx, s.by), tw = decorations.get(tk);
+        if (!s.pk) s.pk = [];
+        s.pk.push([a, end, T]); if (end + T > endT) endT = end + T;
+        if (tw && isNode(tw.type)) {
+          if (tw.type === 'wire' && clusters.has(tk) && clusters.get(tk) === clusters.get(k)) return;
+          heapPush(heap, { k: tk, a: a + T, b: end + T });
+        }
+      });
+    }
+    proxNodes(b).forEach(function (w0) { heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd }); });
+    if (inverterSource) send(key(b.gx, b.gy), start, tEnd);
     while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
       var ev = heapPop(heap); cnt++;
       var list = iv.get(ev.k) || [], covered = false, i;
@@ -394,33 +416,51 @@ function recomputeActive() {
       });
       rest.push([na, nb]); iv.set(ev.k, rest);
       var cur = decorations.get(ev.k);
+      if (cur && cur.type === 'inverter') continue; // вход инвертора не передаёт сигнал дальше
       if (cur && cur.type === 'wire') {
         proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b }); });
       }
-      var outs = outMap.get(ev.k);
-      if (!outs) continue;
-      outs.forEach(function (s) {
-        var T = segTimeMs(s), tk = key(s.bx, s.by), tw = decorations.get(tk);
-        if (!s.pk) s.pk = [];
-        s.pk.push([ev.a, ev.b, T]); if (ev.b + T > endT) endT = ev.b + T;
-        if (tw && isNode(tw.type)) {
-          if (tw.type === 'wire' && clusters.has(tk) && clusters.get(tk) === clusters.get(ev.k)) return;
-          heapPush(heap, { k: tk, a: ev.a + T, b: ev.b + T });
-        }
-      });
+      send(ev.k, ev.a, ev.b);
     }
     if (cnt >= MAX_EVENTS) { heap.length = 0; capped = true; }
     iv.forEach(function (list, k) {
       var w = decorations.get(k); if (!w) return;
       list.forEach(function (x) {
-        if (now < x[1]) w.isActive = true;
+        if (now >= x[0] && now < x[1]) {
+          if (w.type === 'inverter') {
+            if (!inverterSource || w !== b) inverterInputs.add(k);
+          }
+          else w.isActive = true;
+        }
+        if (x[0] > now && x[0] + 60 > animUntil) animUntil = x[0] + 60;
         if (x[1] !== INF && x[1] + 60 > animUntil) animUntil = x[1] + 60;
       });
     });
     if (heap.length && now + 100 > animUntil) animUntil = now + 100;
     iv.forEach(function (list) { list.forEach(function (x) { if (x[1] > endT) endT = x[1]; }); });
-    if (b._off != null && !capped && !heap.length && now > endT + 100) { b._on = null; b._off = null; }
+    if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) { b._on = null; b._off = null; }
+  }
+  decorations.forEach(function (b) {
+    if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, false);
   });
+  inverters.forEach(function (d) {
+    (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], true); });
+  });
+  var inverterChanged = false;
+  inverters.forEach(function (d) {
+    var on = !inverterInputs.has(key(d.gx, d.gy));
+    if (!!d._outputOn !== on) {
+      if (on) {
+        if (!d._runs) d._runs = [];
+        d._runs.push([now, INF]);
+        if (d._runs.length > 256) d._runs.shift();
+      } else if (d._runs && d._runs.length) d._runs[d._runs.length - 1][1] = now;
+      d._outputOn = on;
+      inverterChanged = true;
+    }
+    d.isActive = on;
+  });
+  if (inverterChanged && now + 60 > animUntil) animUntil = now + 60;
   segments.forEach(function (s) {
     if (!s.isWire || !s.pk) return;
     var r = [];
@@ -431,6 +471,7 @@ function recomputeActive() {
       var tl = (b === INF) ? 0 : (T === 0 ? (now >= b ? 1 : 0) : clamp((now - b) / T, 0, 1));
       if (hd > tl) r.push([tl, hd]);
       if (b !== INF && b + T + 60 > animUntil) animUntil = b + T + 60;
+      if (b === INF && a + T + 60 > animUntil) animUntil = a + T + 60;
     });
     r = mergeRanges(r);
     s.lit = r; s.active = r.length > 0;

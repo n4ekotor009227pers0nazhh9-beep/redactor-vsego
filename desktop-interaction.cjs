@@ -36,14 +36,15 @@ class Element {
 const nodes = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
 for (const m of code.matchAll(/\$\('([^']+)'\)/g)) assert(nodes.has(m[1]),'Missing DOM ID '+m[1]);
 let modal = null, timerId = 0;
+let testNow = 0;
 const timers = new Map();
 const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||null,querySelector:s=>s.includes('.modal-overlay.show')?modal:new Element(),querySelectorAll:()=>[],createElement:()=>new Element(),createElementNS:()=>new Element(),createDocumentFragment:()=>new Element(),createTextNode:t=>({textContent:t}),addEventListener(){}};
-const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>0},requestAnimationFrame:()=>1,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),structuredClone,console};
+const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>testNow},requestAnimationFrame:()=>1,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
-  objBox,
+  objBox,recomputeActive,
   startArrowSession,getArrowSession:()=>arrowSession,getSegments:()=>segments,
   getCommandResults:block=>commandResults.get(block)||[],isCommandRunning:()=>commandRunning,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
@@ -117,6 +118,7 @@ parsed=a.cmdValidate([
 ].join('\n'));
 assert.equal(parsed.ok,true,parsed.errors.join('; '));
 assert.equal(a.cmdValidate('создать точка 1;1 цвет=rgb(256,0,0)').ok,false);
+assert.equal(a.cmdValidate('создать инвертор коорд=400;0').ok,true);
 assert.equal(a.cmdValidate('создать точка 1;1 цвет=rgba(0,0,0,1.2)').ok,false);
 parsed=a.cmdValidate([
   'создать треугольник заливка=#1768b5 коорд=20,20',
@@ -802,6 +804,81 @@ assert.deepEqual(box({ax: 4, ay: 3, bx: 0, by: 0, isWire: true}), {x1: 11, y1: 6
 assert.deepEqual(box({ax: 0, ay: 0, bx: 4, by: 0, isWire: true}, 1), {x1: 59, y1: -9, x2: 181, y2: 9});
 assert.deepEqual(box({ax: 0, ay: 0, bx: 4, by: 0}), {x1: -9, y1: -9, x2: 201, y2: 9});
 console.log('PASS: group outlines fit horizontal, diagonal, reversed and moved wires without extending to block centers.');
+
+// Инвертор питает выход по умолчанию. Входящий постоянный сигнал выключает его
+// до отпускания кнопки; задержка провода сохраняется и при выключении, и при восстановлении.
+const inv = a.newDeco('inverter', 300, 300), outputBlock = a.newDeco('wire', 304, 300);
+const invWire = {ax: 300, ay: 300, bx: 304, by: 300, isWire: true, speedInf: false, arrowB: true, groups: []};
+a.setDeco(inv); a.setDeco(outputBlock); a.setSegment(invWire);
+testNow = 1; a.recomputeActive();
+assert.equal(inv.isActive, true);
+testNow = 1001; a.recomputeActive();
+assert.equal(outputBlock.isActive, true, 'default inverter output reaches a wire block');
+assert.equal(invWire.full, true, 'an active inverter lights its outgoing wire');
+const inputButton = a.newDeco('button', 300, 301); a.setDeco(inputButton);
+inputButton.toggleState = true;
+testNow = 1101; a.recomputeActive();
+assert.equal(inv.isActive, false, 'held input suppresses inverter output');
+testNow = 1902; a.recomputeActive();
+assert.equal(outputBlock.isActive, false, 'the output switches off after wire travel time');
+inputButton.toggleState = false;
+testNow = 2002; a.recomputeActive();
+assert.equal(inv.isActive, true, 'releasing the button restores the inverter');
+testNow = 2803; a.recomputeActive();
+assert.equal(outputBlock.isActive, true, 'the restored output reaches its destination');
+const firstInv = a.newDeco('inverter', 320, 300), secondInv = a.newDeco('inverter', 324, 300);
+a.setDeco(firstInv); a.setDeco(secondInv);
+a.setSegment({ax: 320, ay: 300, bx: 324, by: 300, isWire: true, speedInf: true, arrowB: true, groups: []});
+testNow = 4000; a.recomputeActive();
+testNow = 4001; a.recomputeActive();
+assert.equal(firstInv.isActive, true);
+assert.equal(secondInv.isActive, false, 'one inverter can suppress another through a wire');
+const pulseInv = a.newDeco('inverter', 330, 300), pulseButton = a.newDeco('button', 330, 301);
+const pulseTarget = a.newDeco('wire', 334, 300);
+a.setDeco(pulseInv); a.setDeco(pulseButton); a.setDeco(pulseTarget);
+a.setSegment({ax: 330, ay: 300, bx: 334, by: 300, isWire: true, speedInf: true, arrowB: true, groups: []});
+testNow = 5000; a.recomputeActive();
+testNow = 5001; a.recomputeActive();
+assert.equal(pulseTarget.isActive, true);
+pulseButton.pulse = true;
+testNow = 5100; a.recomputeActive();
+testNow = 5101; a.recomputeActive();
+assert.equal(pulseTarget.isActive, false, 'a one-shot button pulse temporarily stops the inverter');
+pulseButton.pulse = false;
+testNow = 5600; a.recomputeActive();
+testNow = 5601; a.recomputeActive();
+assert.equal(pulseTarget.isActive, true, 'output resumes after the pulse ends');
+const nearbyInv = a.newDeco('inverter', 340, 300), nearbyWire = a.newDeco('wire', 341, 300);
+const nearbyTrigger = a.newDeco('world', 340, 301);
+a.setDeco(nearbyInv); a.setDeco(nearbyWire); a.setDeco(nearbyTrigger);
+testNow = 6000; a.recomputeActive();
+testNow = 6001; a.recomputeActive();
+assert.equal(nearbyInv.isActive, true, 'its own proximity signal does not switch the inverter off');
+assert.equal(nearbyWire.isActive, true, 'the inverter powers a neighboring blue block');
+assert.equal(nearbyTrigger.isActive, true, 'the inverter powers a neighboring trigger');
+const cycleButton = a.newDeco('button', 360, 301), cycleA = a.newDeco('wire', 360, 300);
+const cycleB = a.newDeco('wire', 362, 300), cycleInv = a.newDeco('inverter', 362, 301);
+[cycleButton, cycleA, cycleB, cycleInv].forEach(a.setDeco);
+a.setSegment({ax: 360, ay: 300, bx: 362, by: 300, isWire: true, speedInf: false, arrowB: true, groups: []});
+a.setSegment({ax: 362, ay: 300, bx: 360, by: 300, isWire: true, speedInf: false, arrowB: true, groups: []});
+cycleButton.pulse = true;
+testNow = 7000; a.recomputeActive();
+cycleButton.pulse = false;
+testNow = 7100; a.recomputeActive();
+testNow = 7401; a.recomputeActive();
+assert.equal(cycleInv.isActive, false, 'the first packet from a periodic wire loop suppresses the inverter');
+testNow = 7600; a.recomputeActive();
+assert.equal(cycleInv.isActive, true, 'the inverter recovers between loop packets');
+testNow = 8201; a.recomputeActive();
+assert.equal(cycleInv.isActive, false, 'the next loop packet suppresses the inverter again');
+const coloredInv = a.newDeco('inverter', 370, 300), nextWire = a.newDeco('wire', 374, 300);
+coloredInv.color = '#fb8c00'; coloredInv.strokeColor = '#a64b00';
+a.setDeco(coloredInv); a.setDeco(nextWire);
+a.startArrowSession({gx: 370, gy: 300}, {gx: 374, gy: 300}, coloredInv, nextWire);
+const blueOutput = a.getSegments().at(-1);
+assert.equal(blueOutput.color, null, 'an orange inverter does not paint its wire orange');
+assert.equal(blueOutput.strokeColor, null);
+console.log('PASS: inverter default output, one-shot and held inputs, delayed recovery, proximity, chains and periodic wire loops.');
 
 // Те же положительные строки исполняются интерпретатором в предпросмотре.
 // Это проверяет не только грамматику, но и маршрутизацию каждой формы до

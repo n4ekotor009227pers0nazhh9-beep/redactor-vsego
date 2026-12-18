@@ -403,7 +403,7 @@ function openInvPicker() {
   invDraft = instSession.item ? safeClone(instSession.item) : null;
   invPicker.classList.add('show');
   const tab = invDraft?.kind === 'custom' ? 'custom'
-    : ['button', 'wire', 'installer', 'group', 'command', 'world'].includes(invDraft?.type) ? 'triggers' : 'tools';
+    : ['button', 'wire', 'inverter', 'installer', 'group', 'command', 'world'].includes(invDraft?.type) ? 'triggers' : 'tools';
   showInvTab(tab);
 }
 function closeInvPicker() { invPicker.classList.remove('show'); invDraft = null; }

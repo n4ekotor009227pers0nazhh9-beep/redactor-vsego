@@ -11,6 +11,7 @@ var SHAPE_FILL = '#cfcfcf', SHAPE_STROKE = '#555555';
 var STICK_FILL = '#b0b0b0', STICK_STROKE = '#4a4a4a';
 var BTN_FILL = '#f44336', BTN_BASE = '#333333', BTN_ACTIVE = '#4caf50';
 var WIRE_FILL = '#2196f3', WIRE_STROKE = '#0d47a1', WIRE_ON_FILL = '#81d4fa', WIRE_ON_STROKE = '#2196f3';
+var INVERTER_FILL = '#fb8c00', INVERTER_STROKE = '#a64b00';
 var INST_FILL = '#b2f23c', INST_STROKE = '#3f8f1c', INST_ON = '#00e676';
 var GRP_FILL = '#81d4fa', GRP_STROKE = '#1a4f9c', GRP_LINE = '#1565c0', GRP_ON = '#00b0ff';
 var SIGNAL_SPEED = 5;
@@ -20,7 +21,7 @@ var INF = Infinity, MAX_EVENTS = 40000;
 var LIBRARY_SIZE = 179;
 var CELL_TYPES = [];
 var COLOR_PROPS = ['color', 'strokeColor', 'labelColor', 'labelStrokeColor'];
-var TRIGGER_TYPES = ['button', 'wire', 'installer', 'group', 'command', 'world'];
+var TRIGGER_TYPES = ['button', 'wire', 'inverter', 'installer', 'group', 'command', 'world'];
 var CMD_FILL = '#d9692f', CMD_STROKE = '#b8561a';
 var WORLD_TRIGGER_FILL = '#ec407a', WORLD_TRIGGER_STROKE = '#ad1457';
 var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b','#039be5','#1e88e5',
@@ -28,7 +29,7 @@ var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b'
 var DECO_NAMES = {
   'arrow-up': 'стрелка вверх', 'arrow-down': 'стрелка вниз', 'arrow-left': 'стрелка влево', 'arrow-right': 'стрелка вправо',
   'dots': 'троеточие', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
-  'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода',
+  'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок',
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
 var LW_ICON = LINE_W / CELL, R_ICON = PT_R / CELL, ARROW_LW_ICON = 3.5 / CELL, DOTS_R_ICON = 4.5 / CELL;
@@ -78,7 +79,7 @@ function safeClone(obj) {
   if (typeof structuredClone === 'function') { try { return structuredClone(obj); } catch (_) {} }
   return JSON.parse(JSON.stringify(obj));
 }
-function isNode(t) { return t === 'wire' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
+function isNode(t) { return t === 'wire' || t === 'inverter' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
 
 /* ===== СОСТОЯНИЕ ===== */
 var points = new Map(), segments = [], decorations = new Map();
@@ -205,6 +206,7 @@ function decoLogColor(t) {
   if (t === 'text') return '#4caf50';
   if (t.indexOf('arrow') === 0) return '#ff5252';
   if (t === 'button' || t === 'wire' || t === 'installer' || t === 'group') return '#2196f3';
+  if (t === 'inverter') return INVERTER_FILL;
   if (t === 'world') return WORLD_TRIGGER_FILL;
   return '#fbc02d';
 }
