@@ -11,7 +11,7 @@
 .right-controls-column { min-width: 0; }
 .top-row { flex-wrap: wrap; }
 #decoPanel, #triggersPanel, #customPanel {
-  grid-template-columns: repeat(24, minmax(32px, 1fr));
+  grid-template-columns: repeat(36, minmax(32px, 1fr));
   max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain;
 }
 #selectActions, #pasteActions, #customPlacementActions, #instPickActions {
