@@ -292,6 +292,61 @@ for (let alphaByte = 0; alphaByte <= 255; alphaByte++) {
   const expectedHex = alphaByte === 255 ? '#123456' : '#123456' + alphaHex;
   assert.equal(a.cmdColorFormat(a.cmdColorParse('#123456' + alphaHex)), expectedHex, `8-digit hex alpha ${alphaHex} must round-trip exactly`);
 }
+const extraColorChecks = [
+  ['black HEX and HSV round-trip', () => {
+    const color = a.cmdColorParse('#000000'), hsv = a.cmdColorRgbToHsv(color.r, color.g, color.b);
+    const rgb = a.cmdColorHsvToRgb(hsv.h, hsv.s, hsv.v);
+    assert.deepEqual([rgb.r, rgb.g, rgb.b], [0, 0, 0]);
+  }],
+  ['white HEX and HSV round-trip', () => {
+    const color = a.cmdColorParse('#ffffff'), hsv = a.cmdColorRgbToHsv(color.r, color.g, color.b);
+    const rgb = a.cmdColorHsvToRgb(hsv.h, hsv.s, hsv.v);
+    assert.deepEqual([rgb.r, rgb.g, rgb.b], [255, 255, 255]);
+  }],
+  ['3-digit shorthand expansion', () => {
+    const color = a.cmdColorParse('#abc');
+    assert.equal(a.cmdColorFormat(color), '#aabbcc');
+  }],
+  ['4-digit shorthand alpha expansion', () => {
+    const color = a.cmdColorParse('#abcd');
+    assert.equal(a.cmdColorFormat(color), '#aabbccdd');
+    assert.equal(color.a, 221 / 255);
+  }],
+  ['sample 8-digit HEX channels', () => {
+    const color = a.cmdColorParse('#4383c07a');
+    assert.deepEqual([color.r, color.g, color.b], [67, 131, 192]);
+    assert.equal(a.cmdColorFormat(color), '#4383c07a');
+  }],
+  ['RGB channel lower and upper bounds', () => {
+    const color = a.cmdColorParse('rgb(0,128,255)');
+    assert.deepEqual([color.r, color.g, color.b], [0, 128, 255]);
+    assert.equal(a.cmdColorFormat({ ...color, format: 'hex' }), '#0080ff');
+  }],
+  ['fractional RGBA alpha preserved', () => {
+    const color = a.cmdColorParse('rgba(233,39,117,0.213)');
+    assert.equal(a.cmdColorFormat(color), 'rgba(233,39,117,0.213)');
+  }],
+  ['minimum nonzero alpha survives RGB conversion', () => {
+    const color = a.cmdColorParse('#12345601');
+    const rgb = a.cmdColorFormat({ ...color, format: 'rgb' });
+    assert.equal(rgb, 'rgba(18,52,86,0.003922)');
+    assert.equal(a.cmdColorFormat({ ...a.cmdColorParse(rgb), format: 'hex' }), '#12345601');
+  }],
+  ['near-opaque alpha remains translucent', () => {
+    const color = a.cmdColorParse('#123456fe');
+    const rgb = a.cmdColorFormat({ ...color, format: 'rgb' });
+    assert.equal(rgb, 'rgba(18,52,86,0.996078)');
+    assert.equal(a.cmdColorFormat({ ...a.cmdColorParse(rgb), format: 'hex' }), '#123456fe');
+  }],
+  ['out-of-range RGB is rejected', () => {
+    assert.equal(a.cmdColorParse('rgb(256,0,0)').valid, false);
+  }]
+];
+for (const [label, check] of extraColorChecks) {
+  try { check(); }
+  catch (error) { error.message = `Palette check failed: ${label}: ${error.message}`; throw error; }
+}
+assert.equal(extraColorChecks.length, 10, 'all ten additional palette checks must run');
 const hsvBlue = a.cmdColorRgbToHsv(0, 0, 255);
 assert(Math.abs(hsvBlue.h - 240) < 1e-9 && Math.abs(hsvBlue.s - 1) < 1e-9 && Math.abs(hsvBlue.v - 1) < 1e-9);
 const rgbBlue = a.cmdColorHsvToRgb(hsvBlue.h, hsvBlue.s, hsvBlue.v);
