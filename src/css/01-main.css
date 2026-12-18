@@ -55,7 +55,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="point"] .point-mark { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .deco-btn[data-deco="dots"] { font-size: 18px; }
 .deco-btn[data-deco="dots"] .dots-mark { width: 36px; height: 12px; color: #222; fill: currentColor; }
-.deco-btn[data-deco="text"] { display: grid; place-items: center; background: #4caf50; color: #111; font-size: 24px; font-weight: 400; text-align: center; }
+.deco-btn[data-deco="text"] { display: block; background: #4caf50; color: #111; font-size: 24px; font-weight: 400; text-align: center; }
+.deco-btn[data-deco="text"] .tool-text-label { position: absolute; left: 50%; top: calc(50% - 2px); transform: translate(-50%, -50%); line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
