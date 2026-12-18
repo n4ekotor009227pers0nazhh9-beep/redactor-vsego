@@ -298,13 +298,18 @@ function cmdColorSync() {
   const state = cmdColorSession;
   const preview = $('cmdColorPreview'), output = $('cmdColorOutput'), sv = $('cmdColorSV'), hue = $('cmdColorHue'), alpha = $('cmdColorAlpha');
   const rgb = `rgb(${Math.round(state.r)},${Math.round(state.g)},${Math.round(state.b)})`;
+  const hueRgb = cmdColorHsvToRgb(state.h, 1, 1);
+  const pureHue = `rgb(${hueRgb.r},${hueRgb.g},${hueRgb.b})`;
   preview.style.backgroundColor = `rgba(${Math.round(state.r)},${Math.round(state.g)},${Math.round(state.b)},${state.a})`;
   output.textContent = cmdColorFormat(state);
-  sv.style.backgroundImage = 'linear-gradient(to bottom,#0000,#000),linear-gradient(to right,#fff,' + rgb + ')';
+  // The square is a slice at the current hue; using the current RGB here
+  // collapses it toward white whenever saturation is low.
+  sv.style.backgroundImage = 'linear-gradient(to bottom,#0000,#000),linear-gradient(to right,#fff,' + pureHue + ')';
   alpha.style.setProperty('--cmd-alpha-color', rgb);
-  sv.querySelector('i').style.left = (state.s * 100) + '%'; sv.querySelector('i').style.top = ((1 - state.v) * 100) + '%';
-  hue.querySelector('i').style.left = (state.h / 360 * 100) + '%';
-  alpha.querySelector('i').style.left = (state.a * 100) + '%';
+  sv.querySelector('i').style.left = `calc(7px + ${state.s * 100}% - ${state.s * 14}px)`;
+  sv.querySelector('i').style.top = `calc(7px + ${(1 - state.v) * 100}% - ${(1 - state.v) * 14}px)`;
+  hue.querySelector('i').style.left = `calc(7px + ${state.h / 360 * 100}% - ${state.h / 360 * 14}px)`;
+  alpha.querySelector('i').style.left = `calc(7px + ${state.a * 100}% - ${state.a * 14}px)`;
   $('cmdColorR').value = String(Math.round(state.r)); $('cmdColorG').value = String(Math.round(state.g));
   $('cmdColorB').value = String(Math.round(state.b)); $('cmdColorA').value = String(Math.round(state.a * 100) / 100);
   sv.setAttribute('aria-valuenow', Math.round(state.s * 100)); hue.setAttribute('aria-valuenow', Math.round(state.h)); alpha.setAttribute('aria-valuenow', String(Math.round(state.a * 100) / 100));
@@ -320,8 +325,11 @@ function cmdColorSetRgb(r, g, b, a = cmdColorSession?.a ?? 1) {
 function cmdColorPointer(element, event, kind) {
   if (!cmdColorSession) return;
   const rect = element.getBoundingClientRect();
-  const x = cmdColorClamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-  const y = cmdColorClamp((event.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+  // Map pointer movement to the marker's usable center range so the marker
+  // stays fully inside its control and reaches exact endpoints.
+  const inset = Math.min(7, rect.width / 2, rect.height / 2);
+  const x = cmdColorClamp((event.clientX - rect.left - inset) / Math.max(1, rect.width - inset * 2), 0, 1);
+  const y = cmdColorClamp((event.clientY - rect.top - inset) / Math.max(1, rect.height - inset * 2), 0, 1);
   if (kind === 'sv') {
     cmdColorSession.s = x; cmdColorSession.v = 1 - y;
     Object.assign(cmdColorSession, cmdColorHsvToRgb(cmdColorSession.h, cmdColorSession.s, cmdColorSession.v));

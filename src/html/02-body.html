@@ -478,9 +478,11 @@
   <div id="cmdColorPicker" role="dialog" aria-label="Выбор цвета" hidden>
     <strong>Цвет</strong>
     <div class="cmd-color-preview-row"><span id="cmdColorPreview" aria-hidden="true"></span><output id="cmdColorOutput">#1768b5</output></div>
+    <div class="cmd-color-labels"><span>Насыщенность</span><span>Яркость</span></div>
     <div id="cmdColorSV" class="cmd-color-sv" role="slider" aria-label="Насыщенность и яркость" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i></i></div>
-    <div class="cmd-color-axis-labels"><span>Насыщенность</span><span>Яркость</span></div>
+    <label class="cmd-color-axis-label" for="cmdColorHue">Оттенок</label>
     <div id="cmdColorHue" class="cmd-color-strip cmd-color-hue" role="slider" aria-label="Оттенок" aria-valuemin="0" aria-valuemax="360" tabindex="0"><i></i></div>
+    <label class="cmd-color-axis-label" for="cmdColorAlpha">Прозрачность</label>
     <div id="cmdColorAlpha" class="cmd-color-strip cmd-color-alpha" role="slider" aria-label="Прозрачность" aria-valuemin="0" aria-valuemax="1" aria-valuestep="0.01" tabindex="0"><i></i></div>
     <div class="cmd-color-fields">
       <label>R<input id="cmdColorR" type="number" min="0" max="255" step="1" inputmode="numeric"></label>
