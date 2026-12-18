@@ -44,6 +44,11 @@ function syncCommandLines() {
   $('cmdHighlight').scrollLeft = $('cmdText').scrollLeft;
 }
 
+function syncCommandSelectionOverlay() {
+  const input = $('cmdText');
+  $('cmdCode').classList.toggle('cmd-selecting', document.activeElement === input && input.selectionStart !== input.selectionEnd);
+}
+
 function refreshCommandLines() {
   const numbers = document.createDocumentFragment(), highlighted = document.createDocumentFragment();
   $('cmdText').value.split('\n').forEach((source, i) => {
@@ -370,9 +375,16 @@ function downloadEditorFile(name, text, mime = 'text/plain') {
 
 $('cmdText').addEventListener('input', () => {
   $('cmdSuggestions').hidden = true; commandErrors.clear(); commandFocusLine = null; refreshCommandLines();
+  syncCommandSelectionOverlay();
   clearTimeout(commandPreviewTimer);
   commandPreviewTimer = setTimeout(syncCommandPreviewAvailability, 200);
 });
+$('cmdText').addEventListener('select', syncCommandSelectionOverlay);
+$('cmdText').addEventListener('keyup', syncCommandSelectionOverlay);
+$('cmdText').addEventListener('pointerup', syncCommandSelectionOverlay);
+$('cmdText').addEventListener('focus', syncCommandSelectionOverlay);
+$('cmdText').addEventListener('blur', syncCommandSelectionOverlay);
+document.addEventListener('selectionchange', syncCommandSelectionOverlay);
 $('cmdSafe').addEventListener('change', syncCommandPreviewAvailability);
 $('cmdText').addEventListener('scroll', () => { $('cmdSuggestions').hidden = true; syncCommandLines(); });
 $('cmdCheck').addEventListener('click', cmdCheckEditor);

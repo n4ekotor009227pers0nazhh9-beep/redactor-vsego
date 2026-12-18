@@ -46,7 +46,8 @@
 #cmdHighlight { overflow: hidden; pointer-events: none; z-index: 2; }
 #cmdHighlight span { width: max-content; min-width: 100%; }
 #cmdText { color: transparent; caret-color: #222; z-index: 1; }
-#cmdText::selection { color: transparent; background: #4a89e149; }
+#cmdText::selection { color: transparent; background: #4a89e180; }
+#cmdCode.cmd-selecting #cmdText { z-index: 3; }
 .cmd-error-line { background: #fae1e2; }
 .cmd-active-line { background: #e2ecfd; }
 .cmd-cat-output { color: #34576b; }

@@ -321,7 +321,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #cmdHighlight { overflow: hidden; pointer-events: none; z-index: 2; }
 #cmdHighlight span { width: max-content; min-width: 100%; }
 #cmdText { color: transparent; caret-color: #222; z-index: 1; }
-#cmdText::selection { color: transparent; background: #4a89e149; }
+#cmdText::selection { color: transparent; background: #4a89e180; }
+#cmdCode.cmd-selecting #cmdText { z-index: 3; }
 .cmd-error-line { background: #fae1e2; }
 .cmd-active-line { background: #e2ecfd; }
 .cmd-cat-output { color: #34576b; }
@@ -6852,6 +6853,11 @@ function syncCommandLines() {
   $('cmdHighlight').scrollLeft = $('cmdText').scrollLeft;
 }
 
+function syncCommandSelectionOverlay() {
+  const input = $('cmdText');
+  $('cmdCode').classList.toggle('cmd-selecting', document.activeElement === input && input.selectionStart !== input.selectionEnd);
+}
+
 function refreshCommandLines() {
   const numbers = document.createDocumentFragment(), highlighted = document.createDocumentFragment();
   $('cmdText').value.split('\n').forEach((source, i) => {
@@ -7178,9 +7184,16 @@ function downloadEditorFile(name, text, mime = 'text/plain') {
 
 $('cmdText').addEventListener('input', () => {
   $('cmdSuggestions').hidden = true; commandErrors.clear(); commandFocusLine = null; refreshCommandLines();
+  syncCommandSelectionOverlay();
   clearTimeout(commandPreviewTimer);
   commandPreviewTimer = setTimeout(syncCommandPreviewAvailability, 200);
 });
+$('cmdText').addEventListener('select', syncCommandSelectionOverlay);
+$('cmdText').addEventListener('keyup', syncCommandSelectionOverlay);
+$('cmdText').addEventListener('pointerup', syncCommandSelectionOverlay);
+$('cmdText').addEventListener('focus', syncCommandSelectionOverlay);
+$('cmdText').addEventListener('blur', syncCommandSelectionOverlay);
+document.addEventListener('selectionchange', syncCommandSelectionOverlay);
 $('cmdSafe').addEventListener('change', syncCommandPreviewAvailability);
 $('cmdText').addEventListener('scroll', () => { $('cmdSuggestions').hidden = true; syncCommandLines(); });
 $('cmdCheck').addEventListener('click', cmdCheckEditor);
