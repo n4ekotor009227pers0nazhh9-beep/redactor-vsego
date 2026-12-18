@@ -15,7 +15,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #topContainer { position: fixed; top: calc(6px + env(safe-area-inset-top, 0px)); left: 6px; right: 6px; z-index: 21; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: nowrap; gap: 6px; pointer-events: none; }
 #topContainer > div { pointer-events: auto; }
 .left-controls-column { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.right-controls-column { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 2; }
+.right-controls-column { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 1 auto; }
 
 #undoRedoBar { display: flex; flex-direction: column; gap: 4px; align-items: stretch; padding: 4px; background: #fff; border-radius: 12px; border: 1px solid #e3e3e3; box-shadow: 0 2px 10px rgba(0,0,0,.10); min-width: 110px; max-width: 130px; }
 .history-row { display: flex; gap: 4px; justify-content: center; }
@@ -28,7 +28,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #btnAbout { display: flex; align-items: center; justify-content: center; width: 28px; height: 24px; padding: 6px 12px; border-radius: 8px; border: 1px solid #0d1550; background: #1a237e; color: #fff; font-family: serif; font-weight: bold; font-size: 16px; cursor: pointer; box-shadow: 0 2px 6px rgba(26,35,126,.3); }
 #btnAbout:active { background: #0d1550; }
 
-#topBar { display: flex; flex-direction: column; gap: 3px; padding: 4px; background: #fff; border-radius: 12px; border: 1px solid #e3e3e3; box-shadow: 0 2px 10px rgba(0,0,0,.10); width: 100%; }
+#topBar { display: flex; flex-direction: column; gap: 3px; padding: 4px; background: #fff; border-radius: 12px; border: 1px solid #e3e3e3; box-shadow: 0 2px 10px rgba(0,0,0,.10); width: fit-content; max-width: 100%; }
 .top-row { display: flex; gap: 4px; align-items: center; justify-content: space-between; }
 #baseFontInput { width: 40px; padding: 4px 2px; font-size: 14px; border: 1px solid #e3e3e3; border-radius: 4px; outline: none; text-align: center; font-family: inherit; font-weight: 600; color: #111; }
 #baseFontOk { padding: 4px 8px; border-radius: 4px; border: none; background: #4caf50; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
