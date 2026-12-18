@@ -351,6 +351,11 @@ var GRP_STYLE = {
 function objBox(o, adx, ady, bdx, bdy) {
   var x, y;
   if (o.ax != null) {
+    if (o.isWire) {
+      var ends = arrowEnds({ isWire: true, ax: o.ax + adx, ay: o.ay + ady, bx: o.bx + bdx, by: o.by + bdy });
+      return { x1: Math.min(ends.ax, ends.bx) - 9, y1: Math.min(ends.ay, ends.by) - 9,
+        x2: Math.max(ends.ax, ends.bx) + 9, y2: Math.max(ends.ay, ends.by) + 9 };
+    }
     var x1 = (o.ax + adx) * CELL, y1 = (o.ay + ady) * CELL, x2 = (o.bx + bdx) * CELL, y2 = (o.by + bdy) * CELL;
     return { x1: Math.min(x1, x2) - 9, y1: Math.min(y1, y2) - 9, x2: Math.max(x1, x2) + 9, y2: Math.max(y1, y2) + 9 };
   }

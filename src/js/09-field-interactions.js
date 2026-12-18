@@ -206,8 +206,10 @@ function showDeleteFor(hit, cx, cy) {
       }, 'Да', 'Нет');
     });
     r4.appendChild(allB); wireSettings.appendChild(r4);
-    var c3 = mkCheck('При создании провода автоматически выбирать первый вариант', arrowAutoFirst.checked);
+    var c3 = mkCheck('При строительстве провода автоматически выбирать 1-й вариант направления стрелки', arrowAutoFirst.checked);
     c3.el.style.flexBasis = '100%';
+    c3.el.style.whiteSpace = 'normal';
+    c3.input.style.flexShrink = '0';
     c3.input.onchange = function () { arrowAutoFirst.checked = c3.input.checked; };
     wireSettings.appendChild(c3.el);
   }

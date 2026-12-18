@@ -43,6 +43,7 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
+  objBox,
   startArrowSession,getArrowSession:()=>arrowSession,getSegments:()=>segments,
   getCommandResults:block=>commandResults.get(block)||[],isCommandRunning:()=>commandRunning,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
@@ -789,6 +790,18 @@ assert.deepEqual(
   'automatic selection uses the first available endpoint direction and its color'
 );
 console.log('PASS: wire direction dialog defaults to manual choice, auto-select commits the first valid direction, and the four controls stay in one compact row.');
+
+// Контур группы вокруг провода следует видимой стрелке между гранями блоков,
+// включая наклонные и обратные направления. Обычный отрезок сохраняет прежнюю рамку.
+const box = (segment, adx = 0, ady = 0, bdx = 0, bdy = 0) => Object.fromEntries(
+  Object.entries(a.objBox(segment, adx, ady, bdx, bdy)).map(([key, value]) => [key, Number(value.toFixed(6))])
+);
+assert.deepEqual(box({ax: 0, ay: 0, bx: 4, by: 0, isWire: true}), {x1: 11, y1: -9, x2: 181, y2: 9});
+assert.deepEqual(box({ax: 0, ay: 0, bx: 4, by: 3, isWire: true}), {x1: 11, y1: 6, x2: 181, y2: 138});
+assert.deepEqual(box({ax: 4, ay: 3, bx: 0, by: 0, isWire: true}), {x1: 11, y1: 6, x2: 181, y2: 138});
+assert.deepEqual(box({ax: 0, ay: 0, bx: 4, by: 0, isWire: true}, 1), {x1: 59, y1: -9, x2: 181, y2: 9});
+assert.deepEqual(box({ax: 0, ay: 0, bx: 4, by: 0}), {x1: -9, y1: -9, x2: 201, y2: 9});
+console.log('PASS: group outlines fit horizontal, diagonal, reversed and moved wires without extending to block centers.');
 
 // Те же положительные строки исполняются интерпретатором в предпросмотре.
 // Это проверяет не только грамматику, но и маршрутизацию каждой формы до
