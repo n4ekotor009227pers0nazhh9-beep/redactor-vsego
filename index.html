@@ -58,15 +58,18 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn.active::after { content: ''; position: absolute; inset: 0; border: 3px solid #000; border-radius: inherit; pointer-events: none; }
 .deco-btn[data-deco^="arrow"] { background: #ff5252; }
 .deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"] { background: #ffeb3b; }
-.deco-btn[data-deco="point"] { font-size: 36px; }
-.deco-btn[data-deco="dots"] { font-size: 24px; }
-.deco-btn[data-deco="text"] { background: #4caf50; font-size: 12px; }
+.deco-btn[data-deco="point"] { font-size: 18px; }
+.deco-btn[data-deco="point"] .point-mark { width: 16px; height: 16px; border-radius: 50%; background: currentColor; }
+.deco-btn[data-deco="dots"] { font-size: 18px; }
+.deco-btn[data-deco="dots"] .dots-mark { width: 90%; height: auto; fill: currentColor; }
+.deco-btn[data-deco="text"] { background: #4caf50; font-size: 24px; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
+.deco-btn[data-action="select"] svg { width: 36px; height: 36px; }
 .deco-btn svg { display: block; width: 80%; height: 80%; }
 .deco-btn[data-action="color"] { background: conic-gradient(from 315deg, #ff0000 0%, #ffff00 25%, #00ff00 50%, #0000ff 75%, #ff0000 100%); }
-.deco-btn[data-action="color"] svg { width: 22px; height: 22px; fill: none; stroke: #000; stroke-width: 2; }
+.deco-btn[data-action="color"] svg { width: 40px; height: 40px; fill: none; stroke: #000; stroke-width: 2; }
 .info-btn { background: #1a237e !important; color: #fff !important; font-size: 20px; font-family: serif; font-weight: bold; }
 .deco-empty { background: #f9f9f9; border-radius: 6px; border: 1px dashed #e0e0e0; }
 
@@ -999,15 +1002,15 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="arrow-left" aria-label="Стрелка влево"><svg viewBox="0 0 24 24"><path d="M20 12 H5 M11 6 L4 12 L11 18" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="arrow-right" aria-label="Стрелка вправо"><svg viewBox="0 0 24 24"><path d="M4 12 H19 M13 6 L20 12 L13 18" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="arrow-diag" aria-label="Стрелка для отрезка"><svg viewBox="0 0 24 24" style="width:92%;height:92%"><path d="M5 19 L19 5 M5 19 V12 M5 19 H12 M19 5 V12 M19 5 H12" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="deco-btn" data-deco="point" aria-label="Точка">•</button>
-    <button class="deco-btn" data-deco="dots" aria-label="Троеточие">···</button>
+    <button class="deco-btn" data-deco="point" aria-label="Точка"><span class="point-mark" aria-hidden="true"></span></button>
+    <button class="deco-btn" data-deco="dots" aria-label="Троеточие"><svg class="dots-mark" viewBox="0 0 48 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><circle cx="24" cy="8" r="7"/><circle cx="40" cy="8" r="7"/></svg></button>
     <button class="deco-btn" data-deco="square" aria-label="Квадрат"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" fill="#cfcfcf" stroke="#555" stroke-width="2"/></svg></button>
     <button class="deco-btn" data-deco="circle" aria-label="Круг"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#cfcfcf" stroke="#555" stroke-width="2"/></svg></button>
     <button class="deco-btn" data-deco="triangle" aria-label="Треугольник"><svg viewBox="0 0 24 24"><polygon points="12,2 22,20 2,20" fill="#cfcfcf" stroke="#555" stroke-width="2" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="stick-vert" aria-label="Вертикальная палка"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="20" rx="1" fill="#cfcfcf" stroke="#555" stroke-width="2"/></svg></button>
     <button class="deco-btn" data-deco="stick-horiz" aria-label="Горизонтальная палка"><svg viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="1" fill="#cfcfcf" stroke="#555" stroke-width="2"/></svg></button>
     <button class="deco-btn" data-deco="text" aria-label="Создать текст">txt</button>
-    <button class="deco-btn" data-action="select" id="btnSelect" aria-label="Выделение"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;"><path d="M4 8V4h4M16 4h4v4M4 16v4h4M16 20h4v-4"/></svg></button>
+    <button class="deco-btn" data-action="select" id="btnSelect" aria-label="Выделение"><svg viewBox="0 0 24 24" style="width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;"><path d="M4 8V4h4M16 4h4v4M4 16v4h4M16 20h4v-4"/></svg></button>
     <button class="deco-btn" data-action="color" id="btnColor" aria-label="Цвета"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="6" stroke-width="1.5"/><circle cx="16" cy="14" r="6" stroke-width="1.5"/><circle cx="12" cy="8" r="6" stroke-width="1.5"/></svg></button>
   </div>
 
