@@ -52,10 +52,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco^="arrow"] { background: #ff5252; }
 .deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"] { background: #ffeb3b; }
 .deco-btn[data-deco="point"] { font-size: 18px; }
-.deco-btn[data-deco="point"] .point-mark { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.deco-btn[data-deco="point"] .point-mark { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .deco-btn[data-deco="dots"] { font-size: 18px; }
 .deco-btn[data-deco="dots"] .dots-mark { width: 36px; height: 12px; fill: currentColor; }
-.deco-btn[data-deco="text"] { background: #4caf50; font-size: 24px; font-weight: 500; }
+.deco-btn[data-deco="text"] { background: #4caf50; font-size: 24px; font-weight: 500; text-align: center; justify-content: center; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
