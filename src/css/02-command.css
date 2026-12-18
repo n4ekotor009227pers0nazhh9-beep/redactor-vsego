@@ -97,6 +97,26 @@
 #cmdHighlight > span { min-width: 100%; }
 #cmdHighlight > span span { display: inline; min-height: 0; min-width: 0; width: auto; }
 #cmdHighlight .cmd-keyword { font-weight: 750; }
+.cmd-token-color {
+  -webkit-text-stroke: .55px var(--cmd-token-color);
+  paint-order: stroke fill;
+}
+.cmd-token-color::after {
+  content: "";
+  display: inline-block;
+  width: .9em;
+  height: .9em;
+  margin: 0 .4em 0 .5em;
+  vertical-align: -.08em;
+  box-sizing: border-box;
+  border: 1px solid #26384b99;
+  border-radius: .22em;
+  background-color: var(--cmd-token-color);
+  background-image: linear-gradient(45deg,#d9dee5 25%,transparent 25%,transparent 75%,#d9dee5 75%),linear-gradient(45deg,#d9dee5 25%,transparent 25%,transparent 75%,#d9dee5 75%);
+  background-position: 0 0,3px 3px;
+  background-size: 6px 6px;
+  background-blend-mode: multiply;
+}
 .cmd-token-string { color: #a12657; }
 .cmd-token-address { color: #075c7a; }
 .cmd-token-number { color: #93420d; }

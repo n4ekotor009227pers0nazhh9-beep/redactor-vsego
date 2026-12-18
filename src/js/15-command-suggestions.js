@@ -175,10 +175,12 @@ function renderCommandTokens(row, source, line) {
         name.className = 'cmd-token-param'; name.textContent = match[1];
         val.className = 'cmd-token-' + commandTokenStyle(match[2]); val.textContent = match[2];
         val.dataset.value = 'true';
+        setCommandTokenColor(val, match[2]);
         part.appendChild(name); part.appendChild(document.createTextNode('=')); part.appendChild(val);
       } else {
         part.classList.add('cmd-token-' + commandTokenStyle(token.text));
         part.textContent = token.text;
+        setCommandTokenColor(part, token.text);
       }
     }
     row.appendChild(part);
@@ -208,7 +210,7 @@ function cmdColorParse(value) {
       const expanded = body.length <= 4 ? body.split('').map(ch => ch + ch).join('') : body;
       return {
         r: parseInt(expanded.slice(0, 2), 16), g: parseInt(expanded.slice(2, 4), 16), b: parseInt(expanded.slice(4, 6), 16),
-        a: expanded.length === 8 ? parseInt(expanded.slice(6, 8), 16) / 255 : 1, format: 'hex'
+        a: expanded.length === 8 ? parseInt(expanded.slice(6, 8), 16) / 255 : 1, format: 'hex', valid: true
       };
     }
   }
@@ -219,11 +221,18 @@ function cmdColorParse(value) {
       const channels = parts.slice(0, 3).map(Number);
       if (channels.every(channel => channel <= 255)) {
         const alpha = parts.length === 4 ? Number(parts[3]) : 1;
-        if (Number.isFinite(alpha) && alpha >= 0 && alpha <= 1) return { r: channels[0], g: channels[1], b: channels[2], a: alpha, format: 'rgb' };
+        if (Number.isFinite(alpha) && alpha >= 0 && alpha <= 1) return { r: channels[0], g: channels[1], b: channels[2], a: alpha, format: 'rgb', valid: true };
       }
     }
   }
-  return { ...CMD_COLOR_FALLBACK, format: /^rgba?/i.test(raw) ? 'rgb' : /^#/.test(raw) ? 'hex' : 'hex' };
+  return { ...CMD_COLOR_FALLBACK, format: /^rgba?/i.test(raw) ? 'rgb' : /^#/.test(raw) ? 'hex' : 'hex', valid: false };
+}
+
+function setCommandTokenColor(element, value) {
+  const parsed = cmdColorParse(value);
+  if (!parsed.valid) return;
+  element.classList.add('cmd-token-color');
+  element.style.setProperty('--cmd-token-color', cmdColorFormat(parsed));
 }
 
 function cmdColorRgbToHsv(r, g, b, oldHue = 210) {
