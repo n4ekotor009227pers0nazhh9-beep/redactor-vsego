@@ -44,25 +44,25 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 .panel-content { display: none; background: #fff; border-radius: 12px; border: 1px solid #e3e3e3; box-shadow: 0 4px 12px rgba(0,0,0,.1); padding: 4px; gap: 3px; }
 .panel-content.active { display: grid; }
-#decoPanel, #triggersPanel, #customPanel { grid-template-columns: repeat(36, minmax(36px, 1fr)); grid-auto-rows: max(36px, calc((100vw - 127px) / 36)); grid-template-rows: repeat(5, max(36px, calc((100vw - 127px) / 36))); border-radius: 0 12px 12px 12px; overflow-x: auto; overflow-y: hidden; }
+#decoPanel, #triggersPanel, #customPanel { grid-template-columns: repeat(36, minmax(36px, 1fr)); grid-auto-rows: max(36px, calc((100vw - 162px) / 36)); grid-template-rows: repeat(5, max(36px, calc((100vw - 162px) / 36))); border-radius: 0 12px 12px 12px; overflow-x: auto; overflow-y: hidden; }
 
 .deco-btn { width: 100%; height: 100%; border-radius: 6px; border: none; color: #000; font-size: 18px; font-weight: 700; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; transition: filter .12s ease; position: relative; overflow: hidden; }
 .deco-btn:active { filter: brightness(0.8); }
 .deco-btn.active::after { content: ''; position: absolute; inset: 0; border: 3px solid #000; border-radius: inherit; pointer-events: none; }
 .deco-btn[data-deco^="arrow"] { background: #ff5252; }
 .deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"] { background: #ffeb3b; }
-.deco-btn[data-deco="point"] { font-size: 18px; }
-.deco-btn[data-deco="point"] .point-mark { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.deco-btn[data-deco="point"] { font-size: 18px; color: #222; }
+.deco-btn[data-deco="point"] .point-mark { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .deco-btn[data-deco="dots"] { font-size: 18px; }
-.deco-btn[data-deco="dots"] .dots-mark { width: 36px; height: 12px; fill: currentColor; }
-.deco-btn[data-deco="text"] { background: #4caf50; font-size: 24px; font-weight: 500; text-align: center; justify-content: center; }
+.deco-btn[data-deco="dots"] .dots-mark { width: 36px; height: 12px; color: #222; fill: currentColor; }
+.deco-btn[data-deco="text"] { background: #4caf50; color: #111; font-size: 24px; font-weight: 400; text-align: center; justify-content: center; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
-.deco-btn[data-action="select"] svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.deco-btn[data-action="select"] svg { width: 36px; height: 36px; fill: none; stroke: #222; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .deco-btn svg { display: block; width: 80%; height: 80%; }
 .deco-btn[data-action="color"] { background: conic-gradient(from 315deg, #ff0000 0%, #ffff00 25%, #00ff00 50%, #0000ff 75%, #ff0000 100%); }
-.deco-btn[data-action="color"] svg { width: 40px; height: 40px; fill: none; stroke: #000; stroke-width: 1; }
+.deco-btn[data-action="color"] svg { width: 40px; height: 40px; fill: none; stroke: #222; stroke-width: 0.8; }
 .info-btn { background: #1a237e !important; color: #fff !important; font-size: 20px; font-family: serif; font-weight: bold; }
 .deco-empty { aspect-ratio: 1 / 1; background: #f9f9f9; border-radius: 6px; border: 1px dashed #e0e0e0; }
 
