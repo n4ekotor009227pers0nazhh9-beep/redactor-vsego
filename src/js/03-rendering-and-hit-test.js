@@ -122,8 +122,8 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
   } else if (t === 'inverter') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
-    var mark = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 27, 'font-weight': 800,
-      'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 2.3, 'paint-order': 'stroke', 'pointer-events': 'none' });
+    var mark = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 22, 'font-weight': 600,
+      'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
     mark.textContent = '!'; g.appendChild(mark);
   } else if (t === 'installer' || t === 'group') {
     var isGrp = (t === 'group');
