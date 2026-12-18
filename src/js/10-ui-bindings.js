@@ -137,7 +137,7 @@ tabBtns.forEach(function (btn) {
 });
 function fillEmpties(panelId) {
   var p = $(panelId);
-  for (var n = p.children.length; n < 180; n++) { var e = document.createElement('div'); e.className = 'deco-empty'; p.appendChild(e); }
+  for (var n = p.children.length; n < 120; n++) { var e = document.createElement('div'); e.className = 'deco-empty'; p.appendChild(e); }
 }
 
 /* ===== ЛОГИ ===== */
