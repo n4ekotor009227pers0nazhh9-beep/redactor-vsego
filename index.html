@@ -5159,17 +5159,20 @@ function showDeleteFor(hit, cx, cy) {
     rb.appendChild(togB); rb.appendChild(exB); wrapper.appendChild(rb);
   }
 
-  // Стрелка-провод: разделитель, скорость сигнала, «Применить ко всем стрелкам»
+  // Настройки стрелки-провода находятся между основными действиями и группами.
   if (target.kind === 'segment' && target.segment.isWire) {
     var sg = target.segment;
-    var sep = document.createElement('div'); sep.style.cssText = 'height:1px;background:#ddd;margin:4px 0 2px;';
-    wrapper.appendChild(sep);
+    var wireSettings = menuSection(wrapper, 'Параметры проводов', '', true);
     var c1 = mkCheck('1 секунда - 5 клеток', !sg.speedInf), c2 = mkCheck('1 секунда - ω клеток', !!sg.speedInf);
     var syncChecks = function () { c1.input.checked = !sg.speedInf; c2.input.checked = !!sg.speedInf; };
     c1.input.onchange = function () { setSegSpeed(sg, false); syncChecks(); };
     c2.input.onchange = function () { setSegSpeed(sg, true); syncChecks(); };
-    wrapper.appendChild(c1.el); wrapper.appendChild(c2.el);
-    var r4 = mkRow('4px');
+    wireSettings.append(c1.el, c2.el);
+    var c3 = mkCheck('Автоматически выбирать 1 вариант', arrowAutoFirst.checked);
+    c3.el.style.flexBasis = '100%';
+    c3.input.onchange = function () { arrowAutoFirst.checked = c3.input.checked; };
+    wireSettings.appendChild(c3.el);
+    var r4 = document.createElement('div');
     var allB = mkBtn('Применить ко всем стрелкам', '#e0e0e0', '#333', function () {
       hideDeleteLayer();
       var val = !!sg.speedInf;
@@ -5180,7 +5183,7 @@ function showDeleteFor(hit, cx, cy) {
         render();
       }, 'Да', 'Нет');
     });
-    allB.style.flex = '1'; r4.appendChild(allB); wrapper.appendChild(r4);
+    r4.appendChild(allB); wireSettings.appendChild(r4);
   }
 
   if (target.kind === 'decoration' && target.deco.type === 'wire') {
