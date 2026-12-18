@@ -543,8 +543,9 @@ assert.equal(a.cmdFormatText('если пусто здесь {\nпоставит
 const exported = a.makeConstructionCode();
 const construction = a.readConstruction(exported);
 assert.match(exported, /^постройка 1/);
-assert.match(exported, /журнал "/);
-assert(construction.journal.length > 0);
+assert.doesNotMatch(exported, /журнал "/);
+assert.equal(Object.hasOwn(construction, 'journal'), false);
+assert.equal(a.readConstruction(exported + 'журнал "старая запись"\n').points.length, construction.points.length);
 const rgbPoint = { gx: 250, gy: 250, label: 'rgb', fontSize: 18, color: 'rgb(100,200,100)', strokeColor: null, labelColor: '#fff', labelStrokeColor: '#000', groups: [] };
 a.setPoint(rgbPoint);
 const rgbConstruction = a.readConstruction(a.makeConstructionCode());

@@ -114,8 +114,8 @@ function readBuildItem(value, budget, depth) {
 
 function readConstruction(source) {
   if (source.length > BUILD_CODE_LIMIT) throw Error('Код постройки слишком большой.');
-  const result = { points: [], segments: [], decorations: [], groups: [], journal: [] }, budget = { count: 0 };
-  let header = false, groupRecord = false;
+  const result = { points: [], segments: [], decorations: [], groups: [] }, budget = { count: 0 };
+  let header = false, groupRecord = false, legacyJournalCount = 0;
   source.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim();
     if (!line || line.startsWith('//')) return;
@@ -130,8 +130,8 @@ function readConstruction(source) {
       if (position < 1) throw Error('Отсутствуют данные команды.');
       const data = JSON.parse(line.slice(position + 1));
       if (command === 'журнал') {
-        if (result.journal.length >= 1000 || typeof data !== 'string') throw Error('Неверная запись журнала.');
-        result.journal.push(buildString(data, 200000));
+        // Старые файлы обмена могли включать журнал; он не относится к данным постройки.
+        if (++legacyJournalCount > 1000 || typeof data !== 'string') throw Error('Неверная запись журнала.');
         return;
       }
       if (command === 'группы' && !groupRecord) {
@@ -166,8 +166,6 @@ function makeConstructionCode(area = null) {
   for (const [command, objects] of snapshot) {
     for (const object of objects) rows.push(command + ' ' + JSON.stringify(cmdState(object)));
   }
-  rows.push('', '// Журнал действий');
-  for (const event of journalEntries) rows.push('журнал ' + JSON.stringify(event));
   const code = rows.join('\n') + '\n';
   if (code.length > BUILD_CODE_LIMIT) throw Error('Код слишком большой. Экспортируйте выделенную часть поля.');
   return code;
