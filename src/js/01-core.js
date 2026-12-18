@@ -17,7 +17,7 @@ var SIGNAL_SPEED = 5;
 var PROX = 1;
 var CONNECT_R = 1;
 var INF = Infinity, MAX_EVENTS = 40000;
-var LIBRARY_SIZE = 39;
+var LIBRARY_SIZE = 119;
 var CELL_TYPES = [];
 var COLOR_PROPS = ['color', 'strokeColor', 'labelColor', 'labelStrokeColor'];
 var TRIGGER_TYPES = ['button', 'wire', 'installer', 'group', 'command'];

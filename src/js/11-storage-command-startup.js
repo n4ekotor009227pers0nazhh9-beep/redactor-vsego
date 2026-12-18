@@ -33,7 +33,10 @@ function loadState() {
       o.s.forEach(function (s) { s.active = false; ns.push(s); });
       o.d.forEach(function (d) { d.isActive = false; nd.set(key(d.gx, d.gy), d); });
       points = np; segments = ns; decorations = nd;
-      if (Array.isArray(o.c) && o.c.length === LIBRARY_SIZE) customSlots = o.c;
+      if (Array.isArray(o.c) && o.c.length <= LIBRARY_SIZE) {
+        customSlots = new Array(LIBRARY_SIZE).fill(null);
+        o.c.forEach(function (template, index) { customSlots[index] = template; });
+      }
       regRestore(o.g || []);
       if (o.f != null) textBaseFont = o.f;
       if (Array.isArray(o.j)) journalEntries = o.j.filter(line => typeof line === 'string').slice(-1000);
