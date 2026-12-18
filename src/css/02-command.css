@@ -43,9 +43,9 @@
 #cmdNums { flex: 0 0 4ch; color: #555; overflow: hidden; padding-bottom: 90dvh; }
 #cmdNums span,#cmdHighlight span { display: block; min-height: 19px; }
 #cmdHighlight,#cmdText { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 8px; white-space: pre; }
-#cmdHighlight { overflow: hidden; pointer-events: none; }
+#cmdHighlight { overflow: hidden; pointer-events: none; z-index: 2; }
 #cmdHighlight span { width: max-content; min-width: 100%; }
-#cmdText { color: transparent; caret-color: #222; }
+#cmdText { color: transparent; caret-color: #222; z-index: 1; }
 #cmdText::selection { color: transparent; background: #4a89e149; }
 .cmd-error-line { background: #fae1e2; }
 .cmd-active-line { background: #e2ecfd; }
@@ -98,24 +98,33 @@
 #cmdHighlight > span span { display: inline; min-height: 0; min-width: 0; width: auto; }
 #cmdHighlight .cmd-keyword { font-weight: 750; }
 .cmd-token-color {
-  -webkit-text-stroke: .55px var(--cmd-token-color);
+  color: #777;
+  -webkit-text-stroke: .7px var(--cmd-token-color);
   paint-order: stroke fill;
 }
-.cmd-token-color::after {
-  content: "";
+.cmd-token-swatch {
   display: inline-block;
   width: .9em;
   height: .9em;
   margin: 0 .4em 0 .5em;
   vertical-align: -.08em;
   box-sizing: border-box;
-  border: 1px solid #26384b99;
+  border: 1px solid #59636f;
   border-radius: .22em;
-  background-color: var(--cmd-token-color);
-  background-image: linear-gradient(45deg,#d9dee5 25%,transparent 25%,transparent 75%,#d9dee5 75%),linear-gradient(45deg,#d9dee5 25%,transparent 25%,transparent 75%,#d9dee5 75%);
-  background-position: 0 0,3px 3px;
-  background-size: 6px 6px;
-  background-blend-mode: multiply;
+  padding: 0;
+  position: relative;
+  z-index: 3;
+  vertical-align: -.08em;
+  cursor: pointer;
+  pointer-events: auto;
+  background-color: #b8bec6;
+  background-image: linear-gradient(var(--cmd-token-color),var(--cmd-token-color));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+.cmd-token-swatch:hover,.cmd-token-swatch:focus-visible {
+  outline: 2px solid #182a3d;
+  outline-offset: 1px;
 }
 .cmd-token-string { color: #a12657; }
 .cmd-token-address { color: #075c7a; }

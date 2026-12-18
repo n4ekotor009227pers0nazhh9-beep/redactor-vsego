@@ -280,6 +280,18 @@ assert.equal(parsedColor.r, 51); assert.equal(parsedColor.g, 102); assert.equal(
 assert.equal(parsedColor.a, 128 / 255);
 assert.equal(a.cmdColorFormat({ r: 51, g: 102, b: 153, a: 0.5, format: 'rgb' }), 'rgba(51,102,153,0.5)');
 assert.equal(a.cmdColorFormat({ r: 51, g: 102, b: 153, a: 1, format: 'hex' }), '#336699');
+const sampleHex = a.cmdColorParse('#4383c07a');
+assert.equal(sampleHex.r, 67); assert.equal(sampleHex.g, 131); assert.equal(sampleHex.b, 192);
+assert.equal(sampleHex.a, 122 / 255);
+assert.equal(a.cmdColorFormat(sampleHex), '#4383c07a');
+assert.equal(a.cmdColorFormat({ ...sampleHex, format: 'rgb' }), 'rgba(67,131,192,0.478431)');
+const sampleRgb = a.cmdColorParse('rgb(233,39,117)');
+assert.equal(a.cmdColorFormat({ ...sampleRgb, format: 'hex' }), '#e92775');
+for (let alphaByte = 0; alphaByte <= 255; alphaByte++) {
+  const alphaHex = alphaByte.toString(16).padStart(2, '0');
+  const expectedHex = alphaByte === 255 ? '#123456' : '#123456' + alphaHex;
+  assert.equal(a.cmdColorFormat(a.cmdColorParse('#123456' + alphaHex)), expectedHex, `8-digit hex alpha ${alphaHex} must round-trip exactly`);
+}
 const hsvBlue = a.cmdColorRgbToHsv(0, 0, 255);
 assert(Math.abs(hsvBlue.h - 240) < 1e-9 && Math.abs(hsvBlue.s - 1) < 1e-9 && Math.abs(hsvBlue.v - 1) < 1e-9);
 const rgbBlue = a.cmdColorHsvToRgb(hsvBlue.h, hsvBlue.s, hsvBlue.v);

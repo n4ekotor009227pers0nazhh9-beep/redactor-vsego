@@ -232,8 +232,16 @@ function cmdColorParse(value) {
 function setCommandTokenColor(element, value) {
   const parsed = cmdColorParse(value);
   if (!parsed.valid) return;
+  const color = cmdColorFormat(parsed);
   element.classList.add('cmd-token-color');
-  element.style.setProperty('--cmd-token-color', cmdColorFormat(parsed));
+  element.style.setProperty('--cmd-token-color', color);
+  const swatch = document.createElement('button');
+  swatch.type = 'button';
+  swatch.className = 'cmd-token-swatch';
+  swatch.title = 'Нажмите, чтобы изменить цвет';
+  swatch.setAttribute('aria-label', 'Изменить цвет ' + value);
+  swatch.style.setProperty('--cmd-token-color', color);
+  element.appendChild(swatch);
 }
 
 function cmdColorRgbToHsv(r, g, b, oldHue = 210) {
@@ -263,10 +271,10 @@ function cmdColorHsvToRgb(h, s, v) {
 
 function cmdColorFormat(state) {
   const r = Math.round(cmdColorClamp(state.r, 0, 255)), g = Math.round(cmdColorClamp(state.g, 0, 255)), b = Math.round(cmdColorClamp(state.b, 0, 255));
-  const a = Math.round(cmdColorClamp(state.a, 0, 1) * 100) / 100;
-  if (state.format === 'rgb') return a >= 0.999 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${a})`;
+  const a = cmdColorClamp(state.a, 0, 1);
+  if (state.format === 'rgb') return a >= 1 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${Number(a.toFixed(6))})`;
   const hex = [r, g, b].map(channel => channel.toString(16).padStart(2, '0')).join('');
-  return a >= 0.999 ? '#' + hex : '#' + hex + Math.round(a * 255).toString(16).padStart(2, '0');
+  return a >= 1 ? '#' + hex : '#' + hex + Math.round(a * 255).toString(16).padStart(2, '0');
 }
 
 function cmdColorContext(source, offset, tokens) {
@@ -322,7 +330,7 @@ function cmdColorSync() {
   hue.querySelector('i').style.backgroundColor = pureHue;
   alpha.querySelector('i').style.left = `calc(7px + ${state.a * 100}% - ${state.a * 14}px)`;
   $('cmdColorR').value = String(Math.round(state.r)); $('cmdColorG').value = String(Math.round(state.g));
-  $('cmdColorB').value = String(Math.round(state.b)); $('cmdColorA').value = String(Math.round(state.a * 100) / 100);
+  $('cmdColorB').value = String(Math.round(state.b)); $('cmdColorA').value = String(Number(state.a.toFixed(6)));
   sv.setAttribute('aria-valuenow', Math.round(state.s * 100)); hue.setAttribute('aria-valuenow', Math.round(state.h)); alpha.setAttribute('aria-valuenow', String(Math.round(state.a * 100) / 100));
 }
 
@@ -395,6 +403,21 @@ $('cmdColorApply').addEventListener('click', () => {
   if (!cmdColorSession) return;
   const input = $('cmdText'); input.setRangeText(cmdColorFormat(cmdColorSession), cmdColorSession.start, cmdColorSession.end, 'end');
   cmdCloseColorPicker(); input.focus(); input.dispatchEvent(new Event('input'));
+});
+$('cmdHighlight').addEventListener('click', event => {
+  const swatch = event.target.closest('.cmd-token-swatch');
+  if (!swatch) return;
+  const tokenElement = swatch.closest('.cmd-token');
+  const lineElement = tokenElement?.parentElement;
+  const line = Number(lineElement?.dataset.line) - 1;
+  const tokenIndex = Number(tokenElement?.dataset.token);
+  const source = $('cmdText').value.split('\n')[line];
+  if (source == null || !Number.isInteger(tokenIndex)) return;
+  const tokens = commandLineTokens(source), token = tokens[tokenIndex];
+  const context = token && cmdColorContext(source, token.end, tokens);
+  if (!context) return;
+  const rect = swatch.getBoundingClientRect();
+  cmdOpenColorPicker(context, line, rect.left, rect.bottom);
 });
 
 function cmdSuggestionsFor(source, tokenIndex, valueOnly, blockDepth = 0) {
