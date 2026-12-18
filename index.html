@@ -59,10 +59,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco^="arrow"] { background: #ff5252; }
 .deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"] { background: #ffeb3b; }
 .deco-btn[data-deco="point"] { font-size: 18px; }
-.deco-btn[data-deco="point"] .point-mark { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.deco-btn[data-deco="point"] .point-mark { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .deco-btn[data-deco="dots"] { font-size: 18px; }
 .deco-btn[data-deco="dots"] .dots-mark { width: 36px; height: 12px; fill: currentColor; }
-.deco-btn[data-deco="text"] { background: #4caf50; font-size: 24px; font-weight: 500; }
+.deco-btn[data-deco="text"] { background: #4caf50; font-size: 24px; font-weight: 500; text-align: center; justify-content: center; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
@@ -1003,7 +1003,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="arrow-right" aria-label="Стрелка вправо"><svg viewBox="0 0 24 24"><path d="M4 12 H19 M13 6 L20 12 L13 18" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="arrow-diag" aria-label="Стрелка для отрезка"><svg viewBox="0 0 24 24" style="width:92%;height:92%"><path d="M5 19 L19 5 M5 19 V12 M5 19 H12 M19 5 V12 M19 5 H12" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="point" aria-label="Точка"><span class="point-mark" aria-hidden="true"></span></button>
-    <button class="deco-btn" data-deco="dots" aria-label="Троеточие"><svg class="dots-mark" viewBox="0 0 36 12" aria-hidden="true"><circle cx="6" cy="6" r="5"/><circle cx="18" cy="6" r="5"/><circle cx="30" cy="6" r="5"/></svg></button>
+    <button class="deco-btn" data-deco="dots" aria-label="Троеточие"><svg class="dots-mark" viewBox="0 0 36 12" aria-hidden="true"><circle cx="6" cy="6" r="3.5"/><circle cx="18" cy="6" r="3.5"/><circle cx="30" cy="6" r="3.5"/></svg></button>
     <button class="deco-btn" data-deco="square" aria-label="Квадрат"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" fill="#cfcfcf" stroke="#555" stroke-width="2"/></svg></button>
     <button class="deco-btn" data-deco="circle" aria-label="Круг"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#cfcfcf" stroke="#555" stroke-width="2"/></svg></button>
     <button class="deco-btn" data-deco="triangle" aria-label="Треугольник"><svg viewBox="0 0 24 24"><polygon points="12,2 22,20 2,20" fill="#cfcfcf" stroke="#555" stroke-width="2" stroke-linejoin="round"/></svg></button>
