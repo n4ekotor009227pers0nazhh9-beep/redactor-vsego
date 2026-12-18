@@ -221,6 +221,17 @@ function showDeleteFor(hit, cx, cy) {
     wb.style.flex = '1'; rw.appendChild(wb); wrapper.appendChild(rw);
   }
 
+  if (target.kind === 'decoration' && target.deco.type === 'world') {
+    var world = target.deco, rw = mkRow('4px');
+    row1.prepend(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(world); }));
+    var worldWire = wireStartDeco && wireStartDeco !== world
+      ? mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, world); })
+      : mkBtn('Соединить провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireTo(world); });
+    worldWire.style.flex = '1'; rw.appendChild(worldWire);
+    signals = menuSection(wrapper, 'Провод', wireStartDeco ? 'Выберите второй блок' : '', !!wireStartDeco);
+    signals.append(rw);
+  }
+
   if (target.kind === 'decoration' && (target.deco.type === 'installer' || target.deco.type === 'group')) {
     var idc = target.deco, ri = mkRow('4px'), ib, r3i = mkRow('4px'), r4i = mkRow('4px');
     row1.prepend(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));

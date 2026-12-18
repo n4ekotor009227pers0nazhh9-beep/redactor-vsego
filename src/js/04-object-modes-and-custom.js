@@ -184,7 +184,7 @@ function tplBounds(tpl) {
     else if (t === 'stick-vert') ext(d.gx, d.gy, 0.12, 0.48);
     else if (t === 'stick-horiz') ext(d.gx, d.gy, 0.48, 0.12);
     else if (t === 'dots') ext(d.gx, d.gy, 0.2708 + DOTS_R_ICON, DOTS_R_ICON);
-    else if (t === 'installer' || t === 'group') ext(d.gx, d.gy, 0.6, 0.48);
+    else if (t === 'installer' || t === 'group' || t === 'world') ext(d.gx, d.gy, 0.6, 0.6);
     else if (t.indexOf('arrow-') === 0) ext(d.gx, d.gy, 0.4, 0.4);
     else ext(d.gx, d.gy, 0.48, 0.48);
   });
@@ -222,6 +222,7 @@ function generateCustomIcon(tpl, opts) {
       svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">' + (t === 'group' ? 'Группы блоков' : 'Установщик') + '</text>';
     }
     else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" textLength="1.15" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text>';
+    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.25) + ' ' + (x + 0.3958) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.5417) + ' ' + (x - 0.3958) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.4375) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" textLength="1.15" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text>';
     else if (t === 'dots') { for (var i = -1; i <= 1; i++) svg += '<circle cx="' + (x + i * 0.2708) + '" cy="' + y + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
     else if (t.indexOf('arrow-') === 0) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
@@ -229,7 +230,7 @@ function generateCustomIcon(tpl, opts) {
     }
   });
   tpl.decorations.filter(triggerIsConfigured).forEach(d => {
-    var badgeY = (d.type === 'installer' || d.type === 'group' || d.type === 'command') ? d.gy + 0.1458 : d.gy;
+    var badgeY = (d.type === 'installer' || d.type === 'group' || d.type === 'command' || d.type === 'world') ? d.gy + 0.1458 : d.gy;
     svg += '<text x="' + d.gx + '" y="' + badgeY + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
   });
   var iconPairs = buildPairs(tpl.segments);

@@ -8,6 +8,11 @@ function itemTpl(item) {
 function resetInstBoxPos() { instBox.style.left = '50%'; instBox.style.top = '50%'; instBox.style.transform = 'translate(-50%, -50%)'; }
 function updateInstUI() {
   var s = instSession; if (!s) return;
+  if (s.mode === 'world') {
+    $('placeTree').hidden = true; $('groupTree').hidden = true; $('worldTree').hidden = false;
+    return;
+  }
+  $('worldTree').hidden = true;
   var isG = (s.mode === 'group');
   const draft = { ...s.dec, tg: s.tg, item: s.item, gopt: s.gopt, g1: s.g1, g2: s.g2, targets: s.targets };
   $('instActivate').disabled = $('groupActivate').disabled = !triggerHasPreview(draft);
@@ -87,16 +92,16 @@ function updateInstUI() {
   $('instTextInput').value = ((isPt || isTx) && it.text != null) ? it.text : '';
 }
 function openInstSettings(dec) {
-  var isG = (dec.type === 'group');
+  var isG = (dec.type === 'group'), isWorld = (dec.type === 'world');
   instSession = {
-    dec: dec, mode: isG ? 'group' : 'inst',
+    dec: dec, mode: isWorld ? 'world' : isG ? 'group' : 'inst',
     tg: dec.tg ? { gx: dec.tg.gx, gy: dec.tg.gy } : null, item: dec.item ? safeClone(dec.item) : null,
     reg: cloneReg(groupReg), gopt: safeClone(dec.gopt || defaultGopt()),
     g1: safeClone(dec.g1 || null), g2: safeClone(dec.g2 || null), targets: (dec.targets || []).slice()
   };
-  showSettingsPage(isG ? 'instList' : 'instPlacement');
+  showSettingsPage(isWorld ? 'worldSettings' : isG ? 'instList' : 'instPlacement');
   $('instOptions').open = true;
-  instBox.querySelector('.log-title').textContent = isG ? 'Группы блоков' : 'Установщик блоков';
+  instBox.querySelector('.log-title').textContent = isWorld ? 'Мировой триггер' : isG ? 'Группы блоков' : 'Установщик блоков';
   instBox.classList.remove('minimized'); instOverlay.classList.remove('minimized');
   resetInstBoxPos(); updateInstUI();
   instOverlay.classList.add('show');
@@ -309,6 +314,7 @@ function finishGroup(s) {
 }
 $('instDone').addEventListener('click', function () {
   var s = instSession; if (!s) return;
+  if (s.mode === 'world') { closeInstSession(); return; }
   if (s.mode === 'group') { finishGroup(s); return; }
   var dec = s.dec;
   if (decorations.get(key(dec.gx, dec.gy)) === dec) {
@@ -397,7 +403,7 @@ function openInvPicker() {
   invDraft = instSession.item ? safeClone(instSession.item) : null;
   invPicker.classList.add('show');
   const tab = invDraft?.kind === 'custom' ? 'custom'
-    : ['button', 'wire', 'installer', 'group', 'command'].includes(invDraft?.type) ? 'triggers' : 'tools';
+    : ['button', 'wire', 'installer', 'group', 'command', 'world'].includes(invDraft?.type) ? 'triggers' : 'tools';
   showInvTab(tab);
 }
 function closeInvPicker() { invPicker.classList.remove('show'); invDraft = null; }

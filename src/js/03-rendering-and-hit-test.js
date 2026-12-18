@@ -83,6 +83,7 @@ function decoColors(dec, selected, fc) {
   if (t === 'installer') return { fill: dec.color || INST_FILL, stroke: dec.strokeColor || INST_STROKE };
   if (t === 'group') return { fill: dec.color || GRP_FILL, stroke: dec.strokeColor || GRP_STROKE };
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
+  if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
   if (t === 'stick-vert' || t === 'stick-horiz') return { fill: dec.color || STICK_FILL, stroke: dec.strokeColor || STICK_STROKE };
   if (t === 'square' || t === 'circle' || t === 'triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
@@ -135,6 +136,11 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('rect', { x: -14, y: -7, width: 28, height: 28, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var tt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
     tt.textContent = 'Командный блок'; g.appendChild(tt);
+  } else if (t === 'world') {
+    g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+    var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
+      'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
+    wt.textContent = 'Мировой триггер'; g.appendChild(wt);
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
     if (isEdited && !opts.forceColor) {
@@ -147,7 +153,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   if (triggerIsConfigured(dec)) {
     // У установщика, групп и командного блока круг/квадрат поднят на 7 px,
     // поэтому знак настроенного триггера должен иметь тот же центр.
-    const badgeY = (t === 'installer' || t === 'group' || t === 'command') ? 7 : 0;
+    const badgeY = (t === 'installer' || t === 'group' || t === 'command' || t === 'world') ? 7 : 0;
     const badge = mk('text', { x: 0, y: badgeY,
       'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 18,
       'font-weight': 800, fill: '#fff', stroke: '#888', 'stroke-width': 2,
