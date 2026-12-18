@@ -667,6 +667,12 @@ $('cmdText').addEventListener('contextmenu', event => {
   const value = tokens[index]?.querySelector('[data-value]');
   const rows = $('cmdText').value.split('\n');
   const blockDepth = rows.slice(0, line).reduce((depth, row) => commandLineTokens(row).reduce((value, token) => value + (token.text === '{' ? 1 : token.text === '}' ? -1 : 0), depth), 0);
+  const source = rows[line], sourceTokens = commandLineTokens(source), colorContext = cmdColorContext(source, sourceTokens[index]?.end ?? -1, sourceTokens);
+  if (colorContext) {
+    event.preventDefault();
+    cmdOpenColorPicker(colorContext, line, event.clientX, event.clientY);
+    return;
+  }
   if (!cmdSuggestionsFor(rows[line], index < 0 ? tokens.length : index, value && atX(value), blockDepth)) return;
   event.preventDefault();
   cmdOpenSuggestions(line, index < 0 ? tokens.length : index, value && atX(value), event.clientX, event.clientY, false, 0, blockDepth);

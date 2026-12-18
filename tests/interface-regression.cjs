@@ -111,6 +111,15 @@ const { createServer } = require('node:http');
     await open('command');await drag('#cmdBox','#cmdDragHeader');
     await page.locator('#cmdToggleBtn').click();await page.locator('#cmdToggleBtn').click();await settle();
     await centered('#cmdBox');
+    await page.locator('#cmdText').fill('');
+    await page.locator('#cmdText').pressSequentially('#');
+    await page.waitForTimeout(300);
+    assert(await page.locator('#cmdColorPicker').isVisible(), 'typing # must automatically show the palette');
+    await page.locator('#cmdColorCancel').click();
+    const hashBox = await page.locator('#cmdHighlight .cmd-token').boundingBox();
+    await page.mouse.click(hashBox.x + 2, hashBox.y + 2, {button:'right'});
+    assert(await page.locator('#cmdColorPicker').isVisible(), 'right-click on # must show the palette');
+    await page.locator('#cmdColorCancel').click();
     // Вкладка «Консоль» удалена: консоль находится внутри основного раздела
     // редактора, поэтому остаются четыре раздела командного блока и пять
     // разделов установщика.
