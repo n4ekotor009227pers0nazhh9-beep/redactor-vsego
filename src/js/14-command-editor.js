@@ -465,13 +465,33 @@ $('cmdCloseBtn').addEventListener('click', () => {
     stopCommandCoordinate(); clearCommandPreview(); render();
   };
   if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {
+    const checked = cmdCheckEditor();
     showConfirm('Сохранить изменения?', 'Можно сохранить код перед закрытием или выйти без сохранения.', close, 'Выйти без сохранения');
     $('confirmSave').hidden = false;
+    $('cmdErrorExitRow').hidden = checked.ok || !commandErrors.size;
     $('confirmSave').onclick = () => {
       confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null;
       if (applyCommandCode()) close();
     };
   } else close();
+});
+$('cmdErrorExit').addEventListener('click', () => {
+  cmdCheckEditor();
+  if (!commandErrors.size) { $('cmdErrorExitRow').hidden = true; return; }
+  const rows = $('cmdText').value.split('\n');
+  commandErrors.forEach(row => {
+    if (row < 1 || row > rows.length || /^\s*\/\//.test(rows[row - 1])) return;
+    rows[row - 1] = rows[row - 1].replace(/^(\s*)/, '$1// ');
+  });
+  $('cmdText').value = rows.join('\n');
+  $('cmdText').dispatchEvent(new Event('input', { bubbles: true }));
+  confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null;
+  if (applyCommandCode()) {
+    $('cmdErrorExitRow').hidden = true;
+    $('cmdOverlay').classList.remove('show'); $('cmdSuggestions').hidden = true;
+    if (typeof cmdCloseColorPicker === 'function') cmdCloseColorPicker();
+    commandTarget = null; stopCommandCoordinate(); clearCommandPreview(); render();
+  }
 });
 makeDraggablePanel($('cmdBox'), $('cmdDragHeader'));
 

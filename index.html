@@ -857,7 +857,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   display: grid; place-items: center; font: 22px/1 system-ui; border-radius: 7px;
 }
 .modal-box button[hidden] { display: none; }
+#cmdErrorExitRow[hidden] { display: none; }
 #confirmSave { background: #4caf50; color: white; }
+#cmdErrorExit { background: #455a64; color: white; }
 .trigger-activate, #cmdBox #cmdRun {
   background: #c2185b; color: white; border: 0; border-radius: 6px;
   padding: 7px 10px; font: 650 13px/1.3 system-ui; cursor: pointer;
@@ -1062,6 +1064,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       <button class="cancel" id="confirmNo">Отмена</button>
       <button id="confirmSave" hidden>Сохранить и выйти</button>
       <button class="ok" style="background:#d32f2f; color:#fff;" id="confirmYes">Удалить</button>
+    </div>
+    <div class="btn-row" id="cmdErrorExitRow" hidden>
+      <button id="cmdErrorExit">Закомментировать ошибки и выйти</button>
     </div>
   </div>
 </div>
@@ -3836,6 +3841,7 @@ var confirmAction = null, confirmCancelAction = null;
 function showConfirm(title, text, onOk, okText, noText, onCancel) {
   $('confirmSave').hidden = true;
   $('confirmSave').onclick = null;
+  $('cmdErrorExitRow').hidden = true;
   $('confirmTitle').textContent = title; $('confirmText').textContent = text;
   $('confirmYes').textContent = okText || 'Удалить';
   $('confirmNo').textContent = noText || 'Отмена';
@@ -7274,13 +7280,33 @@ $('cmdCloseBtn').addEventListener('click', () => {
     stopCommandCoordinate(); clearCommandPreview(); render();
   };
   if (commandTarget && ($('cmdText').value !== (commandTarget.code || '') || $('cmdSafe').checked !== !!commandTarget.commandSafe)) {
+    const checked = cmdCheckEditor();
     showConfirm('Сохранить изменения?', 'Можно сохранить код перед закрытием или выйти без сохранения.', close, 'Выйти без сохранения');
     $('confirmSave').hidden = false;
+    $('cmdErrorExitRow').hidden = checked.ok || !commandErrors.size;
     $('confirmSave').onclick = () => {
       confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null;
       if (applyCommandCode()) close();
     };
   } else close();
+});
+$('cmdErrorExit').addEventListener('click', () => {
+  cmdCheckEditor();
+  if (!commandErrors.size) { $('cmdErrorExitRow').hidden = true; return; }
+  const rows = $('cmdText').value.split('\n');
+  commandErrors.forEach(row => {
+    if (row < 1 || row > rows.length || /^\s*\/\//.test(rows[row - 1])) return;
+    rows[row - 1] = rows[row - 1].replace(/^(\s*)/, '$1// ');
+  });
+  $('cmdText').value = rows.join('\n');
+  $('cmdText').dispatchEvent(new Event('input', { bubbles: true }));
+  confirmEl.classList.remove('show'); confirmAction = confirmCancelAction = null;
+  if (applyCommandCode()) {
+    $('cmdErrorExitRow').hidden = true;
+    $('cmdOverlay').classList.remove('show'); $('cmdSuggestions').hidden = true;
+    if (typeof cmdCloseColorPicker === 'function') cmdCloseColorPicker();
+    commandTarget = null; stopCommandCoordinate(); clearCommandPreview(); render();
+  }
 });
 makeDraggablePanel($('cmdBox'), $('cmdDragHeader'));
 

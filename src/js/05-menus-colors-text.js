@@ -444,6 +444,7 @@ var confirmAction = null, confirmCancelAction = null;
 function showConfirm(title, text, onOk, okText, noText, onCancel) {
   $('confirmSave').hidden = true;
   $('confirmSave').onclick = null;
+  $('cmdErrorExitRow').hidden = true;
   $('confirmTitle').textContent = title; $('confirmText').textContent = text;
   $('confirmYes').textContent = okText || 'Удалить';
   $('confirmNo').textContent = noText || 'Отмена';
