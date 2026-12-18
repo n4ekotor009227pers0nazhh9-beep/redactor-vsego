@@ -132,8 +132,9 @@
   opacity: 1;
   pointer-events: auto;
 }
-.cmd-token-swatch:hover,.cmd-token-swatch:focus-visible {
-  outline: 2px solid #182a3d;
+.cmd-token-swatch:hover { border-color: #3b4652; }
+.cmd-token-swatch:focus-visible {
+  outline: 2px solid #59636f;
   outline-offset: 1px;
 }
 .cmd-token-string { color: #a12657; }
@@ -195,6 +196,7 @@
 .cmd-token-number { color: #994000; }
 .cmd-token-param { color: #741cad; }
 .cmd-token-argument { color: #243f63; }
+#cmdHighlight .cmd-token-color { color: var(--cmd-token-color); }
 .cmd-tools:not(.cmd-files) .cmd-btns button { background: #ffe6c8; border-color: #e29951; color: #642c00; }
 .cmd-files .cmd-btns :is(button, .cmd-file-label) { background: #e6f6bf; border-color: #95bb55; color: #324900; }
 #cmdHelp { background: #eee8ff; border-color: #c1adeb; color: #462787; }
