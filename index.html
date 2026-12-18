@@ -116,6 +116,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #ideaText { flex: 1 1 auto; min-height: 0; max-height: 58dvh; overflow-y: scroll; font-size: 14px; color: #333; text-align: left; line-height: 1.45; white-space: pre-line; padding-right: 6px; }
 
 .arrow-overlay { background: rgba(0,0,0,.12); align-items: flex-start; padding-top: calc(130px + env(safe-area-inset-top, 0px)); }
+.arrow-auto-row { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 12px; color: #333; font-size: 13px; line-height: 1.25; white-space: nowrap; cursor: pointer; }
+.arrow-auto-row input { margin: 0; accent-color: #1565c0; }
+.modal-box .arrow-actions { flex-wrap: nowrap; gap: 4px; margin-top: 9px; }
+.modal-box .arrow-actions button { flex: 0 0 auto; padding: 6px 7px; font-size: 12px; white-space: nowrap; }
 .arrow-pick { background: #bbdefb; color: #0d47a1; }
 .arrow-pick.active { box-shadow: inset 0 0 0 3px #1565c0; }
 .arrow-pick:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -1116,11 +1120,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   <div class="modal-box">
     <div class="title">Какую стрелку сделать?</div>
     <div style="font-size:13px; color:#555; text-align:center; line-height:1.4;">Первый: от первой точки ко второй.<br>Второй: наоборот.</div>
-    <div class="btn-row" style="margin-top:12px;">
+    <label class="arrow-auto-row"><input type="checkbox" id="arrowAutoFirst"> Автоматически выбирать 1 вариант</label>
+    <div class="btn-row arrow-actions">
       <button class="arrow-pick" id="arrowPick1">Первый</button>
       <button class="arrow-pick" id="arrowPick2">Второй</button>
-    </div>
-    <div class="btn-row" style="margin-top:8px;">
       <button class="ok" id="arrowDone" style="background:#4caf50; color:#fff;">Готово</button>
       <button class="cancel" id="arrowCancel">Отмена</button>
     </div>
@@ -1575,7 +1578,7 @@ var colorPaletteCancel = $('colorPaletteCancel'), colorPaletteOk = $('colorPalet
 var infoModal = $('infoModal'), infoText = $('infoText'), infoOk = $('infoOk');
 var aboutModal = $('aboutModal'), btnAbout = $('btnAbout'), aboutOk = $('aboutOk');
 var nameModal = $('nameModal'), nameInput = $('templateNameInput'), nameCancel = $('templateNameCancel'), nameOk = $('templateNameOk');
-var arrowModal = $('arrowModal'), arrowPick1 = $('arrowPick1'), arrowPick2 = $('arrowPick2'), arrowDone = $('arrowDone'), arrowCancel = $('arrowCancel');
+var arrowModal = $('arrowModal'), arrowPick1 = $('arrowPick1'), arrowPick2 = $('arrowPick2'), arrowDone = $('arrowDone'), arrowCancel = $('arrowCancel'), arrowAutoFirst = $('arrowAutoFirst');
 var logOverlay = $('logOverlay'), logBox = $('logBox'), logContent = $('logContent');
 var logCloseBtn = $('logCloseBtn'), logCloseBtnBottom = $('logCloseBtnBottom'), btnShowLogs = $('btnShowLogs');
 var logToggleBtn = $('logToggleBtn'), logDragHeader = $('logDragHeader');
@@ -4185,8 +4188,9 @@ function startArrowSession(fp, sp, b1, b2) {
   segments.push(ws);
   arrowSession = { seg: ws, p1: { gx: fp.gx, gy: fp.gy }, p2: { gx: sp.gx, gy: sp.gy }, b1: b1, b2: b2, choice: first, valid: valid };
   arrowPick1.disabled = !valid[0]; arrowPick2.disabled = !valid[1];
-  arrowModal.classList.add('show');
   setArrowChoice(first);
+  if (arrowAutoFirst.checked) { finishArrowSession(); return; }
+  arrowModal.classList.add('show');
 }
 arrowPick1.addEventListener('click', function () { setArrowChoice(1); });
 arrowPick2.addEventListener('click', function () { setArrowChoice(2); });
@@ -4196,7 +4200,7 @@ arrowCancel.addEventListener('click', function () {
   segments = segments.filter(function (x) { return x !== ws; });
   arrowSession = null; arrowModal.classList.remove('show'); render();
 });
-arrowDone.addEventListener('click', function () {
+function finishArrowSession() {
   if (!arrowSession) return;
   var ws = arrowSession.seg;
   var dup = segments.some(function (x) { return x !== ws && x.isWire && x.ax === ws.ax && x.ay === ws.ay && x.bx === ws.bx && x.by === ws.by; });
@@ -4208,7 +4212,8 @@ arrowDone.addEventListener('click', function () {
   pushHistory({ type: 'ADD', points: [], segments: [ws], decos: [], target: { gx: (ws.ax + ws.bx) / 2, gy: (ws.ay + ws.by) / 2 } });
   lastPlaced = { kind: 'segment', ax: ws.ax, ay: ws.ay, bx: ws.bx, by: ws.by };
   render();
-});
+}
+arrowDone.addEventListener('click', finishArrowSession);
 
 function setSegSpeed(sg, inf) {
   if (!!sg.speedInf === inf) return;

@@ -43,6 +43,7 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
+  startArrowSession,getArrowSession:()=>arrowSession,getSegments:()=>segments,
   getCommandResults:block=>commandResults.get(block)||[],isCommandRunning:()=>commandRunning,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
   setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
@@ -759,6 +760,35 @@ for (const family of commandAuditFamilies) {
   }
 }
 assert.equal(a.cmdValidate('печать "x" уровень=неизвестный').ok, false);
+
+// Окно выбора направления провода остаётся ручным по умолчанию. При включённой
+// настройке применяется первое доступное направление, включая вариант 2, если
+// на первом конце нет проводного блока.
+const arrowAuto = nodes.get('arrowAutoFirst');
+assert(arrowAuto);
+assert(!arrowAuto.checked, 'automatic arrow selection defaults to off');
+const arrowStyles = fs.readFileSync(path.join(__dirname, 'src/css/01-main.css'), 'utf8');
+assert.match(arrowStyles, /\.modal-box \.arrow-actions\s*\{[^}]*flex-wrap:\s*nowrap/);
+assert.match(arrowStyles, /\.modal-box \.arrow-actions button\s*\{[^}]*flex:\s*0 0 auto/);
+const arrowModal = nodes.get('arrowModal');
+const segmentCountBeforeArrow = a.getSegments().length;
+a.startArrowSession({gx: 30, gy: 2}, {gx: 31, gy: 2}, {type: 'wire'}, {type: 'wire'});
+assert(arrowModal.classList.contains('show'), 'manual selection opens the direction dialog');
+assert.equal(a.getArrowSession().choice, 1);
+nodes.get('arrowCancel').emit('click');
+assert.equal(a.getArrowSession(), null);
+assert.equal(a.getSegments().length, segmentCountBeforeArrow, 'cancel removes the provisional wire');
+arrowAuto.checked = true;
+a.startArrowSession({gx: 32, gy: 2}, {gx: 33, gy: 2}, {type: 'installer'}, {type: 'wire', color: '#123456'});
+assert(!arrowModal.classList.contains('show'), 'automatic selection skips the direction dialog');
+assert.equal(a.getArrowSession(), null, 'automatic choice commits immediately');
+assert.equal(a.getSegments().length, segmentCountBeforeArrow + 1);
+assert.deepEqual(
+  (({ax, ay, bx, by, color}) => ({ax, ay, bx, by, color}))(a.getSegments().at(-1)),
+  {ax: 33, ay: 2, bx: 32, by: 2, color: '#123456'},
+  'automatic selection uses the first available endpoint direction and its color'
+);
+console.log('PASS: wire direction dialog defaults to manual choice, auto-select commits the first valid direction, and the four controls stay in one compact row.');
 
 // Те же положительные строки исполняются интерпретатором в предпросмотре.
 // Это проверяет не только грамматику, но и маршрутизацию каждой формы до

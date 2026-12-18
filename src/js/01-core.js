@@ -62,7 +62,7 @@ var colorPaletteCancel = $('colorPaletteCancel'), colorPaletteOk = $('colorPalet
 var infoModal = $('infoModal'), infoText = $('infoText'), infoOk = $('infoOk');
 var aboutModal = $('aboutModal'), btnAbout = $('btnAbout'), aboutOk = $('aboutOk');
 var nameModal = $('nameModal'), nameInput = $('templateNameInput'), nameCancel = $('templateNameCancel'), nameOk = $('templateNameOk');
-var arrowModal = $('arrowModal'), arrowPick1 = $('arrowPick1'), arrowPick2 = $('arrowPick2'), arrowDone = $('arrowDone'), arrowCancel = $('arrowCancel');
+var arrowModal = $('arrowModal'), arrowPick1 = $('arrowPick1'), arrowPick2 = $('arrowPick2'), arrowDone = $('arrowDone'), arrowCancel = $('arrowCancel'), arrowAutoFirst = $('arrowAutoFirst');
 var logOverlay = $('logOverlay'), logBox = $('logBox'), logContent = $('logContent');
 var logCloseBtn = $('logCloseBtn'), logCloseBtnBottom = $('logCloseBtnBottom'), btnShowLogs = $('btnShowLogs');
 var logToggleBtn = $('logToggleBtn'), logDragHeader = $('logDragHeader');

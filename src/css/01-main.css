@@ -109,6 +109,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #ideaText { flex: 1 1 auto; min-height: 0; max-height: 58dvh; overflow-y: scroll; font-size: 14px; color: #333; text-align: left; line-height: 1.45; white-space: pre-line; padding-right: 6px; }
 
 .arrow-overlay { background: rgba(0,0,0,.12); align-items: flex-start; padding-top: calc(130px + env(safe-area-inset-top, 0px)); }
+.arrow-auto-row { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 12px; color: #333; font-size: 13px; line-height: 1.25; white-space: nowrap; cursor: pointer; }
+.arrow-auto-row input { margin: 0; accent-color: #1565c0; }
+.modal-box .arrow-actions { flex-wrap: nowrap; gap: 4px; margin-top: 9px; }
+.modal-box .arrow-actions button { flex: 0 0 auto; padding: 6px 7px; font-size: 12px; white-space: nowrap; }
 .arrow-pick { background: #bbdefb; color: #0d47a1; }
 .arrow-pick.active { box-shadow: inset 0 0 0 3px #1565c0; }
 .arrow-pick:disabled { opacity: 0.35; cursor: not-allowed; }

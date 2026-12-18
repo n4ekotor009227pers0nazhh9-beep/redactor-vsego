@@ -286,8 +286,9 @@ function startArrowSession(fp, sp, b1, b2) {
   segments.push(ws);
   arrowSession = { seg: ws, p1: { gx: fp.gx, gy: fp.gy }, p2: { gx: sp.gx, gy: sp.gy }, b1: b1, b2: b2, choice: first, valid: valid };
   arrowPick1.disabled = !valid[0]; arrowPick2.disabled = !valid[1];
-  arrowModal.classList.add('show');
   setArrowChoice(first);
+  if (arrowAutoFirst.checked) { finishArrowSession(); return; }
+  arrowModal.classList.add('show');
 }
 arrowPick1.addEventListener('click', function () { setArrowChoice(1); });
 arrowPick2.addEventListener('click', function () { setArrowChoice(2); });
@@ -297,7 +298,7 @@ arrowCancel.addEventListener('click', function () {
   segments = segments.filter(function (x) { return x !== ws; });
   arrowSession = null; arrowModal.classList.remove('show'); render();
 });
-arrowDone.addEventListener('click', function () {
+function finishArrowSession() {
   if (!arrowSession) return;
   var ws = arrowSession.seg;
   var dup = segments.some(function (x) { return x !== ws && x.isWire && x.ax === ws.ax && x.ay === ws.ay && x.bx === ws.bx && x.by === ws.by; });
@@ -309,7 +310,8 @@ arrowDone.addEventListener('click', function () {
   pushHistory({ type: 'ADD', points: [], segments: [ws], decos: [], target: { gx: (ws.ax + ws.bx) / 2, gy: (ws.ay + ws.by) / 2 } });
   lastPlaced = { kind: 'segment', ax: ws.ax, ay: ws.ay, bx: ws.bx, by: ws.by };
   render();
-});
+}
+arrowDone.addEventListener('click', finishArrowSession);
 
 function setSegSpeed(sg, inf) {
   if (!!sg.speedInf === inf) return;
