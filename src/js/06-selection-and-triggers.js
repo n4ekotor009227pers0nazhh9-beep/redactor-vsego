@@ -214,7 +214,7 @@ function pressButton(d) {
   if (d._pt) clearTimeout(d._pt);
   d.pulse = true; render();
   logOnly('Кнопка нажата', '#4caf50', d.gx, d.gy);
-  d._pt = setTimeout(function () { d.pulse = false; d._pt = null; render(); }, 500);
+  d._pt = setTimeout(function () { d.pulse = false; d._pt = null; render(); }, 1000);
 }
 function toggleButton(d) {
   var oldState = !!d.toggleState;

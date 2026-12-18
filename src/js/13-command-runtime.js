@@ -33,7 +33,7 @@ function cmdSetText(c, text, size) {
   return true;
 }
 
-const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse']);
+const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse']);
 const CMD_COLLECTIONS = ['p', 's', 'd'];
 let commandRunning = false;
 let commandGhosts = [];

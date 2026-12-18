@@ -300,6 +300,21 @@ function showDeleteFor(hit, cx, cy) {
   objectRow.appendChild(colorButton);
   row1.after(objectRow);
 
+  if (target.kind === 'decoration' && target.deco.type === 'inverter') {
+    var inverter = target.deco;
+    var inverterSettings = menuSection(wrapper, 'Параметры инвертора', '', true);
+    var temporaryMode = mkCheck('Временное инвертирование', !!inverter.temporaryInversion);
+    temporaryMode.el.style.flexBasis = '100%';
+    temporaryMode.input.onchange = function () {
+      var oldMode = !!inverter.temporaryInversion, newMode = !!temporaryMode.input.checked;
+      if (oldMode === newMode) return;
+      setInverterTemporaryMode(inverter, newMode);
+      pushHistory({ type: 'SET_INVERTER_MODE', dec: inverter, oldMode: oldMode, newMode: newMode,
+        target: { gx: inverter.gx, gy: inverter.gy } });
+    };
+    inverterSettings.appendChild(temporaryMode.el);
+  }
+
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
   const groups = gObj.groups || [];

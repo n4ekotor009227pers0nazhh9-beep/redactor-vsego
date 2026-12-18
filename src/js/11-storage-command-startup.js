@@ -12,7 +12,7 @@ function saveState() {
     });
     decorations.forEach(function (d) {
       var c = Object.assign({}, d);
-      ['_on', '_off', '_pt', '_was', '_runs', '_outputOn', '_signalKey', 'isActive', 'pulse'].forEach(function (k) { delete c[k]; });
+      ['_on', '_off', '_pt', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', 'isActive', 'pulse'].forEach(function (k) { delete c[k]; });
       o.d.push(c);
     });
     localStorage.setItem('setka5_2_v1', JSON.stringify(o));

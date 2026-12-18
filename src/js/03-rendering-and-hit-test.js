@@ -80,7 +80,9 @@ function decoColors(dec, selected, fc) {
   }
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
-  if (t === 'inverter') return { fill: dec.color || INVERTER_FILL, stroke: dec.strokeColor || INVERTER_STROKE };
+  if (t === 'inverter') return dec.temporaryInversion
+    ? { fill: INVERTER_TEMP_FILL, stroke: INVERTER_TEMP_STROKE }
+    : { fill: dec.color || INVERTER_FILL, stroke: dec.strokeColor || INVERTER_STROKE };
   if (t === 'installer') return { fill: dec.color || INST_FILL, stroke: dec.strokeColor || INST_STROKE };
   if (t === 'group') return { fill: dec.color || GRP_FILL, stroke: dec.strokeColor || GRP_STROKE };
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };

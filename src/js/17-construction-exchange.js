@@ -73,6 +73,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
   object.type = raw.type;
   object.text = buildString(raw.text);
   object.align = raw.align === 'left' ? 'left' : 'center';
+  if (object.type === 'inverter') object.temporaryInversion = raw.temporaryInversion === true;
   if (object.type === 'command') {
     object.code = buildString(raw.code, 200000) ?? '';
     object.commandSafe = raw.commandSafe === true;

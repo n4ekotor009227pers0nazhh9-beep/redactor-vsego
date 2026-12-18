@@ -195,7 +195,7 @@ function cmdSetBusy(busy) {
 function cmdPulse(button) {
   if (button._pt) clearTimeout(button._pt);
   button.pulse = true;
-  button._pt = setTimeout(() => { button.pulse = false; button._pt = null; render(); }, 500);
+  button._pt = setTimeout(() => { button.pulse = false; button._pt = null; render(); }, 1000);
 }
 
 function runCommandBlock(block, options = {}) {

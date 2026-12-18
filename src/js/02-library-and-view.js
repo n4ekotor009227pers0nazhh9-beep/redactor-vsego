@@ -97,6 +97,8 @@ function applyAction(a, mode) {
     a.segment.speedInf = u ? a.oldVal : a.newVal;
   } else if (a.type === 'SPEED_ALL') {
     a.changes.forEach(function (c) { c.seg.speedInf = u ? c.old : a.newVal; });
+  } else if (a.type === 'SET_INVERTER_MODE') {
+    setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'EDIT_INSTALLER') {
     a.dec.tg = safeClone(u ? a.oldTg : a.newTg);
     a.dec.item = safeClone(u ? a.oldItem : a.newItem);
@@ -356,11 +358,55 @@ function mergeRanges(r) {
   return out;
 }
 
+var activeSignalCacheSignature = null, activeSignalCacheUntil = 0;
+function setInverterTemporaryMode(dec, enabled) {
+  if (!dec || dec.type !== 'inverter') return;
+  dec.temporaryInversion = !!enabled;
+  dec._signalKey = key(dec.gx, dec.gy);
+  dec._runs = [];
+  dec._outputOn = false;
+  dec._tempUntil = enabled ? performance.now() + 1000 : null;
+  dec._tempWasInput = false;
+  dec._tempExpired = false;
+  activeSignalCacheSignature = null;
+}
+
 function recomputeActive() {
-  var now = performance.now();
+  var now = performance.now(), inverters = [], signature = [];
+  // Состояние кнопок и краткий ключ сети проверяются перед тяжёлым поиском.
+  // Когда сигнал уже установился, обычный перерендер интерфейса не должен
+  // повторно обходить все маршруты и циклы от постоянно включённых инверторов.
+  segments.forEach(function (s) {
+    if (s.isWire) signature.push('w:' + s.ax + ',' + s.ay + '>' + s.bx + ',' + s.by + ':' + !!s.speedInf);
+  });
+  decorations.forEach(function (d) {
+    if (d.type === 'button') {
+      var on = !!(d.toggleState || d.pulse);
+      if (on) { if (d._on == null || d._off != null) { d._on = now; d._off = null; } }
+      else if (d._on != null && d._off == null) d._off = now;
+      d.isActive = on;
+      signature.push('b:' + key(d.gx, d.gy) + ':' + on + ':' + d._on + ':' + d._off);
+    } else if (isNode(d.type)) {
+      if (d.type === 'inverter') {
+        var position = key(d.gx, d.gy);
+        if (d._signalKey !== position) {
+          d._signalKey = position; d._runs = []; d._outputOn = false;
+          d._tempUntil = null; d._tempWasInput = false; d._tempExpired = false;
+        }
+        inverters.push(d);
+        signature.push('i:' + position + ':' + !!d.temporaryInversion + ':' + d._tempUntil + ':' + !!d._tempWasInput + ':' + !!d._tempExpired);
+      } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy));
+    }
+  });
+  var signalSignature = signature.join('|');
+  var temporaryDeadlineReached = inverters.some(function (d) {
+    return d.temporaryInversion && d._tempUntil != null && now >= d._tempUntil && !d._tempExpired;
+  });
+  if (signalSignature === activeSignalCacheSignature && now >= activeSignalCacheUntil && !temporaryDeadlineReached) return false;
+
   animUntil = 0;
   var clusters = buildClusters();
-  var outMap = new Map(), inverterInputs = new Set(), inverters = [];
+  var outMap = new Map(), inverterInputs = new Set();
   segments.forEach(function (s) {
     if (!s.isWire) return;
     s.active = false; s.full = false; s.lit = null; s.pk = null;
@@ -368,22 +414,7 @@ function recomputeActive() {
     if (!l0) { l0 = []; outMap.set(k0, l0); }
     l0.push(s);
   });
-  decorations.forEach(function (d) {
-    if (isNode(d.type)) {
-      d.isActive = false;
-      if (d.type === 'inverter') {
-        var position = key(d.gx, d.gy);
-        if (d._signalKey !== position) { d._signalKey = position; d._runs = []; d._outputOn = false; }
-        inverters.push(d);
-      }
-      return;
-    }
-    if (d.type !== 'button') return;
-    var on = !!(d.toggleState || d.pulse);
-    if (on) { if (d._on == null || d._off != null) { d._on = now; d._off = null; } }
-    else if (d._on != null && d._off == null) d._off = now;
-    d.isActive = on;
-  });
+  decorations.forEach(function (d) { if (isNode(d.type)) d.isActive = false; });
   function propagateSource(b, start, tEnd, inverterSource) {
     if (tEnd <= start) return;
     var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
@@ -400,7 +431,12 @@ function recomputeActive() {
         }
       });
     }
-    proxNodes(b).forEach(function (w0) { heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd }); });
+    proxNodes(b).forEach(function (w0) {
+      // Прямые связи инвертор↔инвертор решаются ниже последовательно, чтобы
+      // взаимное соседство не гасило оба выхода и не создавало бесконечное мигание.
+      if (inverterSource && w0.type === 'inverter') return;
+      heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd });
+    });
     if (inverterSource) send(key(b.gx, b.gy), start, tEnd);
     while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
       var ev = heapPop(heap); cnt++;
@@ -447,8 +483,32 @@ function recomputeActive() {
     (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], true); });
   });
   var inverterChanged = false;
-  inverters.forEach(function (d) {
-    var on = !inverterInputs.has(key(d.gx, d.gy));
+  var orderedInverters = inverters.slice().sort(function (a, b) { return a.gx - b.gx || a.gy - b.gy; });
+  var resolvedActiveInverters = new Set();
+  orderedInverters.forEach(function (d) {
+    var hasInput = inverterInputs.has(key(d.gx, d.gy)), on;
+    if (!hasInput) {
+      hasInput = proxNodes(d).some(function (source) {
+        return source.type === 'inverter' && resolvedActiveInverters.has(key(source.gx, source.gy));
+      });
+    }
+    if (d.temporaryInversion) {
+      if (hasInput) {
+        d._tempWasInput = true;
+        d._tempExpired = false;
+        d._tempUntil = null;
+        on = false;
+      } else {
+        if (d._tempWasInput || (!d._tempExpired && d._tempUntil == null)) {
+          d._tempUntil = now + 1000;
+          d._tempExpired = false;
+        }
+        d._tempWasInput = false;
+        on = d._tempUntil != null && now < d._tempUntil;
+        if (!on) { d._tempUntil = null; d._tempExpired = true; }
+        else if (d._tempUntil + 60 > animUntil) animUntil = d._tempUntil + 60;
+      }
+    } else on = !hasInput;
     if (!!d._outputOn !== on) {
       if (on) {
         if (!d._runs) d._runs = [];
@@ -459,6 +519,7 @@ function recomputeActive() {
       inverterChanged = true;
     }
     d.isActive = on;
+    if (on) resolvedActiveInverters.add(key(d.gx, d.gy));
   });
   if (inverterChanged && now + 60 > animUntil) animUntil = now + 60;
   segments.forEach(function (s) {
@@ -477,6 +538,9 @@ function recomputeActive() {
     s.lit = r; s.active = r.length > 0;
     s.full = r.length === 1 && r[0][0] <= 1e-4 && r[0][1] >= 1 - 1e-4;
   });
+  activeSignalCacheSignature = inverterChanged ? null : signalSignature;
+  activeSignalCacheUntil = animUntil;
+  return true;
 }
 
 // установщик срабатывает по фронту активности; в первый кадр после загрузки только запоминает состояние

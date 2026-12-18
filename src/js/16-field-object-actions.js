@@ -195,7 +195,10 @@ function drawFieldObjectAction() {
   }
   if (target.kind === 'label') drawLabelAt(obj, obj.gx + dx, obj.gy + dy, 0.65, '#0f6cb1');
   else if (target.deco) drawDecoration(obj, false, dx, dy, { opacity: 0.65, forceColor: '#0f6cb1' });
-  else if (target.segment) drawPlainSeg(obj, obj.ax + dx, obj.ay + dy, obj.bx + dx, obj.by + dy, '#0f6cb1', LINE_W + 1, 0.7);
+  else if (target.segment) {
+    if (obj.isWire) drawWireSeg(obj, obj.ax + dx, obj.ay + dy, obj.bx + dx, obj.by + dy, false, '#0f6cb1', 0.7, null);
+    else drawPlainSeg(obj, obj.ax + dx, obj.ay + dy, obj.bx + dx, obj.by + dy, '#0f6cb1', LINE_W + 1, 0.7);
+  }
   else ptsG.appendChild(mk('circle', { cx: (obj.gx + dx) * CELL, cy: (obj.gy + dy) * CELL, r: PT_R + 1,
     fill: '#0f6cb1', opacity: .7, 'pointer-events': 'none' }));
 }

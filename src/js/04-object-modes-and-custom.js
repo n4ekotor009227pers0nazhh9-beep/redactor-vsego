@@ -41,6 +41,7 @@ function snapDeco(d) {
   }
   if (d.name) o.name = d.name;
   if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
+  if (d.type === 'inverter') o.temporaryInversion = !!d.temporaryInversion;
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -56,6 +57,7 @@ function makeDeco(s, x, y, dx, dy) {
   }
   if (s.name) nd.name = s.name;
   if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
+  if (s.type === 'inverter') nd.temporaryInversion = !!s.temporaryInversion;
   return nd;
 }
 function triggerIsConfigured(d) {
@@ -72,6 +74,7 @@ function newDeco(type, gx, gy) {
   if (type === 'installer') { d.tg = null; d.item = null; }
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
+  if (type === 'inverter') d.temporaryInversion = false;
   return d;
 }
 
