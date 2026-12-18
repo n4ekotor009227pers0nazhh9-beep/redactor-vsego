@@ -200,6 +200,7 @@ function cmdCheckConditionSelector(value) {
 const CMD_COLOR_KEYS = new Set(['цвет', 'заливка', 'контур', 'обводка']);
 const CMD_COLOR_FALLBACK = { r: 23, g: 104, b: 181, a: 1 };
 let cmdColorSession = null;
+let cmdActiveColorSwatch = null, cmdColorSwatchTimer = 0, cmdHoveredColorToken = null;
 
 function cmdColorClamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
 
@@ -242,6 +243,34 @@ function setCommandTokenColor(element, value) {
   swatch.setAttribute('aria-label', 'Изменить цвет ' + value);
   swatch.style.setProperty('--cmd-token-color', color);
   element.appendChild(swatch);
+}
+
+function cmdHideColorSwatch() {
+  if (cmdColorSwatchTimer) clearTimeout(cmdColorSwatchTimer);
+  cmdColorSwatchTimer = 0;
+  cmdActiveColorSwatch?.classList.remove('cmd-token-swatch-active');
+  cmdActiveColorSwatch = null;
+}
+
+function cmdShowColorSwatch(token) {
+  if (!token || cmdActiveColorSwatch === token) return;
+  cmdHideColorSwatch();
+  cmdActiveColorSwatch = token;
+  token.classList.add('cmd-token-swatch-active');
+  cmdColorSwatchTimer = setTimeout(cmdHideColorSwatch, 2000);
+}
+
+function cmdColorTokenAtPointer(x, y) {
+  const rows = Array.from($('cmdHighlight').children);
+  const row = rows.find(element => {
+    const box = element.getBoundingClientRect();
+    return y >= box.top && y <= box.bottom;
+  });
+  if (!row) return null;
+  return Array.from(row.querySelectorAll('.cmd-token-color')).find(token => {
+    const box = token.getBoundingClientRect();
+    return x >= box.left && x <= box.right;
+  }) || null;
 }
 
 function cmdColorRgbToHsv(r, g, b, oldHue = 210) {
@@ -406,7 +435,7 @@ $('cmdColorApply').addEventListener('click', () => {
 });
 $('cmdHighlight').addEventListener('click', event => {
   const swatch = event.target.closest('.cmd-token-swatch');
-  if (!swatch) return;
+  if (!swatch || !swatch.closest('.cmd-token-color')?.classList.contains('cmd-token-swatch-active')) return;
   const tokenElement = swatch.closest('.cmd-token');
   const lineElement = tokenElement?.parentElement;
   const line = Number(lineElement?.dataset.line) - 1;
@@ -419,6 +448,13 @@ $('cmdHighlight').addEventListener('click', event => {
   const rect = swatch.getBoundingClientRect();
   cmdOpenColorPicker(context, line, rect.left, rect.bottom);
 });
+$('cmdText').addEventListener('pointermove', event => {
+  const token = cmdColorTokenAtPointer(event.clientX, event.clientY);
+  if (token === cmdHoveredColorToken) return;
+  cmdHoveredColorToken = token;
+  if (token) cmdShowColorSwatch(token);
+});
+$('cmdText').addEventListener('pointerleave', () => { cmdHoveredColorToken = null; });
 
 function cmdSuggestionsFor(source, tokenIndex, valueOnly, blockDepth = 0) {
   const tokens = commandLineTokens(source);

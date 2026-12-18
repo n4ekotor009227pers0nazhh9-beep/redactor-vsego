@@ -98,29 +98,39 @@
 #cmdHighlight > span span { display: inline; min-height: 0; min-width: 0; width: auto; }
 #cmdHighlight .cmd-keyword { font-weight: 750; }
 .cmd-token-color {
-  color: #777;
+  position: relative;
+  color: var(--cmd-token-color);
   -webkit-text-stroke: .7px var(--cmd-token-color);
   paint-order: stroke fill;
 }
 .cmd-token-swatch {
+  position: absolute;
+  left: calc(100% + .35em);
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-block;
   width: .9em;
   height: .9em;
-  margin: 0 .4em 0 .5em;
-  vertical-align: -.08em;
   box-sizing: border-box;
   border: 1px solid #59636f;
   border-radius: .22em;
   padding: 0;
-  position: relative;
   z-index: 3;
-  vertical-align: -.08em;
+  margin: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .08s ease;
   cursor: pointer;
-  pointer-events: auto;
+  pointer-events: none;
   background-color: #b8bec6;
   background-image: linear-gradient(var(--cmd-token-color),var(--cmd-token-color));
   background-repeat: no-repeat;
   background-size: 100% 100%;
+}
+.cmd-token-color.cmd-token-swatch-active .cmd-token-swatch {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 .cmd-token-swatch:hover,.cmd-token-swatch:focus-visible {
   outline: 2px solid #182a3d;
