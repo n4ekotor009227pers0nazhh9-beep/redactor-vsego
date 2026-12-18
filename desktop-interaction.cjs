@@ -41,7 +41,8 @@ const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||
 const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>0},requestAnimationFrame:()=>1,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
-  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
+  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
+  getColorSession:()=>cmdColorSession,
   getCommandResults:block=>commandResults.get(block)||[],isCommandRunning:()=>commandRunning,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
   setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
@@ -283,6 +284,41 @@ const hsvBlue = a.cmdColorRgbToHsv(0, 0, 255);
 assert(Math.abs(hsvBlue.h - 240) < 1e-9 && Math.abs(hsvBlue.s - 1) < 1e-9 && Math.abs(hsvBlue.v - 1) < 1e-9);
 const rgbBlue = a.cmdColorHsvToRgb(hsvBlue.h, hsvBlue.s, hsvBlue.v);
 assert.equal(rgbBlue.r, 0); assert.equal(rgbBlue.g, 0); assert.equal(rgbBlue.b, 255);
+// 30 независимых сценариев работы с палитрой: меняем оттенок мышью,
+// насыщенность/яркость в квадрате и альфу на отдельной шкале для разных цветов.
+const paletteCases = [
+  [0,0,1],[12,.25,.95],[24,.5,.9],[36,.75,.85],[48,1,.8],
+  [60,.2,.75],[72,.4,.7],[84,.6,.65],[96,.8,.6],[108,1,.55],
+  [120,.15,.5],[132,.35,.45],[144,.55,.4],[156,.75,.35],[168,.95,.3],
+  [180,.1,.25],[192,.3,.2],[204,.5,.15],[216,.7,.1],[228,.9,.05],
+  [240,.25,1],[252,.45,.9],[264,.65,.8],[276,.85,.7],[288,.05,.6],
+  [300,.25,.5],[312,.45,.4],[324,.65,.3],[336,.85,.2],[348,1,.1]
+];
+let paletteScenarioCount = 0;
+for (const [h, saturation, brightness] of paletteCases) {
+  const starting = a.cmdColorHsvToRgb((h + 47) % 360, .62, .73);
+  const token = a.cmdColorFormat({ ...starting, a: .8, format: 'hex' });
+  a.cmdOpenColorPicker({ value: token, valueStart: 0, valueEnd: token.length }, 0, 0, 0);
+  const hueNode = nodes.get('cmdColorHue'), svNode = nodes.get('cmdColorSV'), alphaNode = nodes.get('cmdColorAlpha');
+  const pos = (ratio, size) => 7 + ratio * (size - 14);
+  a.cmdColorPointer(hueNode, { clientX: pos(h / 360, hueNode.offsetWidth), clientY: 20 }, 'hue');
+  let state = a.getColorSession();
+  assert(Math.abs(state.h - h) < 1e-8, `scenario ${paletteScenarioCount + 1}: hue track did not select ${h}`);
+  a.cmdColorPointer(svNode, { clientX: pos(saturation, svNode.offsetWidth), clientY: pos(1 - brightness, svNode.offsetHeight) }, 'sv');
+  state = a.getColorSession();
+  const expected = a.cmdColorHsvToRgb(h, saturation, brightness);
+  assert([state.r, state.g, state.b].every((channel, i) => Math.abs(Math.round(channel) - [expected.r, expected.g, expected.b][i]) <= 1), `scenario ${paletteScenarioCount + 1}: SV square mismatch`);
+  assert.equal(nodes.get('cmdColorHue').getAttribute('aria-valuenow'), String(h));
+  assert.equal(nodes.get('cmdColorSV').getAttribute('aria-valuenow'), String(Math.round(saturation * 100)));
+  const alpha = (paletteScenarioCount % 11) / 10;
+  a.cmdColorPointer(alphaNode, { clientX: pos(alpha, alphaNode.offsetWidth), clientY: 20 }, 'alpha');
+  state = a.getColorSession();
+  assert(Math.abs(state.a - alpha) < 1e-8, `scenario ${paletteScenarioCount + 1}: alpha track mismatch`);
+  assert.equal(nodes.get('cmdColorAlpha').getAttribute('aria-valuenow'), String(Math.round(alpha * 100) / 100));
+  paletteScenarioCount++;
+  a.cmdCloseColorPicker();
+}
+assert.equal(paletteScenarioCount, 30, 'all 30 palette interaction scenarios must run');
 const bodyHints = a.cmdSuggestionsFor('если 1 == 1 {', 5, false).values;
 assert(bodyHints.every(value => value.trim().length > 0), 'многострочные подсказки не должны быть пустыми');
 const colorEditor = nodes.get('cmdText');

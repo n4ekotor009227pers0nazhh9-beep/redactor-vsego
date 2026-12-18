@@ -309,6 +309,7 @@ function cmdColorSync() {
   sv.querySelector('i').style.left = `calc(7px + ${state.s * 100}% - ${state.s * 14}px)`;
   sv.querySelector('i').style.top = `calc(7px + ${(1 - state.v) * 100}% - ${(1 - state.v) * 14}px)`;
   hue.querySelector('i').style.left = `calc(7px + ${state.h / 360 * 100}% - ${state.h / 360 * 14}px)`;
+  hue.querySelector('i').style.backgroundColor = pureHue;
   alpha.querySelector('i').style.left = `calc(7px + ${state.a * 100}% - ${state.a * 14}px)`;
   $('cmdColorR').value = String(Math.round(state.r)); $('cmdColorG').value = String(Math.round(state.g));
   $('cmdColorB').value = String(Math.round(state.b)); $('cmdColorA').value = String(Math.round(state.a * 100) / 100);
