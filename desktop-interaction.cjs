@@ -41,7 +41,7 @@ const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||
 const context={document,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>0},requestAnimationFrame:()=>1,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
-  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
+  renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
   getCommandResults:block=>commandResults.get(block)||[],isCommandRunning:()=>commandRunning,
   getPoint(x,y){return points.get(key(x,y));},getDeco(x,y){return decorations.get(key(x,y));},
@@ -386,6 +386,62 @@ for (const [h, saturation, brightness] of paletteCases) {
   a.cmdCloseColorPicker();
 }
 assert.equal(paletteScenarioCount, 30, 'all 30 palette interaction scenarios must run');
+// 200 дополнительных проверок color hints: десять синтаксических контекстов,
+// десять полных и незавершённых цветовых значений и два пути показа меню.
+const COLOR_MARKER = '__COLOR__';
+const colorHintContexts = [
+  `создать круг заливка=${COLOR_MARKER}`,
+  `создать квадрат контур=${COLOR_MARKER}`,
+  `создать точка цвет=${COLOR_MARKER}`,
+  `линия начало=0;0 конец=1;1 цвет=${COLOR_MARKER}`,
+  `окрасить #7 заливка=${COLOR_MARKER}`,
+  `окрасить #7 контур = ${COLOR_MARKER}`,
+  `заливка ${COLOR_MARKER}`,
+  `контур ${COLOR_MARKER}`,
+  `создать круг заливка = ${COLOR_MARKER} // inline comment`,
+  `если 1 == 1 {\n  создать круг заливка=${COLOR_MARKER}\n}`
+];
+const colorHintValues = ['#', '#a', '#000000', '#123456', '#4383c07a', 'rgb', 'rgb(', 'RGB(233,39,117)', 'rgba(', 'rgba(0,128,255,0.213)'];
+const colorInput = nodes.get('cmdText');
+document.activeElement = colorInput;
+let colorHintTestCount = 0;
+for (const template of colorHintContexts) {
+  for (const value of colorHintValues) {
+    const valueStart = template.indexOf(COLOR_MARKER);
+    const source = template.replace(COLOR_MARKER, value);
+    const valueEnd = valueStart + value.length;
+    const line = source.slice(0, valueStart).split('\n').length - 1;
+    const lineStart = source.lastIndexOf('\n', valueStart - 1) + 1;
+    const lineEnd = source.indexOf('\n', valueEnd);
+    const lineSource = source.slice(lineStart, lineEnd < 0 ? source.length : lineEnd);
+    const tokens = a.commandLineTokens(lineSource);
+    const localStart = valueStart - lineStart;
+    const targetToken = tokens.find(token => localStart >= token.start && localStart <= token.end);
+    assert(targetToken, `scenario ${colorHintTestCount + 1}: color value must be tokenized`);
+
+    // Automatic path: sample cursor at start, inside or end of the value.
+    colorInput.value = source;
+    const cursorChoices = [0, Math.min(1, value.length), Math.floor(value.length / 2), value.length];
+    const localCursor = localStart + cursorChoices[colorHintTestCount % cursorChoices.length];
+    colorInput.selectionStart = colorInput.selectionEnd = lineStart + localCursor;
+    a.cmdCloseColorPicker();
+    a.cmdSuggestionsAtCursor(true);
+    assert.equal(nodes.get('cmdColorPicker').hidden, false, `automatic hint scenario ${colorHintTestCount + 1} failed: ${template} | ${value}`);
+    a.cmdCloseColorPicker();
+    colorHintTestCount++;
+
+    // Context-menu path: this is the same token offset used by the ПКМ handler.
+    const colorContext = a.cmdColorContext(lineSource, targetToken.end, tokens);
+    assert(colorContext, `context-menu scenario ${colorHintTestCount + 1} failed to find color: ${template} | ${value}`);
+    assert.equal(colorContext.value, value, `context-menu scenario ${colorHintTestCount + 1} selected the wrong token`);
+    a.cmdOpenColorPicker(colorContext, line, 0, 0);
+    assert.equal(nodes.get('cmdColorPicker').hidden, false, `context-menu scenario ${colorHintTestCount + 1} failed to open the palette`);
+    a.cmdCloseColorPicker();
+    colorHintTestCount++;
+  }
+}
+assert.equal(colorHintTestCount, 200, 'all 200 color hint scenarios must run');
+document.activeElement = null;
 const bodyHints = a.cmdSuggestionsFor('если 1 == 1 {', 5, false).values;
 assert(bodyHints.every(value => value.trim().length > 0), 'многострочные подсказки не должны быть пустыми');
 const colorEditor = nodes.get('cmdText');
@@ -701,3 +757,4 @@ for (const family of commandAuditFamilies) {
 console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-click/touch interactions, panel bounds, command parser, preview, execution, wait, safe mode, token suggestions, single-object movement, links, construction exchange and undo.');
 console.log('PASS: command audit — ' + auditCases + ' scenarios across ' + auditCommands + ' executable command forms, ten per form; invalid syntax, aliases, selectors, coordinates, parameters, blocks and comments included.');
 console.log('PASS: runtime preview audit — ' + runtimeAuditCases + ' valid scenarios executed through the interpreter without leaving staged changes.');
+console.log('PASS: color hint audit — ' + colorHintTestCount + ' scenarios across 10 syntactic contexts, 10 color forms, automatic completion and context-menu activation.');

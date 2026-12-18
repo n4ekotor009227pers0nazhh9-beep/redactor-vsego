@@ -171,9 +171,21 @@ const { createServer } = require('node:http');
     assert.equal(await page.locator('#cmdColorG').inputValue(), '39');
     assert.equal(await page.locator('#cmdColorB').inputValue(), '117');
     await page.locator('#cmdColorCancel').click();
-    const hashBox = await page.locator('#cmdHighlight .cmd-token').boundingBox();
-    await page.mouse.click(hashBox.x + 2, hashBox.y + 2, {button:'right'});
-    assert(await page.locator('#cmdColorPicker').isVisible(), 'right-click on # must show the palette');
+    const rgbBox = await page.locator('#cmdHighlight .cmd-token').boundingBox();
+    await page.mouse.click(rgbBox.x + 2, rgbBox.y + 2, {button:'right'});
+    assert(await page.locator('#cmdColorPicker').isVisible(), 'right-click on RGB token must show the palette');
+    await page.locator('#cmdColorCancel').click();
+    await page.locator('#cmdText').fill('');
+    await page.locator('#cmdText').pressSequentially('#000000');
+    await page.waitForTimeout(300);
+    assert(await page.locator('#cmdColorPicker').isVisible(), 'all-numeric 6-digit HEX should open the palette automatically');
+    assert.equal(await page.locator('#cmdColorR').inputValue(), '0');
+    assert.equal(await page.locator('#cmdColorG').inputValue(), '0');
+    assert.equal(await page.locator('#cmdColorB').inputValue(), '0');
+    await page.locator('#cmdColorCancel').click();
+    const blackHexBox = await page.locator('#cmdHighlight .cmd-token').boundingBox();
+    await page.mouse.click(blackHexBox.x + 2, blackHexBox.y + 2, {button:'right'});
+    assert(await page.locator('#cmdColorPicker').isVisible(), 'right-click on all-numeric HEX should show the palette');
     await page.locator('#cmdColorCancel').click();
     // Вкладка «Консоль» удалена: консоль находится внутри основного раздела
     // редактора, поэтому остаются четыре раздела командного блока и пять

@@ -311,6 +311,14 @@ function cmdColorContext(source, offset, tokens) {
   if (!token) return null;
   const colorStart = /^(?:#|rgba?)/i;
   const context = (valueToken, value, valueStart) => ({ token: valueToken, value, valueStart, valueEnd: valueToken.end });
+  const tokenIndex = tokens.indexOf(token);
+  const command = tokens[0]?.text.toLowerCase();
+  // Полностью цифровые 6/8-значные HEX неотличимы от адреса группы только
+  // по содержимому. В начале строки и в командах заливки/контура это цвет;
+  // короткие #N и селекторы в командах остаются адресами.
+  if (/^#(?:\d{6}|\d{8})$/.test(token.text) && (tokenIndex === 0 || ['контур', 'заливка'].includes(command))) {
+    return context(token, token.text, token.start);
+  }
   // Самостоятельный цветовой маркер тоже является поводом открыть палитру.
   // Числовые формы #N оставляем адресами групп; если пользователь начинает
   // шестнадцатеричный цвет с буквы, палитра открывается сразу.
@@ -321,7 +329,6 @@ function cmdColorContext(source, offset, tokens) {
   if (match && CMD_COLOR_KEYS.has(match[1].toLowerCase()) && colorStart.test(match[2])) {
     return context(token, match[2], token.start + match[1].length + 1);
   }
-  const command = tokens[0]?.text.toLowerCase();
   if (['контур', 'заливка'].includes(command) && colorStart.test(token.text)) {
     return context(token, token.text, token.start);
   }
@@ -329,7 +336,7 @@ function cmdColorContext(source, offset, tokens) {
   // «контур = rgb». Парсер по-прежнему предлагает каноническую форму без
   // пробелов, но палитра не должна зависеть от того, как пользователь набрал
   // незавершённое значение.
-  const index = tokens.indexOf(token);
+  const index = tokenIndex;
   if (index >= 2 && tokens[index - 1].text === '=' && CMD_COLOR_KEYS.has(tokens[index - 2].text.toLowerCase()) && colorStart.test(token.text)) {
     return context(token, token.text, token.start);
   }
