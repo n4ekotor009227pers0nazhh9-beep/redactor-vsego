@@ -168,6 +168,7 @@ function renderCommandTokens(row, source, line) {
       foundCommand = true;
       part.classList.add('cmd-keyword');
       part.textContent = token.text;
+      setCommandTokenColor(part, token.text);
     } else {
       const match = token.text.match(/^([\p{L}_-]+)=(.*)$/u);
       if (match) {
