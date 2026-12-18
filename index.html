@@ -51,14 +51,15 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 .panel-content { display: none; background: #fff; border-radius: 12px; border: 1px solid #e3e3e3; box-shadow: 0 4px 12px rgba(0,0,0,.1); padding: 4px; gap: 3px; }
 .panel-content.active { display: grid; }
-#decoPanel, #triggersPanel, #customPanel { grid-template-columns: repeat(24, minmax(32px, 1fr)); grid-auto-rows: 40px; grid-template-rows: repeat(5, 40px); border-radius: 0 12px 12px 12px; overflow-x: auto; overflow-y: hidden; }
+#decoPanel, #triggersPanel, #customPanel { grid-template-columns: repeat(36, minmax(32px, 1fr)); grid-auto-rows: 40px; grid-template-rows: repeat(5, 40px); border-radius: 0 12px 12px 12px; overflow-x: auto; overflow-y: hidden; }
 
 .deco-btn { width: 100%; height: 100%; border-radius: 6px; border: none; color: #000; font-size: 18px; font-weight: 700; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; transition: filter .12s ease; position: relative; overflow: hidden; }
 .deco-btn:active { filter: brightness(0.8); }
 .deco-btn.active::after { content: ''; position: absolute; inset: 0; border: 3px solid #000; border-radius: inherit; pointer-events: none; }
 .deco-btn[data-deco^="arrow"] { background: #ff5252; }
 .deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"] { background: #ffeb3b; }
-.deco-btn[data-deco="dots"] { font-size: 12px; }
+.deco-btn[data-deco="point"] { font-size: 36px; }
+.deco-btn[data-deco="dots"] { font-size: 24px; }
 .deco-btn[data-deco="text"] { background: #4caf50; font-size: 12px; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
@@ -546,7 +547,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .right-controls-column { min-width: 0; }
 .top-row { flex-wrap: wrap; }
 #decoPanel, #triggersPanel, #customPanel {
-  grid-template-columns: repeat(24, minmax(32px, 1fr));
+  grid-template-columns: repeat(36, minmax(32px, 1fr));
   max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain;
 }
 #selectActions, #pasteActions, #customPlacementActions, #instPickActions {
@@ -1513,7 +1514,7 @@ var SIGNAL_SPEED = 5;
 var PROX = 1;
 var CONNECT_R = 1;
 var INF = Infinity, MAX_EVENTS = 40000;
-var LIBRARY_SIZE = 119;
+var LIBRARY_SIZE = 179;
 var CELL_TYPES = [];
 var COLOR_PROPS = ['color', 'strokeColor', 'labelColor', 'labelStrokeColor'];
 var TRIGGER_TYPES = ['button', 'wire', 'installer', 'group', 'command'];
@@ -5555,7 +5556,7 @@ tabBtns.forEach(function (btn) {
 });
 function fillEmpties(panelId) {
   var p = $(panelId);
-  for (var n = p.children.length; n < 120; n++) { var e = document.createElement('div'); e.className = 'deco-empty'; p.appendChild(e); }
+  for (var n = p.children.length; n < 180; n++) { var e = document.createElement('div'); e.className = 'deco-empty'; p.appendChild(e); }
 }
 
 /* ===== ЛОГИ ===== */
