@@ -52,7 +52,7 @@
 #decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
 #triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
 #triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }
-#triggersPanel .deco-btn[data-deco="world"] { border-bottom-color: #ad1457; }
+#triggersPanel .deco-btn[data-deco="world"] { border-bottom-color: #7492a2; }
 
 #controls {
   --control-size: clamp(32px, 5.2dvh, 50px);

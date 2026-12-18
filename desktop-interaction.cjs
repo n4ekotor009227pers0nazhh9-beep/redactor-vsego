@@ -502,6 +502,30 @@ const allTypes = a.cmdSuggestionsFor('создать ', 1, false).values.map(val
 for (const type of ['точка', 'стрелка-вверх', 'стрелка-вниз', 'стрелка-влево', 'стрелка-вправо', 'квадрат', 'круг', 'треугольник', 'вертикальная-палка', 'горизонтальная-палка', 'троеточие', 'текст', 'кнопка', 'провод', 'установщик', 'группа', 'командный-блок']) {
   assert(allTypes.includes(type), 'нет подсказки типа ' + type);
 }
+assert(allTypes.includes('мировой-триггер'));
+assert.equal(new Set(allTypes).size, allTypes.length, 'варианты типов не должны дублироваться');
+const autoEditor = nodes.get('cmdText'), autoMenu = nodes.get('cmdSuggestions');
+context.document.activeElement = autoEditor;
+function showAutomaticHint(source) {
+  autoEditor.value = source;
+  autoEditor.selectionStart = autoEditor.selectionEnd = source.length;
+  autoMenu.children.length = 0;
+  const previousTimer = timerId;
+  autoEditor.emit('input', { isTrusted: true, isComposing: false });
+  assert(timerId > previousTimer, 'ввод должен запланировать автоподсказку');
+  timers.get(timerId)();
+  return autoMenu.children.slice(1).map(button => button.children[1]?.textContent);
+}
+const partialCommands = showAutomaticHint('соз');
+assert(!autoMenu.hidden && partialCommands.some(value => value.startsWith('создать ')), 'имя команды должно дополняться с первого символа');
+const partialTypes = showAutomaticHint('создать к');
+assert(!autoMenu.hidden, 'часть типа должна открывать список автоматически');
+assert(partialTypes.includes('квадрат') && partialTypes.includes('круг'), JSON.stringify(partialTypes));
+assert(partialTypes.every(value => value.trim().toLowerCase().startsWith('к')));
+assert.equal(new Set(partialTypes).size, partialTypes.length);
+assert.deepEqual(showAutomaticHint('создать круг ц'), ['цвет=#1768b5']);
+assert.deepEqual(showAutomaticHint('создать круг коорд=з'), ['здесь']);
+assert.deepEqual(showAutomaticHint('печать ур'), ['уровень=обычный']);
 assert(a.cmdSuggestionsFor('удалить ', 1, false).values.some(value => value.trim() === 'тип=треугольник'));
 assert.equal(a.cmdSuggestionsFor('имя последнее значение=', 2, true).values[0], '"имя"');
 for (const sample of [

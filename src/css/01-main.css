@@ -63,7 +63,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="text"] .tool-text-label { position: absolute; left: 50%; top: calc(50% - 2.9px); transform: translate(-50%, -50%); line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
-.deco-btn[data-deco="world"] { background: #f8bbd0; }
+.deco-btn[data-deco="world"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
 .deco-btn[data-action="select"] svg { width: 52.9px; height: 52.9px; fill: none; stroke: #222; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .deco-btn svg { display: block; width: 80%; height: 80%; }

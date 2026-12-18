@@ -64,14 +64,17 @@ $значение = 0
 вызвать "имя"
 `.trim().split('\n');
 
-const CMD_HINT_TYPES = [...new Set([
-  // Все самостоятельные карточки инвентаря. «Линия» и «стрелка для
-  // отрезка» намеренно не входят: они создаются отдельными командами.
-  'точка', 'стрелка-вверх', 'стрелка-вниз', 'стрелка-влево', 'стрелка-вправо',
-  'квадрат', 'круг', 'треугольник', 'вертикальная-палка', 'горизонтальная-палка',
-  'троеточие', 'текст', 'кнопка', 'провод', 'установщик', 'группа', 'командный-блок',
-  ...[...CMD_TYPES].filter(([alias, type]) => type !== 'segment' && type !== 'arrow-diag' && /[а-яё]/i.test(alias)).map(([alias]) => alias)
-])];
+const CMD_HINT_TYPES = [
+  // По одному привычному названию для каждой карточки инвентаря. Другие
+  // допустимые синонимы остаются в языке, но не дублируют один объект в списке.
+  ['точка', 'point'], ['стрелка-вверх', 'arrow-up'], ['стрелка-вниз', 'arrow-down'],
+  ['стрелка-влево', 'arrow-left'], ['стрелка-вправо', 'arrow-right'],
+  ['квадрат', 'square'], ['круг', 'circle'], ['треугольник', 'triangle'],
+  ['вертикальная-палка', 'stick-vert'], ['горизонтальная-палка', 'stick-horiz'],
+  ['троеточие', 'dots'], ['текст', 'text'], ['кнопка', 'button'], ['провод', 'wire'],
+  ['установщик', 'installer'], ['группа', 'group'], ['командный-блок', 'command'],
+  ['мировой-триггер', 'world']
+].filter(([name, type]) => CMD_TYPES.get(name) === type).map(([name]) => name);
 const CMD_HINT_VALUES = {
   стрелка: ['начало', 'конец', 'обе', 'нет'],
   поверх: ['true', 'false'],
@@ -97,7 +100,7 @@ const CMD_HINT_VALUES = {
 };
 for (const key of ['цвет', 'контур', 'обводка']) CMD_HINT_VALUES[key] = CMD_HINT_VALUES.заливка;
 const CMD_HINT_PARAMS = {
-  создать: ['коорд', 'текст', 'размер', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'],
+  создать: ['коорд', 'текст', 'размер', 'цвет', 'заливка', 'контур', 'имя', 'поверх', 'выравнивание'],
   линия: ['начало', 'конец', 'стрелка', 'заливка', 'контур'],
   цвет: ['коорд', 'тип', 'заливка', 'контур'],
   текст: ['коорд', 'текст', 'размер', 'выравнивание'],
@@ -529,10 +532,20 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly, blockDepth = 0) {
   }
   if (!token && command === 'повторить' && index > 1 && tokens.at(-1)?.text !== '{') return make('Блок цикла', [' {', ' {\n  \n}']);
   if (!token && command === 'шаблон' && index > 1 && tokens.at(-1)?.text !== '{') return make('Тело шаблона', [' {', ' {\n  \n}']);
+  const previous = tokens[tokenIndex - 1]?.text;
   const param = text.match(/^([\p{L}_-]+)=(.*)$/u);
   const parameterCandidates = CMD_HINT_PARAMS[command] || [];
   const hintValue = key => key === 'значение' && command === 'имя' ? CMD_HINT_VALUES.имя[0] : CMD_HINT_VALUES[key]?.[0];
   const replaceParam = parameterCandidates.filter(key => hintValue(key) !== undefined).map(key => key + '=' + hintValue(key));
+  const needsPrimaryArgument =
+    (['создать', 'поставить', 'добавить'].includes(command) && index < 2) ||
+    (['линия', 'текст', 'камера', 'нажать', 'зажать', 'отжать', 'сигнал'].includes(command) && (index === 1 || command === 'линия' && index === 2)) ||
+    (['удалить', 'очистить', 'переместить', 'копировать', 'дублировать', 'заменить', 'найти', 'цвет', 'контур', 'заливка', 'слой', 'шрифт', 'имя', 'повернуть'].includes(command) && index === 1) ||
+    (command === 'заменить' && previous === 'на');
+  if (token && !param && !valueOnly && !needsPrimaryArgument) {
+    const partialParams = parameterCandidates.filter(key => key.startsWith(text.toLowerCase()) && hintValue(key) !== undefined);
+    if (partialParams.length) return make('Параметр', partialParams.map(key => key + '=' + hintValue(key)));
+  }
   if (param) {
     const key = param[1].toLowerCase();
     if (valueOnly || ['тип', 'имя', 'радиус'].includes(key) || !replaceParam.length) {
@@ -541,7 +554,6 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly, blockDepth = 0) {
     }
     return make('Параметр', [...new Set([key, ...parameterCandidates])].filter(key => CMD_HINT_VALUES[key]).map(key => key + '=' + CMD_HINT_VALUES[key][0]));
   }
-  const previous = tokens[tokenIndex - 1]?.text;
   if (command === 'масштаб' && index === 1) {
     return make('Область масштабирования', ['камеры 1.5', 'выделение 2', 'последнее 2', '#1 2'], position, tokens.at(-1)?.end ?? end);
   }
@@ -572,11 +584,6 @@ function cmdSuggestionsFor(source, tokenIndex, valueOnly, blockDepth = 0) {
       (index === 1 || command === 'линия' && index === 2)) {
     return make('Координата', CMD_HINT_COORDS.map(value => ' ' + value));
   }
-  const needsPrimaryArgument =
-    (['создать', 'поставить', 'добавить'].includes(command) && index < 2) ||
-    (['линия', 'текст', 'камера', 'нажать', 'зажать', 'отжать', 'сигнал'].includes(command) && (index === 1 || command === 'линия' && index === 2)) ||
-    (['удалить', 'очистить', 'переместить', 'копировать', 'дублировать', 'заменить', 'найти', 'цвет', 'контур', 'заливка', 'слой', 'шрифт', 'имя', 'повернуть'].includes(command) && index === 1) ||
-    (command === 'заменить' && previous === 'на');
   if (!token && replaceParam.length && tokens.at(-1)?.text !== '{' && !needsPrimaryArgument) {
     return make('Добавить параметр', replaceParam.map(value => ' ' + value));
   }
@@ -721,7 +728,7 @@ function cmdSuggestionsAtCursor(automatic = false) {
   if (automatic && ((!source.trim() && blockDepth <= 0) || source.trimStart().startsWith('//') || offset < source.search(/\S/))) return;
   // На границе токена курсор уже начинает следующий фрагмент. Это важно для
   // подсказок после готового условия и после открывающей фигурной скобки.
-  const token = tokens.findIndex(item => offset >= item.start && offset < item.end);
+  const token = tokens.findIndex(item => offset >= item.start && offset <= item.end);
   const inputBox = input.getBoundingClientRect();
   const mirrorRow = $('cmdHighlight').children[line];
   const tokenBox = mirrorRow?.querySelector('[data-token="' + token + '"]')?.getBoundingClientRect() || mirrorRow?.getBoundingClientRect() || inputBox;
