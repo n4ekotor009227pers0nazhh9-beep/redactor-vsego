@@ -70,6 +70,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="text"] .tool-text-label { position: absolute; left: 50%; top: calc(50% - 2.9px); transform: translate(-50%, -50%); line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
+.deco-btn[data-deco="world"] { background: #f8bbd0; }
 .deco-btn[data-action="select"] { background: #2196f3; }
 .deco-btn[data-action="select"] svg { width: 52.9px; height: 52.9px; fill: none; stroke: #222; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .deco-btn svg { display: block; width: 80%; height: 80%; }
@@ -596,6 +597,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
 #triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
 #triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }
+#triggersPanel .deco-btn[data-deco="world"] { border-bottom-color: #ad1457; }
 
 #controls {
   --control-size: clamp(32px, 5.2dvh, 50px);
@@ -1025,6 +1027,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
     <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text></svg></button>
     <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><rect x="10" y="17" width="28" height="28" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text></svg></button>
+    <button class="deco-btn" data-deco="world" aria-label="Мировой триггер"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><polygon points="24,16 38,30 24,44 10,30" fill="#ec407a" stroke="#ad1457" stroke-width="3" stroke-linejoin="round"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text></svg></button>
   </div>
 
   <div id="customPanel" class="panel-content">
@@ -1252,6 +1255,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
             <button aria-controls="instHierarchy">Иерархия</button>
           </div>
         </details>
+        <details id="worldTree" open hidden>
+          <summary>Мировой триггер</summary>
+          <div class="branch"><button aria-controls="worldSettings">Основное</button></div>
+        </details>
       </nav>
       <div class="inst-body">
         <section id="instPlacement">
@@ -1312,6 +1319,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
             <div id="instGrpSubsTxt"></div>
           </div>
         </section>
+        <section id="worldSettings" hidden></section>
       </div>
     </div>
     <div class="inst-footer">
@@ -1525,15 +1533,16 @@ var INF = Infinity, MAX_EVENTS = 40000;
 var LIBRARY_SIZE = 179;
 var CELL_TYPES = [];
 var COLOR_PROPS = ['color', 'strokeColor', 'labelColor', 'labelStrokeColor'];
-var TRIGGER_TYPES = ['button', 'wire', 'installer', 'group', 'command'];
+var TRIGGER_TYPES = ['button', 'wire', 'installer', 'group', 'command', 'world'];
 var CMD_FILL = '#d9692f', CMD_STROKE = '#b8561a';
+var WORLD_TRIGGER_FILL = '#ec407a', WORLD_TRIGGER_STROKE = '#ad1457';
 var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b','#039be5','#1e88e5',
   '#3949ab','#8e24aa','#d81b60','#6d4c41','#8e0000','#ffffff','#9e9e9e','#000000'];
 var DECO_NAMES = {
   'arrow-up': 'стрелка вверх', 'arrow-down': 'стрелка вниз', 'arrow-left': 'стрелка влево', 'arrow-right': 'стрелка вправо',
   'dots': 'троеточие', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
   'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода',
-  'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок'
+  'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
 var LW_ICON = LINE_W / CELL, R_ICON = PT_R / CELL, ARROW_LW_ICON = 3.5 / CELL, DOTS_R_ICON = 4.5 / CELL;
 
@@ -1582,7 +1591,7 @@ function safeClone(obj) {
   if (typeof structuredClone === 'function') { try { return structuredClone(obj); } catch (_) {} }
   return JSON.parse(JSON.stringify(obj));
 }
-function isNode(t) { return t === 'wire' || t === 'installer' || t === 'group' || t === 'command'; }
+function isNode(t) { return t === 'wire' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
 
 /* ===== СОСТОЯНИЕ ===== */
 var points = new Map(), segments = [], decorations = new Map();
@@ -1709,6 +1718,7 @@ function decoLogColor(t) {
   if (t === 'text') return '#4caf50';
   if (t.indexOf('arrow') === 0) return '#ff5252';
   if (t === 'button' || t === 'wire' || t === 'installer' || t === 'group') return '#2196f3';
+  if (t === 'world') return WORLD_TRIGGER_FILL;
   return '#fbc02d';
 }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -2456,6 +2466,7 @@ function decoColors(dec, selected, fc) {
   if (t === 'installer') return { fill: dec.color || INST_FILL, stroke: dec.strokeColor || INST_STROKE };
   if (t === 'group') return { fill: dec.color || GRP_FILL, stroke: dec.strokeColor || GRP_STROKE };
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
+  if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
   if (t === 'stick-vert' || t === 'stick-horiz') return { fill: dec.color || STICK_FILL, stroke: dec.strokeColor || STICK_STROKE };
   if (t === 'square' || t === 'circle' || t === 'triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
@@ -2508,6 +2519,11 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('rect', { x: -14, y: -7, width: 28, height: 28, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var tt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
     tt.textContent = 'Командный блок'; g.appendChild(tt);
+  } else if (t === 'world') {
+    g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+    var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
+      'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
+    wt.textContent = 'Мировой триггер'; g.appendChild(wt);
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
     if (isEdited && !opts.forceColor) {
@@ -2520,7 +2536,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   if (triggerIsConfigured(dec)) {
     // У установщика, групп и командного блока круг/квадрат поднят на 7 px,
     // поэтому знак настроенного триггера должен иметь тот же центр.
-    const badgeY = (t === 'installer' || t === 'group' || t === 'command') ? 7 : 0;
+    const badgeY = (t === 'installer' || t === 'group' || t === 'command' || t === 'world') ? 7 : 0;
     const badge = mk('text', { x: 0, y: badgeY,
       'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 18,
       'font-weight': 800, fill: '#fff', stroke: '#888', 'stroke-width': 2,
@@ -3161,7 +3177,7 @@ function tplBounds(tpl) {
     else if (t === 'stick-vert') ext(d.gx, d.gy, 0.12, 0.48);
     else if (t === 'stick-horiz') ext(d.gx, d.gy, 0.48, 0.12);
     else if (t === 'dots') ext(d.gx, d.gy, 0.2708 + DOTS_R_ICON, DOTS_R_ICON);
-    else if (t === 'installer' || t === 'group') ext(d.gx, d.gy, 0.6, 0.48);
+    else if (t === 'installer' || t === 'group' || t === 'world') ext(d.gx, d.gy, 0.6, 0.6);
     else if (t.indexOf('arrow-') === 0) ext(d.gx, d.gy, 0.4, 0.4);
     else ext(d.gx, d.gy, 0.48, 0.48);
   });
@@ -3199,6 +3215,7 @@ function generateCustomIcon(tpl, opts) {
       svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">' + (t === 'group' ? 'Группы блоков' : 'Установщик') + '</text>';
     }
     else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" textLength="1.15" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text>';
+    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.25) + ' ' + (x + 0.3958) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.5417) + ' ' + (x - 0.3958) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.4375) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" textLength="1.15" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text>';
     else if (t === 'dots') { for (var i = -1; i <= 1; i++) svg += '<circle cx="' + (x + i * 0.2708) + '" cy="' + y + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
     else if (t.indexOf('arrow-') === 0) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
@@ -3206,7 +3223,7 @@ function generateCustomIcon(tpl, opts) {
     }
   });
   tpl.decorations.filter(triggerIsConfigured).forEach(d => {
-    var badgeY = (d.type === 'installer' || d.type === 'group' || d.type === 'command') ? d.gy + 0.1458 : d.gy;
+    var badgeY = (d.type === 'installer' || d.type === 'group' || d.type === 'command' || d.type === 'world') ? d.gy + 0.1458 : d.gy;
     svg += '<text x="' + d.gx + '" y="' + badgeY + '" text-anchor="middle" dominant-baseline="central" font-size="0.36" font-weight="800" fill="#fff" stroke="#888" stroke-width="0.045" paint-order="stroke">+</text>';
   });
   var iconPairs = buildPairs(tpl.segments);
@@ -4463,6 +4480,11 @@ function itemTpl(item) {
 function resetInstBoxPos() { instBox.style.left = '50%'; instBox.style.top = '50%'; instBox.style.transform = 'translate(-50%, -50%)'; }
 function updateInstUI() {
   var s = instSession; if (!s) return;
+  if (s.mode === 'world') {
+    $('placeTree').hidden = true; $('groupTree').hidden = true; $('worldTree').hidden = false;
+    return;
+  }
+  $('worldTree').hidden = true;
   var isG = (s.mode === 'group');
   const draft = { ...s.dec, tg: s.tg, item: s.item, gopt: s.gopt, g1: s.g1, g2: s.g2, targets: s.targets };
   $('instActivate').disabled = $('groupActivate').disabled = !triggerHasPreview(draft);
@@ -4542,16 +4564,16 @@ function updateInstUI() {
   $('instTextInput').value = ((isPt || isTx) && it.text != null) ? it.text : '';
 }
 function openInstSettings(dec) {
-  var isG = (dec.type === 'group');
+  var isG = (dec.type === 'group'), isWorld = (dec.type === 'world');
   instSession = {
-    dec: dec, mode: isG ? 'group' : 'inst',
+    dec: dec, mode: isWorld ? 'world' : isG ? 'group' : 'inst',
     tg: dec.tg ? { gx: dec.tg.gx, gy: dec.tg.gy } : null, item: dec.item ? safeClone(dec.item) : null,
     reg: cloneReg(groupReg), gopt: safeClone(dec.gopt || defaultGopt()),
     g1: safeClone(dec.g1 || null), g2: safeClone(dec.g2 || null), targets: (dec.targets || []).slice()
   };
-  showSettingsPage(isG ? 'instList' : 'instPlacement');
+  showSettingsPage(isWorld ? 'worldSettings' : isG ? 'instList' : 'instPlacement');
   $('instOptions').open = true;
-  instBox.querySelector('.log-title').textContent = isG ? 'Группы блоков' : 'Установщик блоков';
+  instBox.querySelector('.log-title').textContent = isWorld ? 'Мировой триггер' : isG ? 'Группы блоков' : 'Установщик блоков';
   instBox.classList.remove('minimized'); instOverlay.classList.remove('minimized');
   resetInstBoxPos(); updateInstUI();
   instOverlay.classList.add('show');
@@ -4764,6 +4786,7 @@ function finishGroup(s) {
 }
 $('instDone').addEventListener('click', function () {
   var s = instSession; if (!s) return;
+  if (s.mode === 'world') { closeInstSession(); return; }
   if (s.mode === 'group') { finishGroup(s); return; }
   var dec = s.dec;
   if (decorations.get(key(dec.gx, dec.gy)) === dec) {
@@ -4852,7 +4875,7 @@ function openInvPicker() {
   invDraft = instSession.item ? safeClone(instSession.item) : null;
   invPicker.classList.add('show');
   const tab = invDraft?.kind === 'custom' ? 'custom'
-    : ['button', 'wire', 'installer', 'group', 'command'].includes(invDraft?.type) ? 'triggers' : 'tools';
+    : ['button', 'wire', 'installer', 'group', 'command', 'world'].includes(invDraft?.type) ? 'triggers' : 'tools';
   showInvTab(tab);
 }
 function closeInvPicker() { invPicker.classList.remove('show'); invDraft = null; }
@@ -5167,6 +5190,17 @@ function showDeleteFor(hit, cx, cy) {
     wb.style.flex = '1'; rw.appendChild(wb); wrapper.appendChild(rw);
   }
 
+  if (target.kind === 'decoration' && target.deco.type === 'world') {
+    var world = target.deco, rw = mkRow('4px');
+    row1.prepend(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(world); }));
+    var worldWire = wireStartDeco && wireStartDeco !== world
+      ? mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, world); })
+      : mkBtn('Соединить провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireTo(world); });
+    worldWire.style.flex = '1'; rw.appendChild(worldWire);
+    signals = menuSection(wrapper, 'Провод', wireStartDeco ? 'Выберите второй блок' : '', !!wireStartDeco);
+    signals.append(rw);
+  }
+
   if (target.kind === 'decoration' && (target.deco.type === 'installer' || target.deco.type === 'group')) {
     var idc = target.deco, ri = mkRow('4px'), ib, r3i = mkRow('4px'), r4i = mkRow('4px');
     row1.prepend(mkBtn('Настройки', '#9e9e9e', '#fff', function () { hideDeleteLayer(); openInstSettings(idc); }));
@@ -5459,7 +5493,7 @@ var toolNames = {
   'arrow-up': 'Стрелка вверх', 'arrow-down': 'Стрелка вниз', 'arrow-left': 'Стрелка влево', 'arrow-right': 'Стрелка вправо',
   'arrow-diag': 'Стрелка для отрезка', 'point': 'Точка', 'dots': 'Троеточие', 'square': 'Квадрат', 'circle': 'Круг', 'triangle': 'Треугольник',
   'stick-vert': 'Вертикальная палка', 'stick-horiz': 'Горизонтальная палка', 'text': 'Создать текст',
-  'button': 'Кнопка', 'wire': 'Провод', 'installer': 'Установщик блоков', 'group': 'Группы блоков', 'command': 'Командный блок', 'select': 'Выделение', 'color': 'Цвета объектов'
+  'button': 'Кнопка', 'wire': 'Провод', 'installer': 'Установщик блоков', 'group': 'Группы блоков', 'command': 'Командный блок', 'world': 'Мировой триггер', 'select': 'Выделение', 'color': 'Цвета объектов'
 };
 var tabNames = { tools: 'Инструменты', triggers: 'Триггеры и действия', custom: 'Создать свои объекты' };
 document.querySelectorAll('.deco-btn[data-deco], .deco-btn[data-action]').forEach(function (btn) {
