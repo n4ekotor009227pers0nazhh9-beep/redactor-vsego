@@ -5168,10 +5168,6 @@ function showDeleteFor(hit, cx, cy) {
     c1.input.onchange = function () { setSegSpeed(sg, false); syncChecks(); };
     c2.input.onchange = function () { setSegSpeed(sg, true); syncChecks(); };
     wireSettings.append(c1.el, c2.el);
-    var c3 = mkCheck('Автоматически выбирать 1 вариант', arrowAutoFirst.checked);
-    c3.el.style.flexBasis = '100%';
-    c3.input.onchange = function () { arrowAutoFirst.checked = c3.input.checked; };
-    wireSettings.appendChild(c3.el);
     var r4 = document.createElement('div');
     var allB = mkBtn('Применить ко всем стрелкам', '#e0e0e0', '#333', function () {
       hideDeleteLayer();
@@ -5184,6 +5180,10 @@ function showDeleteFor(hit, cx, cy) {
       }, 'Да', 'Нет');
     });
     r4.appendChild(allB); wireSettings.appendChild(r4);
+    var c3 = mkCheck('При создании провода автоматически выбирать первый вариант', arrowAutoFirst.checked);
+    c3.el.style.flexBasis = '100%';
+    c3.input.onchange = function () { arrowAutoFirst.checked = c3.input.checked; };
+    wireSettings.appendChild(c3.el);
   }
 
   if (target.kind === 'decoration' && target.deco.type === 'wire') {
