@@ -53,7 +53,7 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
   getRender:()=>render,setRender(fn){render=fn;},
-  objBox,recomputeActive,showInfo,saveState,loadState,
+  objBox,recomputeActive,showInfo,saveState,loadState,placeDecorationAt,
   applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,
   originalShowDeleteFor:showDeleteFor,
   openContextMenu:(hit,cx=120,cy=120)=>showDeleteFor(hit,cx,cy),
@@ -1425,6 +1425,9 @@ assert.equal(loadedMemory.isActive, false, 'old saved glow does not survive page
 loadedButton.toggleState = true; testNow++; a.recomputeActive();
 assert.equal(loadedMemory.memoryCharge, 4, 'the button works after loading an old memory save');
 assert.equal(loadedMemory.isActive, true, 'the new button input lights memory normally');
+Object.assign(a.view, { x: 0, y: 0, k: 1 }); a.applyView();
+a.placeDecorationAt(384, 384, 'wire');
+assert.equal(a.getDeco(8, 8).type, 'wire', 'blocks can be placed after loading an old memory save');
 testNow = beforeReloadClock;
 a.restoreBoardForTest(memoryBoardSnapshot);
 console.log('PASS: memory block audit — 100 source/receiver/timing interactions, 100 topology regressions, and focused storage, pulse, UI and persistence checks.');
