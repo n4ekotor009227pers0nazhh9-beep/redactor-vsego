@@ -304,11 +304,11 @@
 #instGrpSummary { color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin:6px 0 4px; }
 #instGrpHelp { align-self:center; background:#8e24aa; color:#fff; }
 
-#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); margin:0; width:min(390px,calc(100vw - 20px)); box-sizing:border-box; padding:0 12px 12px; border:1px solid #becbd6; border-radius:12px; box-shadow:0 5px 20px #0003; }
+#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); z-index:40; margin:0; width:min(430px,calc(100vw - 20px)); box-sizing:border-box; padding:0 12px 12px; color:#203854; background:#fff; border:1px solid #becbd6; border-radius:12px; box-shadow:0 8px 25px #0003; font:14px/1.35 system-ui,sans-serif; }
 #rotationPanel::backdrop { background:transparent; }
-#rotationTitle { margin:0 -12px 10px; padding:8px 12px; background:#ddd; font-weight:700; cursor:grab; touch-action:none; }
+#rotationTitle { margin:0 -12px 12px; padding:6px 9px; background:#e8eef5; border-bottom:1px solid #cbd6e2; font-weight:700; cursor:grab; touch-action:none; }
 .rotation-controls,.rotation-buttons { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-#rotationAngle { width:5em; padding:5px; }
+#rotationAngle { width:5em; padding:5px; font:inherit; border:1px solid #adbed0; border-radius:5px; }
 #rotationDial { width:64px; height:64px; border:2px solid #4579aa; border-radius:50%; position:relative; touch-action:none; cursor:crosshair; background:repeating-conic-gradient(#93aac0 0deg 2deg,transparent 2deg 30deg); }
 #rotationDial::before { content:""; position:absolute; inset:5px; background:white; border-radius:50%; }
 #rotationDial i { position:absolute; bottom:50%; left:calc(50% - 2px); width:4px; height:43%; border-radius:2px; background:#1976d2; transform-origin:bottom center; }
@@ -316,17 +316,31 @@
 #rotationStatus { color:#a42626; font-size:13px; }
 .rotation-buttons { margin-top:10px; justify-content:flex-end; }
 .rotation-buttons button,#selectRotate { padding:6px 12px; border:0; border-radius:6px; cursor:pointer; }
-#rotationApply { background:#388e3c; color:white; }
+#rotationApply { background:#43a047; color:white; font-weight:700; }
 #rotationApply:disabled { opacity:.45; }
 #selectRotate { background:#2196f3; color:white; }
 
 #rotationTitle { display:flex; align-items:center; gap:8px; }
-#rotationClose { margin-left:auto; background:#ffebee; color:#d32f2f; font-size:20px; }
-#rotationPanel button { border:0; border-radius:6px; padding:6px 9px; cursor:pointer; }
-#rotationPresets { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin-top:10px; }
-#rotationPresets button { padding:7px 0; font-size:13px; }
-#rotationPick { background:#ffd54f; color:#302300; margin-right:auto; }
-#rotationPickDone { background:#388e3c; color:white; }
+.rotation-title-text { flex:1; }
+.rotation-drag-handle { flex:none; width:16px; height:18px; display:grid; grid-template-columns:repeat(2,4px); grid-template-rows:repeat(3,4px); gap:3px; justify-content:center; align-content:center; cursor:grab; touch-action:none; }
+.rotation-drag-handle i { display:block; width:4px; height:4px; background:#9aa8b7; border-radius:50%; }
+#rotationPanel button { border:0; border-radius:6px; padding:7px 10px; cursor:pointer; font:600 13px/1.3 system-ui,sans-serif; }
+#rotationTitle button { flex:none; width:30px; height:30px; padding:0; font-size:21px; line-height:1; }
+#rotationMinimize { background:#d8e5f3; color:#244362; }
+#rotationClose { background:#ffebee; color:#c62828; border-radius:50% !important; font:22px/1 Arial,sans-serif !important; }
+#rotationClose:hover { background:#ffcdd2; }
+#rotationPresets { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-top:12px; }
+#rotationPresets button { padding:7px 0; background:#eaf2fb; color:#174a78; font-weight:750; }
+#rotationPresets button[aria-pressed="true"] { background:#1976d2; color:#fff; }
+#rotationPick { background:#ffd54f; color:#302300; margin-right:auto; font-weight:750; }
+#rotationCancel,#rotationPickBack { background:#edf0f3; color:#263746; font-weight:750; }
+#rotationPickDone { background:#43a047; color:white; }
 #rotationPickDone:disabled { opacity:.45; }
-.rotation-controls { justify-content:flex-start; }
-.rotation-controls label { margin-left:auto; }
+.rotation-controls { display:grid; grid-template-columns:64px minmax(70px,1fr) auto auto; justify-content:initial; }
+.rotation-controls label { margin-left:0; display:flex; align-items:center; gap:4px; white-space:nowrap; }
+#rotationDialHint { max-width:155px; color:#3e5268; font-size:12px; line-height:1.25; }
+#rotationApply { padding-inline:11px; }
+#selectRotate { background:#173f70; color:#fff; }
+#rotationPanel.is-minimized { width:min(220px,calc(100vw - 20px)); padding-bottom:0; }
+#rotationPanel.is-minimized #rotationTitle { margin-bottom:0; border-bottom:0; }
+#rotationPanel.is-minimized > :not(header) { display:none; }

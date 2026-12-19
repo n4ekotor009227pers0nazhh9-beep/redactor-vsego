@@ -5,24 +5,23 @@ function rotateOffset(x, y, degrees) {
   return { x: x * cos - y * sin, y: x * sin + y * cos };
 }
 function openRotation(objects, fromSelection) {
+  if (rotationSession) finishRotation(false);
   const items = objects.filter(o => o && !o.isLabel && !o.isWire && !TRIGGER_TYPES.includes(o.type));
   if (!items.length) { showInfo('Вращение', 'Выберите фигуру, точку или обычный отрезок.'); return; }
-  const included = new Set(items);
-  for (const obj of items) {
-    if (obj.ax == null) continue;
-    for (const endpoint of [key(obj.ax,obj.ay),key(obj.bx,obj.by)]) {
-      const pt = points.get(endpoint);
-      if (pt && !included.has(pt)) { included.add(pt); items.push(pt); }
-    }
-  }
   const bounds = cmdBoxForItems(items.map(obj => ({ obj, kind: obj.ax == null ? 'object' : 'segment' })));
-  rotationSession = { items, fromSelection, cx:(bounds.x1+bounds.x2)/2, cy:(bounds.y1+bounds.y2)/2, changes:[] };
+  rotationSession = { items, fromSelection, selectionCorners:[selectCorner1,selectCorner2], individual: items.length > 1, cx:(bounds.x1+bounds.x2)/2, cy:(bounds.y1+bounds.y2)/2, changes:[] };
+  $('rotationPick').hidden = rotationSession.individual;
   if (fromSelection) hideSelectOverlay();
   $('rotationSettings').hidden = false;
   $('rotationPicker').hidden = true;
   rotationAngle.value = '0';
+  setRotationMinimized(false);
   resetFloatingPanel(rotationPanel);
-  rotationPanel.showModal();
+  rotationPanel.show();
+  const screenX = rotationSession.cx * CELL * view.k + view.x;
+  const preferredLeft = screenX > window.innerWidth / 2 ? 16 : window.innerWidth - rotationPanel.offsetWidth - 64;
+  rotationPanel.style.left = Math.max(8, Math.min(preferredLeft, window.innerWidth - rotationPanel.offsetWidth - 8)) + 'px';
+  rotationPanel.style.transform = 'none';
   refreshRotation();
 }
 function refreshRotation() {
@@ -31,17 +30,18 @@ function refreshRotation() {
   const angle = rotationAngle.valueAsNumber % 360;
   const selected = new Set(session.items), movedPoints = new Map(), changes = [];
   let error = Number.isFinite(angle) ? '' : 'Введите число градусов.';
-  function position(x,y) {
-    const p = rotateOffset(x-session.cx,y-session.cy,angle);
-    return { gx:snap05(session.cx+p.x), gy:snap05(session.cy+p.y) };
+  if (session.items.some(obj => obj.ax != null ? !segments.includes(obj) : (obj.type ? decorations : points).get(key(obj.gx,obj.gy)) !== obj)) error = 'Выбранный объект изменён или удалён. Выберите его заново.';
+  function position(x,y,cx=session.cx,cy=session.cy) {
+    const p = rotateOffset(x-cx,y-cy,angle);
+    return { gx:snap05(cx+p.x), gy:snap05(cy+p.y) };
   }
   const occupiedPoints = new Set(), occupiedDecos = new Set();
   for (const obj of session.items) {
     if (obj.ax != null || !Number.isFinite(angle)) continue;
-    const dest = position(obj.gx,obj.gy), cell = key(dest.gx,dest.gy);
+    const dest = session.individual ? {gx:obj.gx,gy:obj.gy} : position(obj.gx,obj.gy), cell = key(dest.gx,dest.gy);
     const occupied = obj.type ? occupiedDecos : occupiedPoints;
     const occupant = (obj.type ? decorations : points).get(cell);
-    if (occupied.has(cell) || occupant && !selected.has(occupant)) error = 'Клетка назначения занята.';
+    if (!session.individual && (occupied.has(cell) || occupant && !selected.has(occupant))) error = 'Клетка назначения занята.';
     occupied.add(cell);
     if (obj.type || obj.label) dest.rotation = ((obj.rotation || 0) + angle) % 360;
     if (!obj.type) movedPoints.set(key(obj.gx,obj.gy),dest);
@@ -50,8 +50,10 @@ function refreshRotation() {
   const lines = new Map();
   for (const obj of segments) {
     if (obj.isWire || !Number.isFinite(angle)) continue;
-    const a = selected.has(obj) ? position(obj.ax,obj.ay) : movedPoints.get(key(obj.ax,obj.ay));
-    const b = selected.has(obj) ? position(obj.bx,obj.by) : movedPoints.get(key(obj.bx,obj.by));
+    const midX = (obj.ax + obj.bx) / 2, midY = (obj.ay + obj.by) / 2;
+    const pivotX = session.individual ? midX : session.cx, pivotY = session.individual ? midY : session.cy;
+    const a = selected.has(obj) ? position(obj.ax,obj.ay,pivotX,pivotY) : session.individual ? null : movedPoints.get(key(obj.ax,obj.ay));
+    const b = selected.has(obj) ? position(obj.bx,obj.by,pivotX,pivotY) : session.individual ? null : movedPoints.get(key(obj.bx,obj.by));
     const next = {ax:a?.gx ?? obj.ax, ay:a?.gy ?? obj.ay, bx:b?.gx ?? obj.bx, by:b?.gy ?? obj.by};
     const ends = [key(next.ax,next.ay),key(next.bx,next.by)].sort(), id = ends.join(':');
     if ((a || b) && ends[0] === ends[1]) error = 'Концы отрезка совпадут.';
@@ -63,12 +65,13 @@ function refreshRotation() {
   $('rotationStatus').textContent = error;
   $('rotationApply').disabled = !!error;
   rotationDial.firstElementChild.style.transform = 'rotate(' + (angle || 0) + 'deg)';
+  for (const button of $('rotationPresets').querySelectorAll('button[data-angle]')) button.setAttribute('aria-pressed', String(Number(button.dataset.angle) === angle));
   render();
 }
 function drawRotationPreview() {
   const candidate = rotationSession.candidate;
   const {cx, cy} = rotationSession;
-  drawPlaceMarker(candidate?.gx ?? cx, candidate?.gy ?? cy, candidate ? candidate.count + '/2' : 'Центр');
+  if (!rotationSession.individual || candidate) drawPlaceMarker(candidate?.gx ?? cx, candidate?.gy ?? cy, candidate ? candidate.count + '/2' : 'Центр');
   for (const {obj,next} of rotationSession.changes) {
     if (obj.type) drawDecoration({...obj,...next}, false, 0, 0, {forceColor:'#1976d2',opacity:.8});
     else if (obj.ax != null) drawPlainSeg(obj,next.ax,next.ay,next.bx,next.by,'#1976d2',LINE_W,.8);
@@ -99,7 +102,7 @@ function finishRotation(apply) {
   }
   rotationSession = null;
   rotationPanel.close();
-  if (session.fromSelection) { if (apply) cancelSelection(); else showSelectOverlay(); }
+  if (session.fromSelection && selectCorner1 === session.selectionCorners[0] && selectCorner2 === session.selectionCorners[1]) { if (apply) cancelSelection(); else showSelectOverlay(); }
   render();
 }
 $('btnRotate').addEventListener('click',()=>setPlacementMode('rotate'));
@@ -108,6 +111,18 @@ $('selectRotate').addEventListener('click',()=>{
   if (r) openRotation([...points.values(),...decorations.values()].filter(o=>isInRect(o.gx,o.gy,r)).concat(segments.filter(s=>segSel(s,r))),true);
 });
 makeDraggablePanel(rotationPanel,$('rotationTitle'));
+function setRotationMinimized(minimized) {
+  rotationPanel.classList.toggle('is-minimized', minimized);
+  const button = $('rotationMinimize');
+  button.textContent = minimized ? '▢' : '−';
+  button.setAttribute('aria-label', minimized ? 'Развернуть окно вращения' : 'Свернуть окно вращения');
+  button.setAttribute('aria-expanded', String(!minimized));
+  button.title = minimized ? 'Развернуть' : 'Свернуть';
+}
+$('rotationMinimize').addEventListener('click', () => {
+  if (rotationSession?.picking) endCenterPick(false);
+  setRotationMinimized(!rotationPanel.classList.contains('is-minimized'));
+});
 rotationAngle.addEventListener('input',refreshRotation);
 rotationAngle.addEventListener('keydown',e=>{if(e.key==='Enter') finishRotation(true);});
 rotationPanel.addEventListener('cancel',e=>{e.preventDefault(); if (rotationSession?.picking) endCenterPick(false); else finishRotation(false);});
@@ -130,6 +145,7 @@ $('rotationPresets').addEventListener('click', e => {
   refreshRotation();
 });
 $('rotationPick').addEventListener('click', () => {
+  if (!rotationSession || rotationSession.individual) return;
   rotationSession.picking = true;
   rotationSession.candidate = null;
   $('rotationHint').textContent = 'Дважды нажмите на нужную точку поля.';
@@ -139,13 +155,11 @@ $('rotationPick').addEventListener('click', () => {
   $('rotationPickBack').focus();
   render();
 });
-// A modal dialog receives clicks on its transparent backdrop. Only use clicks
-// over the board, keeping the normal placement and selection tools inactive.
-rotationPanel.addEventListener('click', e => {
-  if (!rotationSession?.picking || e.target !== rotationPanel) return;
-  const bounds = rotationPanel.getBoundingClientRect();
-  if (e.clientX >= bounds.left && e.clientX <= bounds.right &&
-      e.clientY >= bounds.top && e.clientY <= bounds.bottom) return;
+// Selecting a pivot consumes only board taps; the modeless panel never blocks the field.
+board.addEventListener('pointerdown', e => {
+  if (!rotationSession?.picking || e.button !== 0) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
   const {wx, wy} = screenToWorld(e.clientX, e.clientY);
   const pos = worldToGrid(wx, wy);
   const count = rotationSession.candidate && samePoint(rotationSession.candidate, pos) ? 2 : 1;
@@ -153,7 +167,7 @@ rotationPanel.addEventListener('click', e => {
   $('rotationHint').textContent = count === 1 ? '1/2 · Нажмите на эту точку ещё раз.' : '2/2 · Подтвердите выбранный центр.';
   $('rotationPickDone').disabled = count !== 2;
   render();
-});
+}, true);
 function endCenterPick(confirm) {
   const candidate = rotationSession.candidate;
   if (confirm) {
