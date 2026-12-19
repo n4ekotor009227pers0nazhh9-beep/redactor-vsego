@@ -1007,9 +1007,11 @@ const normalRender=a.getRender(); let renderRequests=0; a.setRender(()=>{renderR
 tempCheck.checked=true; tempCheck.onchange(); assert.equal(menuInv.temporaryInversion,true);
 assert.equal(renderRequests,1,'checking temporary inversion requests an immediate field redraw');
 assert.deepEqual({...a.decoColors(menuInv)},{fill:'#ce93d8',stroke:'#6a1b9a'},'temporary checkbox updates the block colors immediately');
+assert.equal(a.drawDecoration(menuInv,true,0,0).children[0].getAttribute('fill'),'#ce93d8','the rendered selected inverter visibly keeps its temporary color');
 tempCheck.checked=false; tempCheck.onchange(); assert.equal(menuInv.temporaryInversion,false);
 assert.equal(renderRequests,2,'unchecking temporary inversion requests an immediate field redraw');
 assert.deepEqual({...a.decoColors(menuInv)},{fill:'#fb8c00',stroke:'#a64b00'},'unchecking temporary mode restores the normal colors immediately');
+assert.equal(a.drawDecoration(menuInv,true,0,0).children[0].getAttribute('fill'),'#fb8c00','the rendered selected inverter visibly returns to orange');
 tempCheck.checked=true; tempCheck.onchange();
 assert.equal(renderRequests,3);
 assert.equal(linkedCheck.checked,false,'inverter link control is off initially');
