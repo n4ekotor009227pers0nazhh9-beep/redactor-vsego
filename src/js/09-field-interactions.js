@@ -216,6 +216,12 @@ function showDeleteFor(hit, cx, cy) {
     c3.input.style.flexShrink = '0';
     c3.input.onchange = function () { arrowAutoFirst.checked = c3.input.checked; };
     wireSettings.appendChild(c3.el);
+    var c4 = mkCheck('Автоматически делить стрелку на 2 провода при пересечении блоком провода', !!sg.autoSplitAtWire);
+    c4.el.style.flexBasis = '100%';
+    c4.el.style.whiteSpace = 'normal';
+    c4.input.style.flexShrink = '0';
+    c4.input.onchange = function () { setSegAutoSplitWire(sg, c4.input.checked); };
+    wireSettings.appendChild(c4.el);
   }
 
   if (target.kind === 'decoration' && (target.deco.type === 'wire' || target.deco.type === 'inverter')) {

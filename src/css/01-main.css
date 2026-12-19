@@ -59,8 +59,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="point"] .point-mark { width: 11.8px; height: 11.8px; border-radius: 50%; background: currentColor; }
 .deco-btn[data-deco="dots"] { font-size: 22px; }
 .deco-btn[data-deco="dots"] .dots-mark { width: 52.9px; height: 17.6px; color: #222; fill: currentColor; }
-.deco-btn[data-deco="text"] { display: block; background: #4caf50; color: #111; font-size: 35.3px; font-weight: 400; text-align: center; }
-.deco-btn[data-deco="text"] .tool-text-label { position: absolute; left: 50%; top: calc(50% - 2.9px); transform: translate(-50%, -50%); line-height: 1; white-space: nowrap; }
+.deco-btn[data-deco="text"] { display: block; background: #e8f5e9; color: #2e7d32; font-size: 12px; font-weight: 700; text-align: center; }
+.deco-btn[data-deco="text"] .tool-text-label { position: absolute; left: 50%; top: calc(50% - 2.9px); transform: translate(-50%, -50%); padding: 4px 5px; border: 2px solid #2e7d32; border-radius: 4px; background: #4caf50; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .04em; line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="inverter"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
@@ -229,7 +229,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instTextInput, #grpNewInput { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: 14px; font-family: inherit; border: 1px solid #ccc; border-radius: 6px; outline: none; }
 #instTextOk, #grpNewOk { padding: 6px 12px; border: none; border-radius: 6px; background: #4caf50; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .inst-footer { display: flex; justify-content: space-between; padding: 8px 10px; border-top: 1px solid #eee; background: #fff; }
-#instExit { padding: 7px 12px; border: none; border-radius: 8px; background: #e53935; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+#instExit { padding: 4px 8px; border: none; border-radius: 8px; background: #e53935; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
 #instDone { padding: 7px 16px; border: none; border-radius: 8px; background: #4caf50; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
 
 #instGrpAddBtn { background: #ffc107; color: #111; }
@@ -276,6 +276,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #invHead { display: flex; justify-content: space-between; align-items: flex-end; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 0; background: #f5f5f5; border-bottom: 1px solid #ddd; }
 #invTabs { display: flex; gap: 4px; }
 .inv-tab { width: 56px; height: 42px; border: 1px solid #ddd; border-bottom: none; border-radius: 10px 10px 0 0; background: #e9e9e9; font-size: 20px; cursor: pointer; }
+.inv-tab svg { display:block; width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.inv-tab[data-t="triggers"] svg { stroke-width:1.6; }
+.inv-tab[data-t="custom"] svg { width:26px; height:26px; stroke-width:2.2; }
 .inv-tab.active { background: #fff; }
 #invCancel { margin-bottom: 6px; padding: 8px 14px; border: none; border-radius: 8px; background: #e0e0e0; color: #333; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
 #invBody { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 12px; align-content: start; }

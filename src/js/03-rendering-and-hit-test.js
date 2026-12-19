@@ -149,9 +149,9 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     tt.textContent = 'Командный блок'; g.appendChild(tt);
   } else if (t === 'world') {
     if (dec.isActive && !selected && !opts.forceColor) {
-      g.appendChild(mk('polygon', { points: '0,-17 24,7 0,31 -24,7', fill: 'none', stroke: '#d81b60', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }));
+      g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: 'none', stroke: '#d81b60', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }));
     }
-    g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('polygon', { points: '0,-7 14,7 0,21 -14,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
     var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
       'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'paint-order': 'stroke', 'pointer-events': 'none' });
     wt.textContent = 'Мировой триггер'; g.appendChild(wt);

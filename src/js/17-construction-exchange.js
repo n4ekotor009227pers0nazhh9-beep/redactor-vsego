@@ -54,7 +54,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
   if (kind === 'segments') {
     for (const prop of ['ax', 'ay', 'bx', 'by']) object[prop] = buildCoordinate(raw[prop]);
     if (object.ax === object.bx && object.ay === object.by) throw Error('У отрезка совпадают концы.');
-    for (const prop of ['isWire', 'arrowA', 'arrowB', 'speedInf']) object[prop] = raw[prop] === true;
+    for (const prop of ['isWire', 'arrowA', 'arrowB', 'speedInf', 'autoSplitAtWire']) object[prop] = raw[prop] === true;
     return object;
   }
   Object.assign(object, buildPosition(raw));
@@ -241,6 +241,7 @@ function pasteConstruction(source, dx, dy) {
   placed.points.forEach(object => points.set(key(object.gx, object.gy), object));
   placed.decorations.forEach(object => decorations.set(key(object.gx, object.gy), object));
   segments.push(...placed.segments);
+  placed.decorations.forEach(object => { if (object.type === 'wire') splitAutoWiresAtBlock(object); });
   sanitizeGroups();
   const after = cmdCapture(cmdBoard()), previousLast = lastPlaced;
   const first = placed.points[0] || placed.decorations[0] || placed.segments[0];

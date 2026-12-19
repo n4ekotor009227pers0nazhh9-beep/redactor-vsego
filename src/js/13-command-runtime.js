@@ -328,6 +328,7 @@ function cmdTransformCopy(translated, ctx) {
     else (kind === 'point' ? points : decorations).set(key(clone.gx, clone.gy), clone);
     ctx.last = clone;
   }
+  translated.forEach(({ kind, clone }) => { if (kind === 'decoration' && clone.type === 'wire') splitAutoWiresAtBlock(clone); });
 }
 
 function cmdOrigin(selector, items, ctx) {
@@ -363,6 +364,7 @@ function cmdPlace(type, coord, params, ctx) {
   const align = cmdParamValue(params.выравнивание, ctx);
   if (type === 'text' && align) item.align = align === 'слева' ? 'left' : 'center';
   collection.set(key(gx, gy), item);
+  if (type === 'wire') splitAutoWiresAtBlock(item);
   ctx.last = item;
 }
 

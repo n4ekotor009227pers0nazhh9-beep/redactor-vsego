@@ -22,10 +22,12 @@ function applyAction(a, mode) {
     if (u) {
       a.points.forEach(function (pt) { points.delete(key(pt.gx, pt.gy)); });
       a.segments.forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
+      (a.replacedSegments || []).forEach(function (s) { if (!segments.includes(s)) segments.push(s); });
       a.decos.forEach(function (d) { decorations.delete(key(d.gx, d.gy)); });
       (a.revived || []).forEach(function (pt) { pt.noDot = true; });
     } else {
       a.points.forEach(function (pt) { points.set(key(pt.gx, pt.gy), pt); });
+      (a.replacedSegments || []).forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
       a.segments.forEach(function (s) { segments.push(s); });
       a.decos.forEach(function (d) { decorations.set(key(d.gx, d.gy), d); });
       (a.revived || []).forEach(function (pt) { pt.noDot = false; });
@@ -97,6 +99,8 @@ function applyAction(a, mode) {
     a.segment.speedInf = u ? a.oldVal : a.newVal;
   } else if (a.type === 'SPEED_ALL') {
     a.changes.forEach(function (c) { c.seg.speedInf = u ? c.old : a.newVal; });
+  } else if (a.type === 'SET_AUTO_SPLIT_WIRE') {
+    a.segment.autoSplitAtWire = u ? a.oldVal : a.newVal;
   } else if (a.type === 'SET_INVERTER_MODE') {
     setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'SET_INVERTER_LINK_MODE') {

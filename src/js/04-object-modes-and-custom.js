@@ -121,6 +121,55 @@ function setSelectMode(on) {
 }
 
 /* ===== РАЗМЕЩЕНИЕ ===== */
+function wireCrossesNewBlock(s, block) {
+  if (!s || !s.isWire || !s.autoSplitAtWire) return false;
+  var dx = s.bx - s.ax, dy = s.by - s.ay;
+  if (Math.hypot(dx, dy) < 1e-9) return false;
+  // Квадрат провода занимает 36 px при размере клетки 48 px.
+  var half = 0.375, x0 = s.ax - block.gx, y0 = s.ay - block.gy, enter = 0, leave = 1;
+  function clip(p, q) {
+    if (Math.abs(p) < 1e-9) return q >= 0;
+    var t = q / p;
+    if (p < 0) { if (t > leave) return false; if (t > enter) enter = t; }
+    else { if (t < enter) return false; if (t < leave) leave = t; }
+    return true;
+  }
+  if (!clip(-dx, x0 + half) || !clip(dx, half - x0) || !clip(-dy, y0 + half) || !clip(dy, half - y0)) return false;
+  if (leave - enter < 1e-4 || enter <= 1e-4 || leave >= 1 - 1e-4) return false;
+  // Не разрезаем почти у конца: оба новых отрезка должны выходить из-под блока.
+  return Math.hypot(block.gx - s.ax, block.gy - s.ay) >= 0.9 &&
+    Math.hypot(s.bx - block.gx, s.by - block.gy) >= 0.9;
+}
+function splitAutoWiresAtBlock(block, ownedSegments, replacedSegments) {
+  if (!block || block.type !== 'wire') return [];
+  var pieces = [];
+  segments.slice().forEach(function (s) {
+    if (!wireCrossesNewBlock(s, block)) return;
+    var hasDuplicatePart = segments.some(function (other) {
+      if (other === s || !other.isWire) return false;
+      return other.ax === s.ax && other.ay === s.ay && other.bx === block.gx && other.by === block.gy ||
+        other.ax === block.gx && other.ay === block.gy && other.bx === s.bx && other.by === s.by;
+    });
+    if (hasDuplicatePart) return;
+    var a = { ...s, bx: block.gx, by: block.gy, arrowA: !!s.arrowA, arrowB: !!s.arrowB,
+      active: false, full: false, lit: null, pk: null, groups: (s.groups || []).slice() };
+    var b = { ...s, ax: block.gx, ay: block.gy, arrowA: !!s.arrowA, arrowB: !!s.arrowB,
+      active: false, full: false, lit: null, pk: null, groups: (s.groups || []).slice() };
+    var index = segments.indexOf(s);
+    if (index < 0) return;
+    segments.splice(index, 1, a, b);
+    if (ownedSegments) {
+      var ownedIndex = ownedSegments.indexOf(s);
+      if (ownedIndex >= 0) ownedSegments.splice(ownedIndex, 1, a, b);
+      else {
+        ownedSegments.push(a, b);
+        if (replacedSegments && replacedSegments.indexOf(s) < 0) replacedSegments.push(s);
+      }
+    }
+    pieces.push(a, b);
+  });
+  return pieces;
+}
 function placeDecorationAt(cx, cy, type) {
   var w = screenToWorld(cx, cy);
   var g = CELL_TYPES.indexOf(type) !== -1 ? worldToCell(w.wx, w.wy) : worldToGrid(w.wx, w.wy);
@@ -145,7 +194,9 @@ function placeDecorationAt(cx, cy, type) {
     decorations.set(k, dec);
     lastPlaced = { kind: 'deco', key: k, gx: gx, gy: gy };
     if (type === 'text') lastPlacedTxtKey = k;
-    pushHistory({ type: 'ADD', points: [], segments: [], decos: [dec], target: { gx: gx, gy: gy } });
+    var splitSegments = [], replacedSegments = [];
+    splitAutoWiresAtBlock(dec, splitSegments, replacedSegments);
+    pushHistory({ type: 'ADD', points: [], segments: splitSegments, replacedSegments: replacedSegments, decos: [dec], target: { gx: gx, gy: gy } });
   }
   render();
 }
@@ -213,14 +264,14 @@ function generateCustomIcon(tpl, opts) {
     vx = (b.minX + b.maxX) / 2 - vw / 2;
     vy = (b.minY + b.maxY) / 2 - vh / 2;
   }
-  var svg = '<svg viewBox="' + vx + ' ' + vy + ' ' + vw + ' ' + vh + '" preserveAspectRatio="xMidYMid meet">';
+  var svg = '<svg viewBox="' + vx + ' ' + vy + ' ' + vw + ' ' + vh + '" preserveAspectRatio="xMidYMid meet" overflow="visible">';
   var hasGroups = false;
   tpl.decorations.forEach(function (d) {
     if (d.groups && d.groups.length) hasGroups = true;
     var c = decoColors(d, false, null), f = escapeXml(c.fill), s = escapeXml(c.stroke), t = d.type, x = d.gx, y = d.gy;
     if (t === 'text') {
       svg += '<rect x="' + (x - 0.36) + '" y="' + (y - 0.25) + '" width="0.72" height="0.5" rx="0.08" fill="#4caf50" stroke="#2e7d32" stroke-width="0.045"/>';
-      svg += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="0.27" font-weight="700" fill="#fff" font-family="Arial, sans-serif">txt</text>';
+      svg += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="0.27" font-weight="700" letter-spacing="0.015" fill="#fff" font-family="Arial, sans-serif">TXT</text>';
     }
     else if (t === 'square') svg += '<rect x="' + (x - 0.4375) + '" y="' + (y - 0.4375) + '" width="0.875" height="0.875" rx="0.0208" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'circle') svg += '<circle cx="' + x + '" cy="' + y + '" r="0.4375" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
@@ -232,10 +283,14 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
-      svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">' + (t === 'group' ? 'Группы блоков' : 'Установщик') + '</text>';
+      if (t === 'group') {
+        svg += '<text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Группы</tspan><tspan x="' + x + '" dy="0.14">блоков</tspan></text>';
+      } else {
+        svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text>';
+      }
     }
-    else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" textLength="1.15" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text>';
-    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.25) + ' ' + (x + 0.3958) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.5417) + ' ' + (x - 0.3958) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.4375) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" textLength="1.15" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text>';
+    else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Командный</tspan><tspan x="' + x + '" dy="0.14">блок</tspan></text>';
+    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Мировой</tspan><tspan x="' + x + '" dy="0.14">триггер</tspan></text>';
     else if (t === 'dots') { for (var i = -1; i <= 1; i++) svg += '<circle cx="' + (x + i * 0.2708) + '" cy="' + y + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
     else if (t.indexOf('arrow-') === 0) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
@@ -285,7 +340,7 @@ function createCustomObject() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
   points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, groups: (s.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (selectedObjs().length < 2) { showInfo('Мало объектов', 'Для своего объекта выделите минимум 2 объекта.'); return; }
   var free = customSlots.indexOf(null);
@@ -310,7 +365,7 @@ function createCustomObject() {
 }
 
 function placeCustomCore(gx, gy, tpl) {
-  var aP = [], aS = [], aD = [];
+  var aP = [], aS = [], aD = [], replacedSegments = [];
   tpl.decorations.forEach(function (d) {
     var x = snap05(d.gx + gx), y = snap05(d.gy + gy);
     var k = key(x, y); if (decorations.has(k)) return;
@@ -326,15 +381,16 @@ function placeCustomCore(gx, gy, tpl) {
     if (s.isWire) {
       if (wireExists(ax, ay, bx, by)) return;
     } else if (segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, active: false, groups: knownGroups(s.groups) };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
-  return { aP: aP, aS: aS, aD: aD };
+  aD.forEach(function (d) { if (d.type === 'wire') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  return { aP: aP, aS: aS, aD: aD, replacedSegments: replacedSegments };
 }
 function placeCustomAtGrid(gx, gy, tpl) {
   var r = placeCustomCore(gx, gy, tpl);
   if (r.aP.length || r.aS.length || r.aD.length) {
-    pushHistory({ type: 'ADD_CUSTOM', points: r.aP, segments: r.aS, decos: r.aD, target: { gx: gx, gy: gy } });
+    pushHistory({ type: 'ADD_CUSTOM', points: r.aP, segments: r.aS, replacedSegments: r.replacedSegments, decos: r.aD, target: { gx: gx, gy: gy } });
     lastPlaced = { kind: 'custom', gx: gx, gy: gy };
   }
   render();
@@ -365,6 +421,7 @@ function installItem(item, gx, gy) {
       if (item.type === 'text' && item.text != null && item.text !== '') nd0.text = item.text;
       if (item.groups) nd0.groups = knownGroups(item.groups);
       decorations.set(k, nd0); ok = true;
+      if (item.type === 'wire') splitAutoWiresAtBlock(nd0);
     }
   } else if (item.kind === 'custom' && item.tpl) {
     var r = placeCustomCore(gx, gy, item.tpl);
