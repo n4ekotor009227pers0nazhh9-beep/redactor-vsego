@@ -70,9 +70,7 @@ function drawColorHighlights() {
 
 function decoColors(dec, selected, fc) {
   var t = dec.type;
-  // Состояние инвертора должно оставаться различимым и при выделении области:
-  // иначе общий цвет выделения скрывает временный/выключенный режим.
-  if (selected && t !== 'inverter') {
+  if (selected) {
     if (t === 'button') return { fill: '#fff', stroke: SEL_COLOR };
     return { fill: SEL_COLOR, stroke: SEL_COLOR };
   }
