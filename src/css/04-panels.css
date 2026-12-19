@@ -304,7 +304,7 @@
 #instGrpSummary { color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin:6px 0 4px; }
 #instGrpHelp { align-self:center; background:#8e24aa; color:#fff; }
 
-#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); margin:0; width:min(240px,90vw); padding:0 12px 12px; border:1px solid #becbd6; border-radius:12px; box-shadow:0 5px 20px #0003; }
+#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); margin:0; width:min(390px,calc(100vw - 20px)); box-sizing:border-box; padding:0 12px 12px; border:1px solid #becbd6; border-radius:12px; box-shadow:0 5px 20px #0003; }
 #rotationPanel::backdrop { background:transparent; }
 #rotationTitle { margin:0 -12px 10px; padding:8px 12px; background:#ddd; font-weight:700; cursor:grab; touch-action:none; }
 .rotation-controls,.rotation-buttons { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -319,3 +319,14 @@
 #rotationApply { background:#388e3c; color:white; }
 #rotationApply:disabled { opacity:.45; }
 #selectRotate { background:#2196f3; color:white; }
+
+#rotationTitle { display:flex; align-items:center; gap:8px; }
+#rotationClose { margin-left:auto; background:#ffebee; color:#d32f2f; font-size:20px; }
+#rotationPanel button { border:0; border-radius:6px; padding:6px 9px; cursor:pointer; }
+#rotationPresets { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin-top:10px; }
+#rotationPresets button { padding:7px 0; font-size:13px; }
+#rotationPick { background:#ffd54f; color:#302300; margin-right:auto; }
+#rotationPickDone { background:#388e3c; color:white; }
+#rotationPickDone:disabled { opacity:.45; }
+.rotation-controls { justify-content:flex-start; }
+.rotation-controls label { margin-left:auto; }

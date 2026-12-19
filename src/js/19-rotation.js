@@ -18,6 +18,8 @@ function openRotation(objects, fromSelection) {
   const bounds = cmdBoxForItems(items.map(obj => ({ obj, kind: obj.ax == null ? 'object' : 'segment' })));
   rotationSession = { items, fromSelection, cx:(bounds.x1+bounds.x2)/2, cy:(bounds.y1+bounds.y2)/2, changes:[] };
   if (fromSelection) hideSelectOverlay();
+  $('rotationSettings').hidden = false;
+  $('rotationPicker').hidden = true;
   rotationAngle.value = '0';
   resetFloatingPanel(rotationPanel);
   rotationPanel.showModal();
@@ -64,6 +66,9 @@ function refreshRotation() {
   render();
 }
 function drawRotationPreview() {
+  const candidate = rotationSession.candidate;
+  const {cx, cy} = rotationSession;
+  drawPlaceMarker(candidate?.gx ?? cx, candidate?.gy ?? cy, candidate ? candidate.count + '/2' : 'Центр');
   for (const {obj,next} of rotationSession.changes) {
     if (obj.type) drawDecoration({...obj,...next}, false, 0, 0, {forceColor:'#1976d2',opacity:.8});
     else if (obj.ax != null) drawPlainSeg(obj,next.ax,next.ay,next.bx,next.by,'#1976d2',LINE_W,.8);
@@ -105,7 +110,7 @@ $('selectRotate').addEventListener('click',()=>{
 makeDraggablePanel(rotationPanel,$('rotationTitle'));
 rotationAngle.addEventListener('input',refreshRotation);
 rotationAngle.addEventListener('keydown',e=>{if(e.key==='Enter') finishRotation(true);});
-rotationPanel.addEventListener('cancel',e=>{e.preventDefault();finishRotation(false);});
+rotationPanel.addEventListener('cancel',e=>{e.preventDefault(); if (rotationSession?.picking) endCenterPick(false); else finishRotation(false);});
 $('rotationCancel').addEventListener('click',()=>finishRotation(false));
 $('rotationApply').addEventListener('click',()=>finishRotation(true));
 function readDial(e) {
@@ -116,3 +121,52 @@ function readDial(e) {
 }
 rotationDial.addEventListener('pointerdown',e=>{if(e.button===0){rotationDial.setPointerCapture(e.pointerId);readDial(e);}});
 rotationDial.addEventListener('pointermove',e=>{if(rotationDial.hasPointerCapture(e.pointerId)) readDial(e);});
+
+$('rotationClose').addEventListener('click', () => finishRotation(false));
+$('rotationPresets').addEventListener('click', e => {
+  const button = e.target.closest('button[data-angle]');
+  if (!button) return;
+  rotationAngle.value = button.dataset.angle;
+  refreshRotation();
+});
+$('rotationPick').addEventListener('click', () => {
+  rotationSession.picking = true;
+  rotationSession.candidate = null;
+  $('rotationHint').textContent = 'Дважды нажмите на нужную точку поля.';
+  $('rotationPickDone').disabled = true;
+  $('rotationSettings').hidden = true;
+  $('rotationPicker').hidden = false;
+  $('rotationPickBack').focus();
+  render();
+});
+// A modal dialog receives clicks on its transparent backdrop. Only use clicks
+// over the board, keeping the normal placement and selection tools inactive.
+rotationPanel.addEventListener('click', e => {
+  if (!rotationSession?.picking || e.target !== rotationPanel) return;
+  const bounds = rotationPanel.getBoundingClientRect();
+  if (e.clientX >= bounds.left && e.clientX <= bounds.right &&
+      e.clientY >= bounds.top && e.clientY <= bounds.bottom) return;
+  const {wx, wy} = screenToWorld(e.clientX, e.clientY);
+  const pos = worldToGrid(wx, wy);
+  const count = rotationSession.candidate && samePoint(rotationSession.candidate, pos) ? 2 : 1;
+  rotationSession.candidate = {...pos, count};
+  $('rotationHint').textContent = count === 1 ? '1/2 · Нажмите на эту точку ещё раз.' : '2/2 · Подтвердите выбранный центр.';
+  $('rotationPickDone').disabled = count !== 2;
+  render();
+});
+function endCenterPick(confirm) {
+  const candidate = rotationSession.candidate;
+  if (confirm) {
+    if (candidate?.count !== 2) return;
+    rotationSession.cx = candidate.gx;
+    rotationSession.cy = candidate.gy;
+  }
+  rotationSession.picking = false;
+  rotationSession.candidate = null;
+  $('rotationPicker').hidden = true;
+  $('rotationSettings').hidden = false;
+  $('rotationPick').focus();
+  refreshRotation();
+}
+$('rotationPickBack').addEventListener('click', () => endCenterPick(false));
+$('rotationPickDone').addEventListener('click', () => endCenterPick(true));
