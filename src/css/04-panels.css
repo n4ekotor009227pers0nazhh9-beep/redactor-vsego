@@ -304,7 +304,7 @@
 #instGrpSummary { color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin:6px 0 4px; }
 #instGrpHelp { align-self:center; background:#8e24aa; color:#fff; }
 
-#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); z-index:40; margin:0; width:min(430px,calc(100vw - 20px)); box-sizing:border-box; padding:0 12px 12px; color:#203854; background:#fff; border:1px solid #becbd6; border-radius:12px; box-shadow:0 8px 25px #0003; font:14px/1.35 system-ui,sans-serif; }
+#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); z-index:40; margin:0; width:min(430px,calc(100vw - 20px)); box-sizing:border-box; padding:0 12px 12px; color:#000; background:#fff; border:1px solid #becbd6; border-radius:12px; box-shadow:0 8px 25px #0003; font:14px/1.35 system-ui,sans-serif; }
 #rotationPanel::backdrop { background:transparent; }
 #rotationTitle { margin:0 -12px 12px; padding:6px 9px; background:#e8eef5; border-bottom:1px solid #cbd6e2; font-weight:700; cursor:grab; touch-action:none; }
 .rotation-controls,.rotation-buttons { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -338,7 +338,7 @@
 #rotationPickDone:disabled { opacity:.45; }
 .rotation-controls { display:grid; grid-template-columns:64px minmax(70px,1fr) auto auto; justify-content:initial; }
 .rotation-controls label { margin-left:0; display:flex; align-items:center; gap:4px; white-space:nowrap; }
-#rotationDialHint { max-width:155px; color:#3e5268; font-size:12px; line-height:1.25; }
+#rotationDialHint { max-width:155px; color:#000; font-size:12px; line-height:1.25; }
 #rotationApply { padding-inline:11px; }
 #selectRotate { background:#173f70; color:#fff; }
 #rotationPanel.is-minimized { width:min(220px,calc(100vw - 20px)); padding-bottom:0; }
