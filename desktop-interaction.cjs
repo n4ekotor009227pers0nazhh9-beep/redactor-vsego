@@ -1191,8 +1191,130 @@ a.recomputeActive(); cycleInput.pulse = false;
 testNow = memoryBase + 100; a.recomputeActive();
 testNow = memoryBase + 450; a.recomputeActive(); assert.equal(loopMemory.memoryCharge, 1);
 testNow = memoryBase + 1250; a.recomputeActive(); assert.equal(loopMemory.memoryCharge, 2, 'separate loop packets accumulate');
+
+memoryBase = freshMemoryBoard();
+const proxMemory = memoryNode('memory', 0, 0), proxWorld = memoryNode('world', 1, 0);
+memoryNode('button', -1, 0).toggleState = true;
+a.recomputeActive(); assert.equal(proxWorld.isActive, false, 'a received charge does not skip the memory gate');
+testNow = memoryBase + 1100; a.recomputeActive();
+assert.equal(proxMemory.memoryCharge, 0, 'a nearby trigger consumes one charge');
+assert.equal(proxWorld.isActive, true, 'the nearby trigger receives the stored pulse');
+testNow = memoryBase + 2200; a.recomputeActive(); assert.equal(proxWorld.isActive, false, 'the delivered pulse ends');
+
+memoryBase = freshMemoryBoard();
+const wireMemory = memoryNode('memory', 0, 0), wireHop = memoryNode('wire', 1, 0), wireWorld = memoryNode('world', 2, 0);
+memoryNode('button', -1, 0).toggleState = true;
+a.recomputeActive(); testNow = memoryBase + 1100; a.recomputeActive();
+assert.equal(wireMemory.memoryCharge, 0);
+assert.equal(wireHop.isActive, true, 'memory can power a nearby wire block');
+assert.equal(wireWorld.isActive, true, 'the powered wire passes the pulse to a trigger');
+
+memoryBase = freshMemoryBoard();
+const chainA = memoryNode('memory', 0, 0), chainB = memoryNode('memory', 1, 0), chainC = memoryNode('memory', 2, 0), chainWorld = memoryNode('world', 3, 0);
+memoryNode('button', -1, 0).toggleState = true;
+a.recomputeActive(); assert.equal(chainA.memoryCharge, 1);
+testNow = memoryBase + 1100; a.recomputeActive(); assert.equal(chainA.memoryCharge, 0); assert.equal(chainB.memoryCharge, 1);
+testNow = memoryBase + 2200; a.recomputeActive(); assert.equal(chainB.memoryCharge, 0); assert.equal(chainC.memoryCharge, 1);
+testNow = memoryBase + 3300; a.recomputeActive(); assert.equal(chainC.memoryCharge, 0); assert.equal(chainWorld.isActive, true, 'a three-memory chain delivers exactly one stored pulse');
+testNow = memoryBase + 4500; a.recomputeActive(); assert.equal(chainA.memoryCharge + chainB.memoryCharge + chainC.memoryCharge, 0, 'a chain does not bounce its own pulse backward');
+
+memoryBase = freshMemoryBoard();
+const delayedMemory = memoryNode('memory', 4, 0);
+memoryNode('button', 0, 0).toggleState = true; memoryNode('wire', 1, 0); addWire(1, 0, 4, 0);
+a.recomputeActive(); assert.equal(delayedMemory.memoryCharge, 0);
+testNow = memoryBase + 400; a.recomputeActive(); assert.equal(delayedMemory.memoryCharge, 0, 'finite-speed wire has not arrived early');
+testNow = memoryBase + 650; a.recomputeActive(); assert.equal(delayedMemory.memoryCharge, 1, 'a distant wire charges memory after transit');
+testNow = memoryBase + 1650; a.recomputeActive(); assert.equal(delayedMemory.memoryCharge, 1, 'held wire input counts once');
+
+memoryBase = freshMemoryBoard();
+const instantMemory = memoryNode('memory', 4, 0);
+memoryNode('button', 0, 0).toggleState = true; memoryNode('wire', 1, 0); addWire(1, 0, 4, 0, true);
+a.recomputeActive(); assert.equal(instantMemory.memoryCharge, 1, 'instant-speed wire charges memory immediately');
+testNow = memoryBase + 2000; a.recomputeActive(); assert.equal(instantMemory.memoryCharge, 1, 'instant held input still counts once');
+
+memoryBase = freshMemoryBoard();
+const branchMemory = memoryNode('memory', 0, 0), branchWorldA = memoryNode('world', 1, 0), branchWorldB = memoryNode('world', 1, 1);
+memoryNode('button', -1, 0).toggleState = true; memoryNode('button', -1, -1).toggleState = true;
+a.recomputeActive(); assert.equal(branchMemory.memoryCharge, 2);
+testNow = memoryBase + 1100; a.recomputeActive(); assert.equal(branchMemory.memoryCharge, 1);
+assert.equal(Number(branchWorldA.isActive) + Number(branchWorldB.isActive), 1, 'one stored charge feeds one output route');
+testNow = memoryBase + 2200; a.recomputeActive(); assert.equal(branchMemory.memoryCharge, 0);
+assert.equal(Number(branchWorldA.isActive) + Number(branchWorldB.isActive), 1, 'a second charge feeds the other route');
+
+memoryBase = freshMemoryBoard();
+const temporaryMemory = memoryNode('memory', 1, 0), temporaryInverter = memoryNode('inverter', 0, 0);
+temporaryInverter.temporaryInversion = true;
+const temporaryButton = memoryNode('button', -1, 0);
+a.recomputeActive(); assert.equal(temporaryMemory.memoryCharge, 0, 'temporary inverter waits for input');
+temporaryButton.toggleState = true; testNow++; a.recomputeActive(); testNow++; a.recomputeActive();
+assert.equal(temporaryMemory.memoryCharge, 1, 'temporary inverter charges memory on activation');
+testNow += 2000; a.recomputeActive(); assert.equal(temporaryMemory.memoryCharge, 1, 'a held temporary inverter input does not recharge it');
+temporaryButton.toggleState = false; testNow++; a.recomputeActive();
+temporaryButton.toggleState = true; testNow++; a.recomputeActive(); testNow++; a.recomputeActive();
+assert.equal(temporaryMemory.memoryCharge, 2, 'a new temporary inverter input produces a new charge');
+
+memoryBase = freshMemoryBoard();
+const switchedMemory = memoryNode('memory', 0, 0), switchedInverter = memoryNode('inverter', 4, 0);
+memoryNode('button', -1, 0).toggleState = true;
+addWire(0, 0, 4, 0);
+a.recomputeActive(); testNow++; a.recomputeActive(); assert.equal(switchedInverter.isActive, true);
+testNow = memoryBase + 1100; a.recomputeActive();
+assert.equal(switchedMemory.memoryCharge, 0);
+testNow = memoryBase + 2000; a.recomputeActive(); assert.equal(switchedInverter.isActive, false, 'a memory pulse can temporarily suppress an inverter');
+testNow = memoryBase + 3000; a.recomputeActive(); assert.equal(switchedInverter.isActive, true, 'the inverter resumes after the stored pulse ends');
+
+memoryBase = freshMemoryBoard();
+const fastMemory = memoryNode('memory', 0, 0), fastButton = memoryNode('button', -1, 0);
+for (let cycle = 0; cycle < 5; cycle++) {
+  fastButton.toggleState = true; testNow++; a.recomputeActive();
+  fastButton.toggleState = false; testNow++; a.recomputeActive();
+}
+assert.equal(fastMemory.memoryCharge, 5, 'five rapid on/off pulses each add one charge');
+testNow += 200; a.recomputeActive(); assert.equal(fastMemory.memoryCharge, 5, 'recomputation does not duplicate rapid pulses');
+
+memoryBase = freshMemoryBoard();
+const independentA = memoryNode('memory', 0, 0), independentB = memoryNode('memory', 0, 1);
+memoryNode('button', -1, 0).toggleState = true;
+a.recomputeActive(); assert.equal(independentA.memoryCharge, 1); assert.equal(independentB.memoryCharge, 1, 'neighboring memories each count their own receipt');
+
+memoryBase = freshMemoryBoard();
+const orphanMemory = memoryNode('memory', 0, 0), orphanWorld = memoryNode('world', 1, 0), orphanButton = memoryNode('button', -1, 0);
+orphanButton.toggleState = true; a.recomputeActive(); assert.equal(orphanMemory.memoryCharge, 1);
+orphanButton.toggleState = false; testNow++; a.recomputeActive();
+testNow = memoryBase + 1100; a.recomputeActive(); assert.equal(orphanMemory.memoryCharge, 0);
+assert.equal(orphanWorld.isActive, true, 'stored charge can be delivered after its input turns off');
+
+memoryBase = freshMemoryBoard();
+const departedButton = memoryNode('button', 0, 0);
+memoryNode('world', 0, 1);
+departedButton.toggleState = true; a.recomputeActive();
+departedButton.toggleState = false; testNow += 10; a.recomputeActive();
+const lateMemory = memoryNode('memory', 1, 0);
+testNow += 10; a.recomputeActive();
+assert.equal(lateMemory.memoryCharge, 0, 'a memory placed after a pulse cannot collect it retroactively');
+
+memoryBase = freshMemoryBoard();
+const returnSource = memoryNode('memory', -1, 0), mixedMemory = memoryNode('memory', 0, 0), externalButton = memoryNode('button', 1, 0);
+returnSource.memoryCharge = 1;
+a.recomputeActive(); testNow = memoryBase + 1100; a.recomputeActive();
+assert.equal(returnSource.memoryCharge, 0); assert.equal(mixedMemory.memoryCharge, 1);
+externalButton.toggleState = true; testNow++; a.recomputeActive(); assert.equal(mixedMemory.memoryCharge, 2);
+testNow = memoryBase + 2200; a.recomputeActive();
+assert.equal(mixedMemory.memoryCharge, 1, 'a blocked first credit does not hold a later routable credit');
+assert.equal(returnSource.memoryCharge, 1, 'the later credit can power the neighboring memory');
+
+memoryBase = freshMemoryBoard();
+const waitingMemory = memoryNode('memory', 0, 0); waitingMemory.memoryCharge = 1;
+a.recomputeActive(); testNow = memoryBase + 5000;
+assert.equal(a.recomputeActive(), false, 'stored charge without a route uses the settled-network cache');
+assert.equal(waitingMemory.memoryCharge, 1, 'stored charge waits for a destination');
+const newDestination = memoryNode('world', 1, 0);
+a.recomputeActive(); assert.equal(waitingMemory.memoryCharge, 1, 'adding a destination starts the transfer timer');
+testNow += 1100; a.recomputeActive();
+assert.equal(waitingMemory.memoryCharge, 0, 'a newly available destination receives the waiting charge');
+assert.equal(newDestination.isActive, true);
 a.restoreBoardForTest(memoryBoardSnapshot);
-console.log('PASS: memory block audit — empty, held, repeated, simultaneous, transferred, delayed, inverter and loop signals.');
+console.log('PASS: memory block audit — 21 scenarios for input pulses, delayed and nearby outputs, chains, inverters, cycles, caching and persistence.');
 
 // Те же положительные строки исполняются интерпретатором в предпросмотре.
 // Это проверяет не только грамматику, но и маршрутизацию каждой формы до

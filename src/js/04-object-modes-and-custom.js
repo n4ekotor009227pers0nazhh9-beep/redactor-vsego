@@ -65,7 +65,7 @@ function makeDeco(s, x, y, dx, dy) {
     nd.temporaryInversion = !!s.temporaryInversion;
     nd.invertOtherInverters = !!s.invertOtherInverters;
   }
-  if (s.type === 'memory') nd.memoryCharge = Math.max(0, Math.floor(s.memoryCharge || 0));
+  if (s.type === 'memory') { nd.memoryCharge = Math.max(0, Math.floor(s.memoryCharge || 0)); nd._memoryBornAt = performance.now(); }
   return nd;
 }
 function triggerIsConfigured(d) {
@@ -84,7 +84,7 @@ function newDeco(type, gx, gy) {
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
-  if (type === 'memory') d.memoryCharge = 0;
+  if (type === 'memory') { d.memoryCharge = 0; d._memoryBornAt = performance.now(); }
   return d;
 }
 

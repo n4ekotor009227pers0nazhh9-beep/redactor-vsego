@@ -240,7 +240,7 @@ function pasteConstruction(source, dx, dy) {
   const before = cmdCapture(cmdBoard());
   regRestore(groups);
   placed.points.forEach(object => points.set(key(object.gx, object.gy), object));
-  placed.decorations.forEach(object => decorations.set(key(object.gx, object.gy), object));
+  placed.decorations.forEach(object => { if (object.type === 'memory') object._memoryBornAt = performance.now(); decorations.set(key(object.gx, object.gy), object); });
   segments.push(...placed.segments);
   placed.decorations.forEach(object => { if (object.type === 'wire' || object.type === 'inverter' || object.type === 'memory') splitAutoWiresAtBlock(object); });
   sanitizeGroups();

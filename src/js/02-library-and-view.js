@@ -418,6 +418,7 @@ function recomputeActive() {
       } else if (d.type === 'memory') {
         var memoryPosition = key(d.gx, d.gy);
         if (d._memoryKey !== memoryPosition) {
+          if (d._memoryKey != null || d._memoryBornAt == null) d._memoryBornAt = now;
           d._memoryKey = memoryPosition; d._memorySeen = new Map(); d._memoryCredits = [];
           d._memoryRuns = []; d._memoryNextSendAt = null; d._memoryGlowUntil = 0;
         }
@@ -431,7 +432,10 @@ function recomputeActive() {
   var temporaryDeadlineReached = inverters.some(function (d) {
     return d.temporaryInversion && d._tempUntil != null && now >= d._tempUntil && !d._tempExpired;
   });
-  if (signalSignature === activeSignalCacheSignature && now >= activeSignalCacheUntil && !temporaryDeadlineReached) return false;
+  var memoryDeadlineReached = memories.some(function (d) {
+    return d.memoryCharge > 0 && d._memoryNextSendAt != null && now >= d._memoryNextSendAt;
+  });
+  if (signalSignature === activeSignalCacheSignature && now >= activeSignalCacheUntil && !temporaryDeadlineReached && !memoryDeadlineReached) return false;
 
   animUntil = 0;
   var clusters = buildClusters();
@@ -450,6 +454,7 @@ function recomputeActive() {
     if (starts.indexOf(start) === -1) starts.push(start);
   }
   function recordMemoryInput(d, ev, sourceToken) {
+    if (ev.b <= d._memoryBornAt) return;
     var seen = d._memorySeen, previous = seen.get(sourceToken);
     if (previous == null || ev.a > previous + 1e-4) {
       seen.set(sourceToken, ev.a);
@@ -553,19 +558,25 @@ function recomputeActive() {
   });
   memories.forEach(function (d) {
     if (d.memoryCharge > 0) {
-      if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
-      if (now >= d._memoryNextSendAt) {
-        var from = d._memoryCredits.length ? d._memoryCredits[0] : null;
-        var routes = proxNodes(d).map(function (n) { return { kind: 'near', to: key(n.gx, n.gy) }; });
-        (outMap.get(key(d.gx, d.gy)) || []).forEach(function (s) {
-          if (decorations.has(key(s.bx, s.by))) routes.push({ kind: 'wire', to: key(s.bx, s.by) });
-        });
-        routes = routes.filter(function (route) { return route.to !== from; });
-        if (routes.length) {
+      var allRoutes = proxNodes(d).map(function (n) { return { kind: 'near', to: key(n.gx, n.gy) }; });
+      (outMap.get(key(d.gx, d.gy)) || []).forEach(function (s) {
+        if (decorations.has(key(s.bx, s.by))) allRoutes.push({ kind: 'wire', to: key(s.bx, s.by) });
+      });
+      var creditIndex = -1;
+      for (var credit = 0; credit < d._memoryCredits.length; credit++) {
+        if (allRoutes.some(function (route) { return route.to !== d._memoryCredits[credit]; })) { creditIndex = credit; break; }
+      }
+      if (creditIndex < 0 && d.memoryCharge > d._memoryCredits.length && allRoutes.length) creditIndex = d._memoryCredits.length;
+      var from = creditIndex < d._memoryCredits.length ? d._memoryCredits[creditIndex] : null;
+      var routes = creditIndex < 0 ? [] : allRoutes.filter(function (route) { return route.to !== from; });
+      if (!routes.length) d._memoryNextSendAt = null;
+      else {
+        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
+        if (now >= d._memoryNextSendAt) {
           var route = routes[(d._memoryRouteIndex || 0) % routes.length];
           d._memoryRouteIndex = ((d._memoryRouteIndex || 0) + 1) % routes.length;
           d.memoryCharge--;
-          if (d._memoryCredits.length) d._memoryCredits.shift();
+          if (creditIndex < d._memoryCredits.length) d._memoryCredits.splice(creditIndex, 1);
           d._memoryRunSerial = (d._memoryRunSerial || 0) + 1;
           var run = { start: now, end: now + 1000, kind: route.kind, to: route.to, id: d._memoryRunSerial };
           d._memoryRuns.push(run);
