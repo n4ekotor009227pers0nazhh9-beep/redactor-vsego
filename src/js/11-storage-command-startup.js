@@ -49,7 +49,12 @@ function loadState() {
   saveReady = true;
 }
 window.addEventListener('pagehide', saveState);
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveState(); });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') saveState();
+  else resumeAfterTabVisibility();
+});
+window.addEventListener('pageshow', resumeAfterTabVisibility);
+window.addEventListener('focus', resumeAfterTabVisibility);
 
 /* ===== ЖУРНАЛ И ТЕКСТОВЫЙ ВЫВОД 5_2 ===== */
 var journalEntries = [];

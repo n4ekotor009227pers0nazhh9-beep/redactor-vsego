@@ -465,11 +465,27 @@ function drawGroupMarks(activeRect, off, hideSel) {
   });
 }
 
-var renderQueued = false;
+var renderQueued = false, renderFrameSerial = 0, animFrameSerial = 0;
 function render() {
   if (renderQueued) return;
   renderQueued = true;
-  requestAnimationFrame(function () { renderQueued = false; renderNow(); });
+  var frameSerial = ++renderFrameSerial;
+  requestAnimationFrame(function () {
+    if (frameSerial !== renderFrameSerial) return;
+    renderQueued = false; renderNow();
+  });
+}
+function resumeAfterTabVisibility() {
+  // rAF может быть приостановлен браузером в фоновой вкладке, оставив флаг
+  // renderQueued/animReq занятым. Сбрасываем их и пересчитываем сигналы по времени.
+  renderFrameSerial++;
+  animFrameSerial++;
+  renderQueued = false;
+  animReq = 0;
+  activeSignalCacheSignature = null;
+  activeSignalCacheUntil = 0;
+  animUntil = Math.max(animUntil, performance.now() + 100);
+  render();
 }
 function renderNow() {
   previewSet.forEach(function (d) { if (decorations.get(key(d.gx, d.gy)) !== d) previewSet.delete(d); });
@@ -582,7 +598,11 @@ function renderNow() {
   } else if (instPick && instPick.gx != null) drawPlaceMarker(instPick.gx, instPick.gy, instPick.clickCount >= 2 ? '2/2' : '1/2');
 
   if ((animUntil > performance.now() || installed) && !animReq) {
-    animReq = requestAnimationFrame(function () { animReq = 0; render(); });
+    var animationSerial = ++animFrameSerial;
+    animReq = requestAnimationFrame(function () {
+      if (animationSerial !== animFrameSerial) return;
+      animReq = 0; render();
+    });
   }
 }
 /* ===== ПОПАДАНИЕ КЛИКОВ ===== */

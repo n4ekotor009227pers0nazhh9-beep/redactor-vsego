@@ -45,14 +45,15 @@ let modal = null, timerId = 0;
 let testNow = 0;
 const timers = new Map();
 const timerDelays = new Map();
-const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||null,querySelector:s=>s.includes('.modal-overlay.show')?modal:new Element(),querySelectorAll:()=>[],createElement:tag=>Object.assign(new Element(),{tagName:tag}),createElementNS:(ns,tag)=>Object.assign(new Element(),{tagName:tag}),createDocumentFragment:()=>new Element(),createTextNode:t=>({textContent:t}),addEventListener(){}};
+const document={documentElement:new Element(),events:{},visibilityState:'visible',getElementById:id=>nodes.get(id)||null,querySelector:s=>s.includes('.modal-overlay.show')?modal:new Element(),querySelectorAll:()=>[],createElement:tag=>Object.assign(new Element(),{tagName:tag}),createElementNS:(ns,tag)=>Object.assign(new Element(),{tagName:tag}),createDocumentFragment:()=>new Element(),createTextNode:t=>({textContent:t}),addEventListener(k,f){(this.events[k] ||= []).push(f);},emit(k){(this.events[k]||[]).forEach(f=>f());}};
 const storedValues = new Map();
-const context={document,innerWidth:1200,innerHeight:800,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem:k=>storedValues.get(k),setItem:(k,v)=>storedValues.set(k,v)},performance:{now:()=>testNow},requestAnimationFrame:()=>1,setTimeout:(f,ms)=>{const id=++timerId;timers.set(id,f);timerDelays.set(id,ms);return id;},clearTimeout:id=>timers.delete(id),structuredClone,console};
+const context={document,innerWidth:1200,innerHeight:800,window:{innerWidth:1200,innerHeight:800,events:{},addEventListener(k,f){(this.events[k] ||= []).push(f);},navigator:{}},localStorage:{getItem:k=>storedValues.get(k),setItem:(k,v)=>storedValues.set(k,v)},performance:{now:()=>testNow},requestAnimationFrame:()=>1,setTimeout:(f,ms)=>{const id=++timerId;timers.set(id,f);timerDelays.set(id,ms);return id;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
   getRender:()=>render,setRender(fn){render=fn;},
+  resumeAfterTabVisibility,getRenderQueued:()=>renderQueued,getSignalCacheSignature:()=>activeSignalCacheSignature,
   objBox,recomputeActive,showInfo,saveState,loadState,placeDecorationAt,
   applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,
   originalShowDeleteFor:showDeleteFor,
@@ -74,6 +75,17 @@ a.showInfo('Копирование','Выделите текст и скопир
 assert.equal(infoBoxNode.classList.contains('compact'),false,'other informational dialogs keep their normal layout');
 assert(nodes.has('instGrpListSeparator'));
 assert(nodes.has('instGrpHelp'));
+// Возврат из фоновой вкладки сбрасывает застрявший RAF/cache и запускает отрисовку сам.
+a.recomputeActive(); assert.notEqual(a.getSignalCacheSignature(),null);
+const renderBeforeVisibilityTest = a.getRender(); let visibilityRefreshes = 0;
+a.setRender(()=>{visibilityRefreshes++;});
+document.visibilityState='hidden'; document.emit('visibilitychange');
+assert.equal(visibilityRefreshes,0,'hiding the tab only saves state');
+document.visibilityState='visible'; document.emit('visibilitychange');
+assert.equal(visibilityRefreshes,1,'returning to the tab triggers rendering without user input');
+assert.equal(a.getSignalCacheSignature(),null,'returning invalidates the stale signal cache');
+assert.equal(a.getRenderQueued(),false,'a suspended render frame cannot leave the queue locked');
+a.setRender(renderBeforeVisibilityTest);
 // Сетка покрывает окно после сдвигов, включая координаты за границей прежнего прямоугольника.
 for(const k of [.05,.25,1,1.25,20])for(const pan of [-1000000.3,-123.5,0,981.2,1000000.3]) {
   Object.assign(a.view,{x:pan,y:-pan,k});a.applyView();
