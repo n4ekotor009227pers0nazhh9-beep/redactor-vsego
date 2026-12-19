@@ -61,11 +61,12 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn:active { filter: brightness(0.8); }
 .deco-btn.active::after { content: ''; position: absolute; inset: 0; border: 4.4px solid #000; border-radius: inherit; pointer-events: none; }
 .deco-btn[data-deco^="arrow"] { background: #ff5252; }
-.deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"] { background: #ffeb3b; }
+.deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="dots-9"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"], .deco-btn[data-deco="star"], .deco-btn[data-deco="diamond"], .deco-btn[data-deco="plus"], .deco-btn[data-deco="right-triangle"] { background: #ffeb3b; }
 .deco-btn[data-deco="point"] { font-size: 22px; color: #222; }
 .deco-btn[data-deco="point"] .point-mark { width: 11.8px; height: 11.8px; border-radius: 50%; background: currentColor; }
 .deco-btn[data-deco="dots"] { font-size: 22px; }
 .deco-btn[data-deco="dots"] .dots-mark { width: 52.9px; height: 17.6px; color: #222; fill: currentColor; }
+.deco-btn[data-deco="dots-9"] .dots-9-mark { width: 52.9px; height: 52.9px; color: #222; fill: currentColor; }
 .deco-btn[data-deco="text"] { background: #4caf50; color: #111; font-size: 28px; font-weight: 600; text-align: center; }
 .deco-btn[data-deco="text"] .tool-text-label { color: #111; font-size: 28px; font-weight: 600; letter-spacing: 0; line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
@@ -75,6 +76,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="world"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
 .deco-btn[data-action="select"] svg { width: 52.9px; height: 52.9px; fill: none; stroke: #222; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.deco-btn[data-action="rotate"] { background: #2196f3; }
+.deco-btn[data-action="rotate"] svg { width: 52.9px; height: 52.9px; fill: none; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .deco-btn svg { display: block; width: 80%; height: 80%; }
 .deco-btn[data-action="color"] { background: conic-gradient(from 315deg, #ff0000 0%, #ffff00 25%, #00ff00 50%, #0000ff 75%, #ff0000 100%); }
 .deco-btn[data-action="color"] svg { width: 58.8px; height: 58.8px; fill: none; stroke: #222; stroke-width: 1.2; }
@@ -606,8 +609,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 @media (max-width: 400px) {
   #invBody { grid-template-columns: repeat(auto-fill, minmax(82px, 100px)); gap: 5px; padding: 6px; }
 }
-#decoPanel .deco-btn[data-deco="square"],#decoPanel .deco-btn[data-deco="circle"],#decoPanel .deco-btn[data-deco="triangle"] { border-bottom-color: #7e9c82; }
-#decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
+#decoPanel .deco-btn[data-deco="square"],#decoPanel .deco-btn[data-deco="circle"],#decoPanel .deco-btn[data-deco="triangle"],#decoPanel .deco-btn[data-deco="star"],#decoPanel .deco-btn[data-deco="diamond"],#decoPanel .deco-btn[data-deco="plus"],#decoPanel .deco-btn[data-deco="right-triangle"] { border-bottom-color: #7e9c82; }
+#decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"],#decoPanel .deco-btn[data-deco="dots-9"] { border-bottom-color: #9c87b0; }
 #triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
 #triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }
 #triggersPanel .deco-btn[data-deco="world"] { border-bottom-color: #7492a2; }
@@ -1036,13 +1039,19 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="arrow-diag" aria-label="Стрелка для отрезка"><svg viewBox="0 0 24 24" style="width:92%;height:92%"><path d="M5 19 L19 5 M5 19 V12 M5 19 H12 M19 5 V12 M19 5 H12" fill="none" stroke="#222" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="point" aria-label="Точка"><span class="point-mark" aria-hidden="true"></span></button>
     <button class="deco-btn" data-deco="dots" aria-label="Троеточие"><svg class="dots-mark" viewBox="0 0 36 12" aria-hidden="true"><circle cx="6" cy="6" r="3.5"/><circle cx="18" cy="6" r="3.5"/><circle cx="30" cy="6" r="3.5"/></svg></button>
+    <button class="deco-btn" data-deco="dots-9" aria-label="Девять точек"><svg class="dots-9-mark" viewBox="0 0 36 36" aria-hidden="true"><circle cx="6" cy="6" r="3.5"/><circle cx="18" cy="6" r="3.5"/><circle cx="30" cy="6" r="3.5"/><circle cx="6" cy="18" r="3.5"/><circle cx="18" cy="18" r="3.5"/><circle cx="30" cy="18" r="3.5"/><circle cx="6" cy="30" r="3.5"/><circle cx="18" cy="30" r="3.5"/><circle cx="30" cy="30" r="3.5"/></svg></button>
     <button class="deco-btn" data-deco="square" aria-label="Квадрат"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" fill="#cfcfcf" stroke="#666" stroke-width="1.2"/></svg></button>
     <button class="deco-btn" data-deco="circle" aria-label="Круг"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#cfcfcf" stroke="#666" stroke-width="1.2"/></svg></button>
     <button class="deco-btn" data-deco="triangle" aria-label="Треугольник"><svg viewBox="0 0 24 24"><polygon points="12,2 22,20 2,20" fill="#cfcfcf" stroke="#666" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="stick-vert" aria-label="Вертикальная палка"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="20" rx="1" fill="#cfcfcf" stroke="#666" stroke-width="1.2"/></svg></button>
     <button class="deco-btn" data-deco="stick-horiz" aria-label="Горизонтальная палка"><svg viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="1" fill="#cfcfcf" stroke="#666" stroke-width="1.2"/></svg></button>
+    <button class="deco-btn" data-deco="star" aria-label="Пятиконечная звезда"><svg viewBox="0 0 24 24"><polygon points="12,1.5 14.6,8.6 22.2,8.9 16.2,13.7 18.2,21.2 12,17 5.8,21.2 7.8,13.7 1.8,8.9 9.4,8.6" fill="#cfcfcf" stroke="#666" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
+    <button class="deco-btn" data-deco="diamond" aria-label="Ромб"><svg viewBox="0 0 24 24"><polygon points="12,1.5 22.5,12 12,22.5 1.5,12" fill="#cfcfcf" stroke="#666" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
+    <button class="deco-btn" data-deco="plus" aria-label="Плюс"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="#cfcfcf" stroke="#666" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
+    <button class="deco-btn" data-deco="right-triangle" aria-label="Прямоугольный треугольник"><svg viewBox="0 0 24 24"><polygon points="2,2 2,22 22,22" fill="#cfcfcf" stroke="#666" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="text" aria-label="Создать текст"><span class="tool-text-label">txt</span></button>
     <button class="deco-btn" data-action="select" id="btnSelect" aria-label="Выделение"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M4 16v4h4M16 20h4v-4"/></svg></button>
+    <button class="deco-btn" data-action="rotate" id="btnRotate" aria-label="Вращение"><svg viewBox="0 0 24 24"><path d="M19.2 8.2A8 8 0 1 0 20 12" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round"/><path d="M18.5 3.8 21 9l-5.7.2" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-action="color" id="btnColor" aria-label="Цвета"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="6" stroke-width="1.2"/><circle cx="16" cy="14" r="6" stroke-width="1.2"/><circle cx="12" cy="8" r="6" stroke-width="1.2"/></svg></button>
   </div>
 
@@ -1571,7 +1580,8 @@ var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b'
   '#3949ab','#8e24aa','#d81b60','#6d4c41','#8e0000','#ffffff','#9e9e9e','#000000'];
 var DECO_NAMES = {
   'arrow-up': 'стрелка вверх', 'arrow-down': 'стрелка вниз', 'arrow-left': 'стрелка влево', 'arrow-right': 'стрелка вправо',
-  'dots': 'троеточие', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
+  'dots': 'троеточие', 'dots-9': '9 точек', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
+  'star': 'пятиконечная звезда', 'diamond': 'ромб', 'plus': 'плюс', 'right-triangle': 'прямоугольный треугольник',
   'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок', 'memory': 'блок памяти',
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
@@ -2849,8 +2859,8 @@ function decoColors(dec, selected, fc) {
   if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
   if (t === 'stick-vert' || t === 'stick-horiz') return { fill: dec.color || STICK_FILL, stroke: dec.strokeColor || STICK_STROKE };
-  if (t === 'square' || t === 'circle' || t === 'triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
-  if (t === 'dots') return { fill: dec.color || '#222', stroke: dec.strokeColor || 'none' };
+  if (t === 'square' || t === 'circle' || t === 'triangle' || t === 'star' || t === 'diamond' || t === 'plus' || t === 'right-triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
+  if (t === 'dots' || t === 'dots-9') return { fill: dec.color || '#222', stroke: dec.strokeColor || 'none' };
   return { fill: dec.color || '#222', stroke: dec.color || '#222' };
 }
 
@@ -2867,12 +2877,22 @@ function drawDecoration(dec, selected, dx, dy, opts) {
       fill: 'none', stroke: col.fill, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   } else if (t === 'dots') {
     for (var i = -1; i <= 1; i++) g.appendChild(mk('circle', { cx: i * 13, cy: 0, r: 4.5, fill: col.fill, stroke: col.stroke, 'stroke-width': 2 }));
+  } else if (t === 'dots-9') {
+    for (var ix = -1; ix <= 1; ix++) for (var iy = -1; iy <= 1; iy++) g.appendChild(mk('circle', { cx: ix * 13, cy: iy * 13, r: 4.5, fill: col.fill, stroke: col.stroke, 'stroke-width': 2 }));
   } else if (t === 'square') {
     g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
   } else if (t === 'circle') {
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 21, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
   } else if (t === 'triangle') {
     g.appendChild(mk('polygon', { points: '0,-21 -21,19 21,19', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  } else if (t === 'star') {
+    g.appendChild(mk('polygon', { points: '0,-22 5.2,-7.2 21,-6.8 8.5,3.8 12.8,20.2 0,11 -12.8,20.2 -8.5,3.8 -21,-6.8 -5.2,-7.2', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  } else if (t === 'diamond') {
+    g.appendChild(mk('polygon', { points: '0,-21 21,0 0,21 -21,0', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  } else if (t === 'plus') {
+    g.appendChild(mk('path', { d: 'M -6 -21 H 6 V -6 H 21 V 6 H 6 V 21 H -6 V 6 H -21 V -6 H -6 Z', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  } else if (t === 'right-triangle') {
+    g.appendChild(mk('polygon', { points: '-21,-21 -21,21 21,21', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
   } else if (t === 'stick-vert') {
     g.appendChild(mk('rect', { x: -5, y: -22, width: 10, height: 44, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 2.5 }));
   } else if (t === 'stick-horiz') {
@@ -3319,7 +3339,7 @@ function renderNow() {
       } else drawPlainSeg(s, s.ax + pdx, s.ay + pdy, s.bx + pdx, s.by + pdy, '#FFD700', LINE_W, null);
     });
     pendingPaste.decorations.forEach(function (dec) {
-      drawDecoration({ gx: dec.gx + pdx, gy: dec.gy + pdy, type: dec.type, text: dec.text, fontSize: dec.fontSize, align: dec.align }, false, 0, 0, { opacity: 0.9, forceColor: '#FFD700' });
+      drawDecoration({ ...dec, gx: dec.gx + pdx, gy: dec.gy + pdy }, false, 0, 0, { opacity: 0.9, forceColor: '#FFD700' });
     });
   }
 
@@ -3678,6 +3698,7 @@ function tplBounds(tpl) {
     else if (t === 'stick-vert') ext(d.gx, d.gy, 0.12, 0.48);
     else if (t === 'stick-horiz') ext(d.gx, d.gy, 0.48, 0.12);
     else if (t === 'dots') ext(d.gx, d.gy, 0.2708 + DOTS_R_ICON, DOTS_R_ICON);
+    else if (t === 'dots-9') ext(d.gx, d.gy, 0.2708 + DOTS_R_ICON, 0.2708 + DOTS_R_ICON);
     else if (t === 'installer' || t === 'group' || t === 'world') ext(d.gx, d.gy, 0.6, 0.6);
     else if (t.indexOf('arrow-') === 0) ext(d.gx, d.gy, 0.4, 0.4);
     else ext(d.gx, d.gy, 0.48, 0.48);
@@ -3710,6 +3731,10 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'square') svg += '<rect x="' + (x - 0.4375) + '" y="' + (y - 0.4375) + '" width="0.875" height="0.875" rx="0.0208" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'circle') svg += '<circle cx="' + x + '" cy="' + y + '" r="0.4375" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'triangle') svg += '<polygon points="' + x + ',' + (y - 0.4375) + ' ' + (x - 0.4375) + ',' + (y + 0.3958) + ' ' + (x + 0.4375) + ',' + (y + 0.3958) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
+    else if (t === 'star') svg += '<polygon points="' + x + ',' + (y - 0.4583) + ' ' + (x + 0.1083) + ',' + (y - 0.15) + ' ' + (x + 0.4375) + ',' + (y - 0.1417) + ' ' + (x + 0.1771) + ',' + (y + 0.0792) + ' ' + (x + 0.2667) + ',' + (y + 0.4208) + ' ' + x + ',' + (y + 0.2292) + ' ' + (x - 0.2667) + ',' + (y + 0.4208) + ' ' + (x - 0.1771) + ',' + (y + 0.0792) + ' ' + (x - 0.4375) + ',' + (y - 0.1417) + ' ' + (x - 0.1083) + ',' + (y - 0.15) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
+    else if (t === 'diamond') svg += '<polygon points="' + x + ',' + (y - 0.4375) + ' ' + (x + 0.4375) + ',' + y + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.4375) + ',' + y + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
+    else if (t === 'plus') svg += '<path d="M ' + (x - 0.125) + ' ' + (y - 0.4375) + ' H ' + (x + 0.125) + ' V ' + (y - 0.125) + ' H ' + (x + 0.4375) + ' V ' + (y + 0.125) + ' H ' + (x + 0.125) + ' V ' + (y + 0.4375) + ' H ' + (x - 0.125) + ' V ' + (y + 0.125) + ' H ' + (x - 0.4375) + ' V ' + (y - 0.125) + ' H ' + (x - 0.125) + ' Z" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
+    else if (t === 'right-triangle') svg += '<polygon points="' + (x - 0.4375) + ',' + (y - 0.4375) + ' ' + (x - 0.4375) + ',' + (y + 0.4375) + ' ' + (x + 0.4375) + ',' + (y + 0.4375) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
     else if (t === 'stick-vert') svg += '<rect x="' + (x - 0.1042) + '" y="' + (y - 0.4583) + '" width="0.2083" height="0.9167" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'stick-horiz') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.1042) + '" width="0.9167" height="0.2083" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
@@ -3734,6 +3759,7 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.16" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.025" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text>';
     else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.16" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.025" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text>';
     else if (t === 'dots') { for (var i = -1; i <= 1; i++) svg += '<circle cx="' + (x + i * 0.2708) + '" cy="' + y + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
+    else if (t === 'dots-9') { for (var ix = -1; ix <= 1; ix++) for (var iy = -1; iy <= 1; iy++) svg += '<circle cx="' + (x + ix * 0.2708) + '" cy="' + (y + iy * 0.2708) + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
     else if (t.indexOf('arrow-') === 0) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
       svg += '<g transform="translate(' + x + ',' + y + ') rotate(' + a + ')"><path d="M 0 0.3333 L 0 -0.2083 M -0.1875 -0.0833 L 0 -0.3125 L 0.1875 -0.0833" fill="none" stroke="' + f + '" stroke-width="' + ARROW_LW_ICON + '" stroke-linecap="round" stroke-linejoin="round"/></g>';
@@ -4145,7 +4171,7 @@ nameOk.addEventListener('click', function () {
 });
 
 /* ===== ЦВЕТА ===== */
-var FILLSTROKE_TYPES = ['dots', 'text', 'square', 'circle', 'triangle', 'stick-vert', 'stick-horiz'];
+var FILLSTROKE_TYPES = ['dots', 'dots-9', 'text', 'square', 'circle', 'triangle', 'star', 'diamond', 'plus', 'right-triangle', 'stick-vert', 'stick-horiz'];
 function snapshotColors(o) {
   var r = {};
   COLOR_PROPS.forEach(function (p) { r[p] = o[p] == null ? null : o[p]; });
@@ -5668,6 +5694,33 @@ function showDeleteFor(hit, cx, cy) {
   }
   wrapper.appendChild(row1);
 
+  // Точки и блоки хранятся отдельно и могут оказаться в одной координате.
+  // hitTestAll выбирает верхний объект по порядку отрисовки, поэтому даём
+  // открыть меню второго объекта прямо из текущего меню.
+  var overlappingTarget = null;
+  if (target.kind === 'point' || target.kind === 'label') {
+    var sameCellDeco = decorations.get(key(target.point.gx, target.point.gy));
+    if (sameCellDeco && isNode(sameCellDeco.type)) overlappingTarget = { kind: 'decoration', deco: sameCellDeco };
+  } else if (target.kind === 'decoration' && isNode(target.deco.type)) {
+    var sameCellPoint = points.get(key(target.deco.gx, target.deco.gy));
+    if (sameCellPoint) overlappingTarget = sameCellPoint.noDot
+      ? { kind: 'label', point: sameCellPoint }
+      : { kind: 'point', point: sameCellPoint };
+  }
+  if (overlappingTarget) {
+    var overlapRow = mkRow('4px');
+    var overlapName = overlappingTarget.deco
+      ? (DECO_NAMES[overlappingTarget.deco.type] || 'блок')
+      : overlappingTarget.kind === 'label' ? 'подпись' : 'точка';
+    var overlapButton = mkBtn('Открыть меню: ' + overlapName, '#e3f2fd', '#0d47a1', function () {
+      hideDeleteLayer();
+      showDeleteFor(overlappingTarget, cx, cy);
+    });
+    overlapButton.style.flex = '1';
+    overlapRow.appendChild(overlapButton);
+    wrapper.appendChild(overlapRow);
+  }
+
   if (target.deco && ['command','installer','group'].includes(target.deco.type)) {
     row1.appendChild(mkBtn('Активировать', '#c2185b', '#fff', () => {
       const dec = target.deco;
@@ -6141,8 +6194,10 @@ function attachTooltip(btn, text, delay) {
 }
 var toolNames = {
   'arrow-up': 'Стрелка вверх', 'arrow-down': 'Стрелка вниз', 'arrow-left': 'Стрелка влево', 'arrow-right': 'Стрелка вправо',
-  'arrow-diag': 'Стрелка для отрезка', 'point': 'Точка', 'dots': 'Троеточие', 'square': 'Квадрат', 'circle': 'Круг', 'triangle': 'Треугольник',
+  'arrow-diag': 'Стрелка для отрезка', 'point': 'Точка', 'dots': 'Троеточие', 'dots-9': 'Девять точек', 'square': 'Квадрат', 'circle': 'Круг', 'triangle': 'Треугольник',
+  'star': 'Пятиконечная звезда', 'diamond': 'Ромб', 'plus': 'Плюс', 'right-triangle': 'Прямоугольный треугольник',
   'stick-vert': 'Вертикальная палка', 'stick-horiz': 'Горизонтальная палка', 'text': 'Создать текст',
+  'rotate': 'Вращение',
   'button': 'Кнопка', 'wire': 'Провод', 'inverter': 'Инвертирующий блок', 'memory': 'Блок памяти', 'installer': 'Установщик блоков', 'group': 'Группы блоков', 'command': 'Командный блок', 'world': 'Мировой триггер', 'select': 'Выделение', 'color': 'Цвета объектов'
 };
 var tabNames = { tools: 'Инструменты', triggers: 'Триггеры и действия', custom: 'Создать свои объекты' };
@@ -6377,6 +6432,7 @@ function cmdSelector(v) {
 
 const CMD_TYPES = new Map([
   ['точка', 'point'], ['линия', 'segment'], ['текст', 'text'], ['кнопка', 'button'],
+  ['звезда', 'star'],
   ['провод', 'wire'], ['инвертор', 'inverter'], ['блок-памяти', 'memory'], ['память', 'memory'], ['команда', 'command'], ['командный-блок', 'command'],
   ['группа', 'group'], ['установщик', 'installer']
 ]);
@@ -8113,7 +8169,8 @@ const CMD_HINT_TYPES = [
   // допустимые синонимы остаются в языке, но не дублируют один объект в списке.
   ['точка', 'point'], ['стрелка-вверх', 'arrow-up'], ['стрелка-вниз', 'arrow-down'],
   ['стрелка-влево', 'arrow-left'], ['стрелка-вправо', 'arrow-right'],
-  ['квадрат', 'square'], ['круг', 'circle'], ['треугольник', 'triangle'],
+  ['квадрат', 'square'], ['круг', 'circle'], ['треугольник', 'triangle'], ['звезда', 'star'], ['ромб', 'diamond'], ['плюс', 'plus'],
+  ['прямоугольный-треугольник', 'right-triangle'], ['9-точек', 'dots-9'],
   ['вертикальная-палка', 'stick-vert'], ['горизонтальная-палка', 'stick-horiz'],
   ['троеточие', 'dots'], ['текст', 'text'], ['кнопка', 'button'], ['провод', 'wire'], ['инвертор', 'inverter'], ['память', 'memory'],
   ['установщик', 'installer'], ['группа', 'group'], ['командный-блок', 'command'],
