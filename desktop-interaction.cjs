@@ -1012,6 +1012,19 @@ a.applyAction({type:'SET_INVERTER_MODE',dec:menuInv,oldMode:false,newMode:true},
 a.applyAction({type:'SET_INVERTER_MODE',dec:menuInv,oldMode:false,newMode:true},'redo'); assert.equal(menuInv.temporaryInversion,true);
 a.applyAction({type:'SET_INVERTER_LINK_MODE',dec:menuInv,oldMode:false,newMode:true},'undo'); assert.equal(menuInv.invertOtherInverters,false);
 a.applyAction({type:'SET_INVERTER_LINK_MODE',dec:menuInv,oldMode:false,newMode:true},'redo'); assert.equal(menuInv.invertOtherInverters,true);
+function inverterMenuTitle(dec) {
+  a.originalShowDeleteFor({kind:'deco',deco:dec},120,120);
+  return walkElements(nodes.get('deleteActions')).find(el=>el.className==='log-title').textContent;
+}
+menuInv._disabledByInverter=false; menuInv.temporaryInversion=false;
+assert.equal(inverterMenuTitle(menuInv),'инвертирующий блок');
+menuInv.temporaryInversion=true;
+assert.equal(inverterMenuTitle(menuInv),'инвертирующий блок (временный)');
+menuInv._disabledByInverter=true;
+assert.equal(inverterMenuTitle(menuInv),'инвертирующий блок (выключенный временный)');
+menuInv.temporaryInversion=false;
+assert.equal(inverterMenuTitle(menuInv),'инвертирующий блок (выключенный постоянный)');
+menuInv._disabledByInverter=false; menuInv.temporaryInversion=true;
 
 // Внешнее управление вновь включает инвертор; отключённый инвертор пропускает сигнал дальше.
 base=freshInverterBoard(); const linkSource=addInverter('inverter',0,0), linkTarget=addInverter('inverter',4,0);

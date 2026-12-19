@@ -5318,8 +5318,12 @@ function showDeleteFor(hit, cx, cy) {
   else if (hit.kind === 'segment') target = { kind: 'segment', segment: hit.segment };
   if (!target) return;
   pendingDelete = target;
-  const name = target.deco ? DECO_NAMES[target.deco.type] : target.segment ?
+  var name = target.deco ? DECO_NAMES[target.deco.type] : target.segment ?
     (target.segment.isWire ? 'Провод' : 'Отрезок') : target.kind === 'label' ? 'Подпись' : 'Точка';
+  if (target.deco && target.deco.type === 'inverter') {
+    if (target.deco._disabledByInverter) name += ' (выключенный ' + (target.deco.temporaryInversion ? 'временный' : 'постоянный') + ')';
+    else if (target.deco.temporaryInversion) name += ' (временный)';
+  }
   const center = objCenter(target.deco || target.segment || target.point);
   const wrapper = beginDeleteMenu(name || 'Объект', fmtXY(center.gx, center.gy));
   const row1 = mkRow();
