@@ -970,7 +970,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instGrpSummary { color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin:6px 0 4px; }
 #instGrpHelp { align-self:center; background:#8e24aa; color:#fff; }
 
-#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); margin:0; width:min(240px,90vw); padding:0 12px 12px; border:1px solid #becbd6; border-radius:12px; box-shadow:0 5px 20px #0003; }
+#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); margin:0; width:min(390px,calc(100vw - 20px)); box-sizing:border-box; padding:0 12px 12px; border:1px solid #becbd6; border-radius:12px; box-shadow:0 5px 20px #0003; }
 #rotationPanel::backdrop { background:transparent; }
 #rotationTitle { margin:0 -12px 10px; padding:8px 12px; background:#ddd; font-weight:700; cursor:grab; touch-action:none; }
 .rotation-controls,.rotation-buttons { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -985,6 +985,17 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #rotationApply { background:#388e3c; color:white; }
 #rotationApply:disabled { opacity:.45; }
 #selectRotate { background:#2196f3; color:white; }
+
+#rotationTitle { display:flex; align-items:center; gap:8px; }
+#rotationClose { margin-left:auto; background:#ffebee; color:#d32f2f; font-size:20px; }
+#rotationPanel button { border:0; border-radius:6px; padding:6px 9px; cursor:pointer; }
+#rotationPresets { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin-top:10px; }
+#rotationPresets button { padding:7px 0; font-size:13px; }
+#rotationPick { background:#ffd54f; color:#302300; margin-right:auto; }
+#rotationPickDone { background:#388e3c; color:white; }
+#rotationPickDone:disabled { opacity:.45; }
+.rotation-controls { justify-content:flex-start; }
+.rotation-controls label { margin-left:auto; }
 </style>
 </head>
 <body>
@@ -1186,13 +1197,21 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 </div>
 
 <dialog id="rotationPanel" aria-labelledby="rotationTitle">
-  <header id="rotationTitle">Вращение</header>
-  <div class="rotation-controls">
-    <div id="rotationDial" aria-hidden="true"><i></i></div>
-    <label>Угол, ° <input id="rotationAngle" type="number" step="any" value="0"></label>
+  <header id="rotationTitle"><span class="log-drag-handle" aria-hidden="true"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></span>Вращение<button id="rotationClose" aria-label="Закрыть вращение">×</button></header>
+  <div id="rotationSettings">
+    <div class="rotation-controls">
+      <div id="rotationDial" aria-hidden="true"><i></i></div>
+      <label>Угол, ° <input id="rotationAngle" type="number" step="any" value="0"></label>
+      <button id="rotationApply">ОК</button>
+    </div>
+    <div id="rotationPresets" aria-label="Готовые углы"><button data-angle="45">45°</button><button data-angle="90">90°</button><button data-angle="135">135°</button><button data-angle="180">180°</button><button data-angle="225">225°</button><button data-angle="270">270°</button><button data-angle="315">315°</button></div>
+    <p id="rotationStatus" role="status"></p>
+    <div class="rotation-buttons"><button id="rotationPick">Выбрать центр вращения</button><button id="rotationCancel">Отмена</button></div>
   </div>
-  <p id="rotationStatus" role="status"></p>
-  <div class="rotation-buttons"><button id="rotationCancel">Отмена</button><button id="rotationApply">ОК</button></div>
+  <div id="rotationPicker" hidden>
+    <span id="rotationHint" role="status"></span>
+    <div class="rotation-buttons"><button id="rotationPickBack">Отмена</button><button id="rotationPickDone">Подтвердить центр</button></div>
+  </div>
 </dialog>
 <div id="selectOverlay">
   <div id="selectActions">
@@ -9646,6 +9665,8 @@ function openRotation(objects, fromSelection) {
   const bounds = cmdBoxForItems(items.map(obj => ({ obj, kind: obj.ax == null ? 'object' : 'segment' })));
   rotationSession = { items, fromSelection, cx:(bounds.x1+bounds.x2)/2, cy:(bounds.y1+bounds.y2)/2, changes:[] };
   if (fromSelection) hideSelectOverlay();
+  $('rotationSettings').hidden = false;
+  $('rotationPicker').hidden = true;
   rotationAngle.value = '0';
   resetFloatingPanel(rotationPanel);
   rotationPanel.showModal();
@@ -9692,6 +9713,9 @@ function refreshRotation() {
   render();
 }
 function drawRotationPreview() {
+  const candidate = rotationSession.candidate;
+  const {cx, cy} = rotationSession;
+  drawPlaceMarker(candidate?.gx ?? cx, candidate?.gy ?? cy, candidate ? candidate.count + '/2' : 'Центр');
   for (const {obj,next} of rotationSession.changes) {
     if (obj.type) drawDecoration({...obj,...next}, false, 0, 0, {forceColor:'#1976d2',opacity:.8});
     else if (obj.ax != null) drawPlainSeg(obj,next.ax,next.ay,next.bx,next.by,'#1976d2',LINE_W,.8);
@@ -9733,7 +9757,7 @@ $('selectRotate').addEventListener('click',()=>{
 makeDraggablePanel(rotationPanel,$('rotationTitle'));
 rotationAngle.addEventListener('input',refreshRotation);
 rotationAngle.addEventListener('keydown',e=>{if(e.key==='Enter') finishRotation(true);});
-rotationPanel.addEventListener('cancel',e=>{e.preventDefault();finishRotation(false);});
+rotationPanel.addEventListener('cancel',e=>{e.preventDefault(); if (rotationSession?.picking) endCenterPick(false); else finishRotation(false);});
 $('rotationCancel').addEventListener('click',()=>finishRotation(false));
 $('rotationApply').addEventListener('click',()=>finishRotation(true));
 function readDial(e) {
@@ -9744,6 +9768,55 @@ function readDial(e) {
 }
 rotationDial.addEventListener('pointerdown',e=>{if(e.button===0){rotationDial.setPointerCapture(e.pointerId);readDial(e);}});
 rotationDial.addEventListener('pointermove',e=>{if(rotationDial.hasPointerCapture(e.pointerId)) readDial(e);});
+
+$('rotationClose').addEventListener('click', () => finishRotation(false));
+$('rotationPresets').addEventListener('click', e => {
+  const button = e.target.closest('button[data-angle]');
+  if (!button) return;
+  rotationAngle.value = button.dataset.angle;
+  refreshRotation();
+});
+$('rotationPick').addEventListener('click', () => {
+  rotationSession.picking = true;
+  rotationSession.candidate = null;
+  $('rotationHint').textContent = 'Дважды нажмите на нужную точку поля.';
+  $('rotationPickDone').disabled = true;
+  $('rotationSettings').hidden = true;
+  $('rotationPicker').hidden = false;
+  $('rotationPickBack').focus();
+  render();
+});
+// A modal dialog receives clicks on its transparent backdrop. Only use clicks
+// over the board, keeping the normal placement and selection tools inactive.
+rotationPanel.addEventListener('click', e => {
+  if (!rotationSession?.picking || e.target !== rotationPanel) return;
+  const bounds = rotationPanel.getBoundingClientRect();
+  if (e.clientX >= bounds.left && e.clientX <= bounds.right &&
+      e.clientY >= bounds.top && e.clientY <= bounds.bottom) return;
+  const {wx, wy} = screenToWorld(e.clientX, e.clientY);
+  const pos = worldToGrid(wx, wy);
+  const count = rotationSession.candidate && samePoint(rotationSession.candidate, pos) ? 2 : 1;
+  rotationSession.candidate = {...pos, count};
+  $('rotationHint').textContent = count === 1 ? '1/2 · Нажмите на эту точку ещё раз.' : '2/2 · Подтвердите выбранный центр.';
+  $('rotationPickDone').disabled = count !== 2;
+  render();
+});
+function endCenterPick(confirm) {
+  const candidate = rotationSession.candidate;
+  if (confirm) {
+    if (candidate?.count !== 2) return;
+    rotationSession.cx = candidate.gx;
+    rotationSession.cy = candidate.gy;
+  }
+  rotationSession.picking = false;
+  rotationSession.candidate = null;
+  $('rotationPicker').hidden = true;
+  $('rotationSettings').hidden = false;
+  $('rotationPick').focus();
+  refreshRotation();
+}
+$('rotationPickBack').addEventListener('click', () => endCenterPick(false));
+$('rotationPickDone').addEventListener('click', () => endCenterPick(true));
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
 var segmentSignalRuntime = ['active', 'full', 'lit', 'pk', '_signalBornAt', '_signalRouteKey'];
