@@ -51,6 +51,7 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
+  getRender:()=>render,setRender(fn){render=fn;},
   objBox,recomputeActive,showInfo,
   applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,
   originalShowDeleteFor:showDeleteFor,
@@ -1002,14 +1003,19 @@ const tempCheck=inverterChecks[0]; const linkedCheck=inverterChecks[1];
 assert(tempCheck && linkedCheck,'the inverter context menu has both mode checkboxes');
 assert(menuNodes.some(el=>el.textContent==='Временное инвертирование'));
 assert(menuNodes.some(el=>el.textContent==='Инвертировать саму работу инвертаторов (работает по проводу от одного инв. к другому)'));
+const normalRender=a.getRender(); let renderRequests=0; a.setRender(()=>{renderRequests++;});
 tempCheck.checked=true; tempCheck.onchange(); assert.equal(menuInv.temporaryInversion,true);
+assert.equal(renderRequests,1,'checking temporary inversion requests an immediate field redraw');
 assert.deepEqual({...a.decoColors(menuInv)},{fill:'#ce93d8',stroke:'#6a1b9a'},'temporary checkbox updates the block colors immediately');
 tempCheck.checked=false; tempCheck.onchange(); assert.equal(menuInv.temporaryInversion,false);
+assert.equal(renderRequests,2,'unchecking temporary inversion requests an immediate field redraw');
 assert.deepEqual({...a.decoColors(menuInv)},{fill:'#fb8c00',stroke:'#a64b00'},'unchecking temporary mode restores the normal colors immediately');
 tempCheck.checked=true; tempCheck.onchange();
+assert.equal(renderRequests,3);
 assert.equal(linkedCheck.checked,false,'inverter link control is off initially');
-linkedCheck.checked=true; linkedCheck.onchange(); assert.equal(menuInv.invertOtherInverters,true);
-linkedCheck.checked=false; linkedCheck.onchange(); assert.equal(menuInv.invertOtherInverters,false);
+linkedCheck.checked=true; linkedCheck.onchange(); assert.equal(menuInv.invertOtherInverters,true); assert.equal(renderRequests,4);
+linkedCheck.checked=false; linkedCheck.onchange(); assert.equal(menuInv.invertOtherInverters,false); assert.equal(renderRequests,5);
+a.setRender(normalRender);
 const sections=walkElements(nodes.get('deleteActions')).filter(el=>el.tagName==='details');
 assert.equal(sections.length,2,'inverter settings appear above the Groups section');
 menuInv.invertOtherInverters=true;

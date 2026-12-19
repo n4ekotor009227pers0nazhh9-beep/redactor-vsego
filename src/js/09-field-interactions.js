@@ -315,6 +315,7 @@ function showDeleteFor(hit, cx, cy) {
       setInverterTemporaryMode(inverter, newMode);
       pushHistory({ type: 'SET_INVERTER_MODE', dec: inverter, oldMode: oldMode, newMode: newMode,
         target: { gx: inverter.gx, gy: inverter.gy } });
+      render();
     };
     inverterSettings.appendChild(temporaryMode.el);
     var linkedInvertersMode = mkCheck('Инвертировать саму работу инвертаторов (работает по проводу от одного инв. к другому)', !!inverter.invertOtherInverters);
@@ -327,6 +328,7 @@ function showDeleteFor(hit, cx, cy) {
       setInverterLinkMode(inverter, newMode);
       pushHistory({ type: 'SET_INVERTER_LINK_MODE', dec: inverter, oldMode: oldMode, newMode: newMode,
         target: { gx: inverter.gx, gy: inverter.gy } });
+      render();
     };
     inverterSettings.appendChild(linkedInvertersMode.el);
   }
