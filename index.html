@@ -1051,7 +1051,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="right-triangle" aria-label="Прямоугольный треугольник"><svg viewBox="0 0 24 24"><polygon points="2,2 2,22 22,22" fill="#cfcfcf" stroke="#666" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="text" aria-label="Создать текст"><span class="tool-text-label">txt</span></button>
     <button class="deco-btn" data-action="select" id="btnSelect" aria-label="Выделение"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M4 16v4h4M16 20h4v-4"/></svg></button>
-    <button class="deco-btn" data-action="rotate" id="btnRotate" aria-label="Вращение"><svg viewBox="0 0 24 24"><path d="M19.2 8.2A8 8 0 1 0 20 12" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round"/><path d="M18.5 3.8 21 9l-5.7.2" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="deco-btn" data-action="rotate" id="btnRotate" aria-label="Вращение"><svg viewBox="0 0 24 24"><path d="M20 12A8 8 0 1 1 17.657 6.343" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round"/><path d="M17.657 2.343v4h-4" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-action="color" id="btnColor" aria-label="Цвета"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="6" stroke-width="1.2"/><circle cx="16" cy="14" r="6" stroke-width="1.2"/><circle cx="12" cy="8" r="6" stroke-width="1.2"/></svg></button>
   </div>
 
@@ -3203,6 +3203,10 @@ function drawGroupMarks(activeRect, off, hideSel) {
   });
   buckets.forEach(function (bk) {
     var left = bk.items.slice().sort(function (p, q) { return p.a.x1 - q.a.x1; });
+    // Wire-to-wire comparisons cannot join group outlines. Keep only the
+    // eligible candidates for wires instead of scanning the entire group.
+    var nonWireIndices = [];
+    left.forEach(function (item, index) { if (!item.isWire) nonWireIndices.push(index); });
     var used = new Array(left.length);
     for (var i = 0; i < left.length; i++) {
       if (used[i]) continue;
@@ -3210,10 +3214,13 @@ function drawGroupMarks(activeRect, off, hideSel) {
       var queue = [left[i]], r = Object.assign({}, left[i].box);
       while (queue.length) {
         var c = queue.pop();
-        for (var j = 0; j < left.length; j++) {
-          if (used[j]) continue;
+        var candidates = c.isWire ? nonWireIndices : null;
+        var candidateCount = candidates ? candidates.length : left.length;
+        for (var ci = 0; ci < candidateCount; ci++) {
+          var j = candidates ? candidates[ci] : ci;
           var n = left[j];
-          if (c.isWire && n.isWire) continue;
+          if (n.a.x1 > c.a.x2 + 1) break;
+          if (used[j]) continue;
           if (Math.max(n.a.x1 - c.a.x2, c.a.x1 - n.a.x2) <= 1 && Math.max(n.a.y1 - c.a.y2, c.a.y1 - n.a.y2) <= 1) {
             used[j] = true; queue.push(n);
             r.x1 = Math.min(r.x1, n.box.x1); r.y1 = Math.min(r.y1, n.box.y1);

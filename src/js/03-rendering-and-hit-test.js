@@ -442,6 +442,10 @@ function drawGroupMarks(activeRect, off, hideSel) {
   });
   buckets.forEach(function (bk) {
     var left = bk.items.slice().sort(function (p, q) { return p.a.x1 - q.a.x1; });
+    // Wire-to-wire comparisons cannot join group outlines. Keep only the
+    // eligible candidates for wires instead of scanning the entire group.
+    var nonWireIndices = [];
+    left.forEach(function (item, index) { if (!item.isWire) nonWireIndices.push(index); });
     var used = new Array(left.length);
     for (var i = 0; i < left.length; i++) {
       if (used[i]) continue;
@@ -449,10 +453,13 @@ function drawGroupMarks(activeRect, off, hideSel) {
       var queue = [left[i]], r = Object.assign({}, left[i].box);
       while (queue.length) {
         var c = queue.pop();
-        for (var j = 0; j < left.length; j++) {
-          if (used[j]) continue;
+        var candidates = c.isWire ? nonWireIndices : null;
+        var candidateCount = candidates ? candidates.length : left.length;
+        for (var ci = 0; ci < candidateCount; ci++) {
+          var j = candidates ? candidates[ci] : ci;
           var n = left[j];
-          if (c.isWire && n.isWire) continue;
+          if (n.a.x1 > c.a.x2 + 1) break;
+          if (used[j]) continue;
           if (Math.max(n.a.x1 - c.a.x2, c.a.x1 - n.a.x2) <= 1 && Math.max(n.a.y1 - c.a.y2, c.a.y1 - n.a.y2) <= 1) {
             used[j] = true; queue.push(n);
             r.x1 = Math.min(r.x1, n.box.x1); r.y1 = Math.min(r.y1, n.box.y1);
