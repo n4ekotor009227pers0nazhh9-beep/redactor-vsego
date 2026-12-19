@@ -2383,7 +2383,7 @@ function recomputeActive() {
       if (hadCharge && (proxNodes(d).some(function (n) { return key(n.gx, n.gy) !== ev.from; }) ||
           (outMap.get(key(d.gx, d.gy)) || []).some(function (s) { return decorations.has(key(s.bx, s.by)) && key(s.bx, s.by) !== ev.from; }))) {
         d._memoryPendingSends++;
-        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
+        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now;
       }
     }
     if (now >= ev.a && now < ev.b) d.isActive = true;
@@ -2494,7 +2494,7 @@ function recomputeActive() {
       var routes = creditIndex < 0 ? [] : allRoutes.filter(function (route) { return route.to !== from; });
       if (!routes.length) { d._memoryPendingSends = 0; d._memoryNextSendAt = null; }
       else {
-        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
+        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now;
         if (now >= d._memoryNextSendAt) {
           var route = routes[(d._memoryRouteIndex || 0) % routes.length];
           d._memoryRouteIndex = ((d._memoryRouteIndex || 0) + 1) % routes.length;

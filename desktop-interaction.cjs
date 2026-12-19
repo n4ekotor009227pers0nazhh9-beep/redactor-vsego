@@ -1198,10 +1198,21 @@ a.recomputeActive(); testNow = memoryBase + 5000; a.recomputeActive();
 assert.equal(savedMemory.memoryCharge, 3, 'connecting an arrow cannot spend previously stored energy');
 assert.equal(savedTarget.isActive, false); assert.equal(savedArrow.active, false);
 const savedButton = memoryNode('button', -1, 0); savedButton.toggleState = true;
-testNow++; a.recomputeActive(); assert.equal(savedMemory.memoryCharge, 4, 'new input adds one charge before release');
-testNow += 1100; a.recomputeActive(); assert.equal(savedMemory.memoryCharge, 3, 'new input releases one earlier charge');
+testNow++; a.recomputeActive(); assert.equal(savedMemory.memoryCharge, 3, 'new input immediately releases one earlier charge');
 assert.equal(savedTarget.isActive, false, 'finite-speed arrow still needs transit time');
 testNow += 900; a.recomputeActive(); assert.equal(savedTarget.isActive, true, 'released charge reaches the arrow target');
+
+memoryBase = freshMemoryBoard();
+const picturedMemory = memoryNode('memory', 0, 0), picturedWire = memoryNode('wire', 4, 0), picturedButton = memoryNode('button', -1, 0);
+picturedMemory.memoryCharge = 1;
+const picturedArrow = addWire(0, 0, 4, 0);
+a.recomputeActive(); picturedButton.toggleState = true; testNow++; a.recomputeActive();
+testNow += 100; a.recomputeActive();
+assert.equal(picturedMemory.memoryCharge, 1, 'a new input releases one earlier charge immediately');
+assert.equal(picturedArrow.active, true, 'the outgoing arrow starts lighting without a one-second wait');
+assert.equal(picturedWire.isActive, false, 'the wire block waits for the arrow travel time');
+testNow += 800; a.recomputeActive();
+assert.equal(picturedWire.isActive, true, 'the blue block receives the memory pulse after transit');
 
 memoryBase = freshMemoryBoard();
 const reproducedMemory = memoryNode('memory', 0, 0), reproducedButton = memoryNode('button', -1, 0);
@@ -1308,7 +1319,7 @@ for (const sourceType of ['button', 'diagonal', 'remote', 'inverter', 'temporary
         assert.equal(gate.memoryCharge, 2);
       } else {
         if (workflow === 'two-inputs') { input.off(); testNow += 1200; a.recomputeActive(); input.on(); }
-        testNow += 1100; a.recomputeActive();
+        testNow += 100; a.recomputeActive();
         const target = a.getDeco(4, 0);
         const sends = workflow !== 'empty-first';
         assert.equal(target.isActive, sends, `${sourceType}/${targetType}/${workflow}: target activity`);
@@ -1337,7 +1348,7 @@ testNow += 2000; a.recomputeActive(); assert.equal(firstMemory.memoryCharge, 1, 
 assert.equal(firstWorld.isActive, false, 'first input does not immediately pass through empty memory');
 firstButton.toggleState = false; testNow++; a.recomputeActive();
 firstButton.toggleState = true; testNow++; a.recomputeActive();
-testNow += 1100; a.recomputeActive(); assert.equal(firstMemory.memoryCharge, 1, 'second input releases exactly one earlier charge');
+testNow += 100; a.recomputeActive(); assert.equal(firstMemory.memoryCharge, 1, 'second input releases exactly one earlier charge');
 assert.equal(firstWorld.isActive, true);
 
 memoryBase = freshMemoryBoard();
@@ -1346,7 +1357,7 @@ nearMemory.memoryCharge = 2; a.recomputeActive(); testNow += 3000; a.recomputeAc
 assert.equal(nearMemory.memoryCharge, 2, 'proximity alone does not drain stored charge');
 assert.equal(nearWorld.isActive, false);
 const nearButton = memoryNode('button', -1, 0); nearButton.toggleState = true;
-testNow++; a.recomputeActive(); testNow += 1100; a.recomputeActive();
+testNow++; a.recomputeActive(); testNow += 100; a.recomputeActive();
 assert.equal(nearMemory.memoryCharge, 2); assert.equal(nearWorld.isActive, true, 'new input triggers nearby output');
 
 memoryBase = freshMemoryBoard();
