@@ -296,7 +296,11 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
     else if (t === 'wire') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
     else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
-    else if (t === 'memory') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">' + (d.memoryCharge || 0) + '</text>';
+    else if (t === 'memory') {
+      var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + d.memoryLimit);
+      var memoryFontSize = Math.max(0.24, 0.46 - Math.max(0, memoryText.length - 3) * 0.025);
+      svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + memoryFontSize + '" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif"' + (memoryText.length > 3 ? ' textLength="0.62" lengthAdjust="spacingAndGlyphs"' : '') + '>' + memoryText + '</text>';
+    }
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
       if (t === 'group') {

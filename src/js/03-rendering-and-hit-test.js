@@ -129,7 +129,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
   } else if (t === 'memory') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
-    var memoryText = String(dec.memoryCharge || 0);
+    var memoryText = String(dec.memoryCharge || 0) + (dec.memoryLimit == null ? '' : '/' + dec.memoryLimit);
     var count = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': Math.max(10, 22 - (memoryText.length - 1) * 2), 'font-weight': 600,
       'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
     if (memoryText.length > 3) { count.setAttribute('textLength', '30'); count.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }

@@ -359,7 +359,7 @@ function showDeleteFor(hit, cx, cy) {
     }
     function memoryNumberRow(label, value, confirm) {
       var row = mkRow('5px'), title = document.createElement('span'), input = document.createElement('input');
-      title.textContent = label; input.type = 'text'; input.value = value;
+      title.textContent = label; title.style.cssText = 'font: 600 12px/1.35 system-ui,sans-serif;color:#333;'; input.type = 'text'; input.value = value;
       input.style.cssText = 'width:90px;min-width:0;padding:5px 7px;border:1px solid #b8c5d3;border-radius:6px;';
       row.style.alignItems = 'center'; title.style.flex = '1';
       var ok = mkBtn('ОК', '#4caf50', '#fff', function () { confirm(input.value.trim(), input); });

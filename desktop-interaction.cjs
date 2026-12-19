@@ -1173,6 +1173,10 @@ assert.equal(pickedMemory.isActive, false);
 assert.equal(pickedWire.isActive, false);
 assert.equal(a.drawDecoration(emptyMemory, false, 0, 0).children[0].getAttribute('fill'), '#4caf50');
 assert.equal(a.drawDecoration(emptyMemory, false, 0, 0).children[1].textContent, '0', 'the field shows its own charge');
+emptyMemory.memoryCharge = 3; emptyMemory.memoryLimit = 12;
+assert.equal(a.drawDecoration(emptyMemory, false, 0, 0).children[1].textContent, '3/12', 'the field shows charge and limit');
+assert.match(a.generateCustomIcon({ points: [], segments: [], decorations: [{ type: 'memory', gx: 0, gy: 0, memoryCharge: 3, memoryLimit: 12 }] }), />3\/12<\/text>/, 'memory thumbnails show charge and limit');
+emptyMemory.memoryCharge = 0; emptyMemory.memoryLimit = null;
 assert.equal(a.decoColors({ ...emptyMemory, isActive: true }, false, null).fill, '#a5d6a7', 'receiving charge lights the block green');
 assert.equal(a.decoColors({ ...emptyMemory, isActive: true }, false, null).stroke, '#66bb6a', 'receiving charge lights the border');
 
