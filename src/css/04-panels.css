@@ -328,12 +328,12 @@
 #rotationTitle button { flex:none; width:30px; height:30px; padding:0; font-size:21px; line-height:1; }
 #rotationMinimize { background:#eee; color:#111; }
 #rotationMinimize svg { display:block; width:18px; height:18px; margin:auto; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-#rotationClose { background:#ffebee; color:#c62828; border-radius:50% !important; font:22px/1 Arial,sans-serif !important; }
+#rotationClose { background:#ffebee; color:#c62828; font:22px/1 Arial,sans-serif !important; }
 #rotationClose:hover { background:#ffcdd2; }
 #rotationPresets { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-top:12px; }
 #rotationPresets button { padding:7px 0; background:#eee; color:#000; font-weight:750; }
 #rotationPresets button[aria-pressed="true"] { background:#d6d6d6; color:#000; }
-#rotationPick { background:#ffd54f; color:#302300; margin-right:auto; font-weight:750; }
+#rotationPanel #rotationPick { background:#ffd54f; color:#302300; margin-right:auto; font-weight:800; }
 #rotationCancel,#rotationPickBack { background:#eee; color:#000; font-weight:750; }
 #rotationPickDone { background:#43a047; color:white; }
 #rotationPickDone:disabled { opacity:.45; }
