@@ -77,6 +77,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
     object.temporaryInversion = raw.temporaryInversion === true;
     object.invertOtherInverters = raw.invertOtherInverters === true;
   }
+  if (object.type === 'memory') object.memoryCharge = Number.isSafeInteger(raw.memoryCharge) && raw.memoryCharge >= 0 ? raw.memoryCharge : 0;
   if (object.type === 'command') {
     object.code = buildString(raw.code, 200000) ?? '';
     object.commandSafe = raw.commandSafe === true;
@@ -241,7 +242,7 @@ function pasteConstruction(source, dx, dy) {
   placed.points.forEach(object => points.set(key(object.gx, object.gy), object));
   placed.decorations.forEach(object => decorations.set(key(object.gx, object.gy), object));
   segments.push(...placed.segments);
-  placed.decorations.forEach(object => { if (object.type === 'wire' || object.type === 'inverter') splitAutoWiresAtBlock(object); });
+  placed.decorations.forEach(object => { if (object.type === 'wire' || object.type === 'inverter' || object.type === 'memory') splitAutoWiresAtBlock(object); });
   sanitizeGroups();
   const after = cmdCapture(cmdBoard()), previousLast = lastPlaced;
   const first = placed.points[0] || placed.decorations[0] || placed.segments[0];

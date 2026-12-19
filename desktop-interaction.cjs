@@ -1129,6 +1129,71 @@ assert.equal(a.getDeco(0,0).isActive,true,'releasing the new input restores the 
 a.restoreBoardForTest(inverterBoardSnapshot);
 console.log('PASS: inverter audit — 35+ signal scenarios for holds, one-second pulses, release, delayed wires, proximity, chains, loops, temporary mode, menu/history, drag geometry and cached steady-state load.');
 
+const memoryBoardSnapshot = a.snapshotBoard();
+assert.match(html, /data-deco="memory" aria-label="Блок памяти"/, 'the inventory includes the memory block');
+assert.match(mainCss, /\.deco-btn\[data-deco="memory"\]\s*\{\s*background:\s*#bbdefb;/, 'the memory inventory tile has the blue electrical background');
+function freshMemoryBoard() { a.clearBoardForTest(); testNow += 10000; return testNow; }
+function memoryNode(type, gx, gy) { const d = a.newDeco(type, gx, gy); a.setDeco(d); return d; }
+let memoryBase = freshMemoryBoard();
+const emptyMemory = memoryNode('memory', 0, 0), emptyTarget = memoryNode('wire', 1, 0);
+a.recomputeActive(); assert.equal(emptyMemory.memoryCharge, 0); assert.equal(emptyTarget.isActive, false);
+assert.equal(a.drawDecoration(emptyMemory, false, 0, 0).children[0].getAttribute('fill'), '#4caf50');
+assert.equal(a.drawDecoration(emptyMemory, false, 0, 0).children[1].textContent, '0', 'the field shows its own charge');
+assert.equal(a.decoColors({ ...emptyMemory, isActive: true }, false, null).fill, '#a5d6a7', 'receiving charge lights the block green');
+assert.equal(a.decoColors({ ...emptyMemory, isActive: true }, false, null).stroke, '#66bb6a', 'receiving charge lights the border');
+
+memoryBase = freshMemoryBoard();
+const stored = memoryNode('memory', 0, 0), heldSource = memoryNode('button', -1, 0); heldSource.toggleState = true;
+a.recomputeActive(); assert.equal(stored.memoryCharge, 1); assert.equal(stored.isActive, true);
+testNow = memoryBase + 5000; a.recomputeActive(); assert.equal(stored.memoryCharge, 1, 'a held input gives one charge');
+heldSource.toggleState = false; testNow++; a.recomputeActive();
+testNow += 1100; a.recomputeActive(); assert.equal(stored.isActive, false);
+heldSource.toggleState = true; testNow++; a.recomputeActive(); assert.equal(stored.memoryCharge, 2, 'a new activation adds one charge');
+assert.equal(a.makeDeco(a.snapDeco(stored), 5, 5, 0, 0).memoryCharge, 2, 'copy preserves the stored count');
+assert.equal(a.readConstruction(a.makeConstructionCode()).decorations.find(d => d.type === 'memory').memoryCharge, 2, 'construction export preserves the count');
+
+memoryBase = freshMemoryBoard();
+const concurrent = memoryNode('memory', 0, 0);
+memoryNode('button', -1, 0).toggleState = true; memoryNode('button', 1, 0).toggleState = true;
+a.recomputeActive(); assert.equal(concurrent.memoryCharge, 2, 'simultaneous sources each add one charge');
+
+memoryBase = freshMemoryBoard();
+const sender = memoryNode('memory', 0, 0), receiver = memoryNode('memory', 1, 0);
+memoryNode('button', -1, 0).toggleState = true;
+a.recomputeActive(); assert.equal(sender.memoryCharge, 1); assert.equal(receiver.memoryCharge, 0);
+testNow = memoryBase + 1100; a.recomputeActive();
+assert.equal(sender.memoryCharge, 0, 'sending spends one stored charge');
+assert.equal(receiver.memoryCharge, 1, 'a nearby memory block receives the packet');
+testNow += 5000; a.recomputeActive(); assert.equal(receiver.memoryCharge, 1, 'the packet is not counted again on redraw');
+
+memoryBase = freshMemoryBoard();
+const arrowMemory = memoryNode('memory', 0, 0), arrowTarget = memoryNode('world', 4, 0);
+memoryNode('button', -1, 0).toggleState = true; addWire(0, 0, 4, 0);
+a.recomputeActive(); testNow = memoryBase + 1100; a.recomputeActive();
+assert.equal(arrowMemory.memoryCharge, 0); assert.equal(arrowTarget.isActive, false);
+testNow = memoryBase + 2000; a.recomputeActive(); assert.equal(arrowTarget.isActive, true, 'the memory arrow delivers a delayed pulse');
+
+memoryBase = freshMemoryBoard();
+const inverterMemory = memoryNode('memory', 0, 0); memoryNode('inverter', -1, 0);
+a.recomputeActive(); testNow = memoryBase + 100; a.recomputeActive();
+assert.equal(inverterMemory.memoryCharge, 1, 'an inverter activation gives one charge');
+testNow = memoryBase + 5000; a.recomputeActive(); assert.equal(inverterMemory.memoryCharge, 1, 'a permanent inverter does not add charges every frame');
+const inverterControl = memoryNode('button', -2, 0); inverterControl.toggleState = true;
+testNow++; a.recomputeActive(); inverterControl.toggleState = false;
+testNow += 100; a.recomputeActive(); testNow += 100; a.recomputeActive();
+assert.equal(inverterMemory.memoryCharge, 2, 'reactivating the inverter adds one new charge');
+
+memoryBase = freshMemoryBoard();
+const cycleInput = memoryNode('button', 0, 1), loopMemory = memoryNode('memory', 2, 1);
+memoryNode('wire', 0, 0); memoryNode('wire', 2, 0);
+addWire(0, 0, 2, 0); addWire(2, 0, 0, 0); cycleInput.pulse = true;
+a.recomputeActive(); cycleInput.pulse = false;
+testNow = memoryBase + 100; a.recomputeActive();
+testNow = memoryBase + 450; a.recomputeActive(); assert.equal(loopMemory.memoryCharge, 1);
+testNow = memoryBase + 1250; a.recomputeActive(); assert.equal(loopMemory.memoryCharge, 2, 'separate loop packets accumulate');
+a.restoreBoardForTest(memoryBoardSnapshot);
+console.log('PASS: memory block audit — empty, held, repeated, simultaneous, transferred, delayed, inverter and loop signals.');
+
 // Те же положительные строки исполняются интерпретатором в предпросмотре.
 // Это проверяет не только грамматику, но и маршрутизацию каждой формы до
 // runtime: селекторы, параметры, ветвления, циклы, шаблоны и вывод.

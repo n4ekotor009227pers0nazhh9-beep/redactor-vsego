@@ -45,6 +45,7 @@ function snapDeco(d) {
     o.temporaryInversion = !!d.temporaryInversion;
     o.invertOtherInverters = !!d.invertOtherInverters;
   }
+  if (d.type === 'memory') o.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -64,10 +65,12 @@ function makeDeco(s, x, y, dx, dy) {
     nd.temporaryInversion = !!s.temporaryInversion;
     nd.invertOtherInverters = !!s.invertOtherInverters;
   }
+  if (s.type === 'memory') nd.memoryCharge = Math.max(0, Math.floor(s.memoryCharge || 0));
   return nd;
 }
 function triggerIsConfigured(d) {
   if (!TRIGGER_TYPES.includes(d.type)) return false;
+  if (d.type === 'memory') return false;
   if (d.name || d.groups?.length) return true;
   if (d.type === 'command') return !!d.commandSafe || String(d.code || '').split('\n').some(line => cmdStripComment(line));
   if (d.type === 'installer') return !!(d.tg || d.item);
@@ -81,6 +84,7 @@ function newDeco(type, gx, gy) {
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
+  if (type === 'memory') d.memoryCharge = 0;
   return d;
 }
 
@@ -136,7 +140,7 @@ function wireCrossesNewBlock(s, block) {
     Math.hypot(s.bx - block.gx, s.by - block.gy) >= 0.9;
 }
 function splitAutoWiresAtBlock(block, ownedSegments, replacedSegments) {
-  if (!block || (block.type !== 'wire' && block.type !== 'inverter')) return [];
+  if (!block || (block.type !== 'wire' && block.type !== 'inverter' && block.type !== 'memory')) return [];
   var pieces = [];
   segments.slice().forEach(function (s) {
     if (!wireCrossesNewBlock(s, block)) return;
@@ -276,6 +280,7 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
     else if (t === 'wire') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
     else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
+    else if (t === 'memory') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">' + (d.memoryCharge || 0) + '</text>';
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
       if (t === 'group') {
@@ -379,7 +384,7 @@ function placeCustomCore(gx, gy, tpl) {
     var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
-  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter' || d.type === 'memory') splitAutoWiresAtBlock(d, aS, replacedSegments); });
   return { aP: aP, aS: aS, aD: aD, replacedSegments: replacedSegments };
 }
 function placeCustomAtGrid(gx, gy, tpl) {
@@ -416,7 +421,7 @@ function installItem(item, gx, gy) {
       if (item.type === 'text' && item.text != null && item.text !== '') nd0.text = item.text;
       if (item.groups) nd0.groups = knownGroups(item.groups);
       decorations.set(k, nd0); ok = true;
-      if (item.type === 'wire' || item.type === 'inverter') splitAutoWiresAtBlock(nd0);
+      if (item.type === 'wire' || item.type === 'inverter' || item.type === 'memory') splitAutoWiresAtBlock(nd0);
     }
   } else if (item.kind === 'custom' && item.tpl) {
     var r = placeCustomCore(gx, gy, item.tpl);

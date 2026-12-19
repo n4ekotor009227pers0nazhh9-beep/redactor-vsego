@@ -52,7 +52,7 @@ function handleTap(cx, cy) {
     }
     if (wireEndDeco) {
       var he = hitTestAll(cx, cy);
-      if (he && he.deco && (he.deco.type === 'wire' || he.deco.type === 'inverter')) connectWires(he.deco, wireEndDeco);
+      if (he && he.deco && (he.deco.type === 'wire' || he.deco.type === 'inverter' || he.deco.type === 'memory')) connectWires(he.deco, wireEndDeco);
       else { wireEndDeco = null; render(); }
       return;
     }
@@ -97,7 +97,7 @@ function handleTap(cx, cy) {
     if (!segmentExists(firstPoint, secondPoint)) {
       // отрезок поставлен точками НА два узла провода (блок/установщик/группа): считаем это попыткой создать стрелку МЕЖДУ ними
       var wa = decorations.get(key(firstPoint.gx, firstPoint.gy)), wb = decorations.get(key(secondPoint.gx, secondPoint.gy));
-      if (wa && wb && isNode(wa.type) && isNode(wb.type) && (wa.type === 'wire' || wa.type === 'inverter' || wb.type === 'wire' || wb.type === 'inverter')) {
+      if (wa && wb && isNode(wa.type) && isNode(wb.type) && (wa.type === 'wire' || wa.type === 'inverter' || wa.type === 'memory' || wb.type === 'wire' || wb.type === 'inverter' || wb.type === 'memory')) {
         var fp = firstPoint, sp = secondPoint;
         firstPoint = null; secondPoint = null;
         startArrowSession(fp, sp, wa, wb);
@@ -224,7 +224,7 @@ function showDeleteFor(hit, cx, cy) {
     wireSettings.appendChild(c4.el);
   }
 
-  if (target.kind === 'decoration' && (target.deco.type === 'wire' || target.deco.type === 'inverter')) {
+  if (target.kind === 'decoration' && (target.deco.type === 'wire' || target.deco.type === 'inverter' || target.deco.type === 'memory')) {
     var wd = target.deco, rw = mkRow('4px'), wb;
     if (wireStartDeco && wireStartDeco !== wd) {
       wb = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, wd); });

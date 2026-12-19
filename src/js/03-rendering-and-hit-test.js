@@ -75,11 +75,12 @@ function decoColors(dec, selected, fc) {
     return { fill: SEL_COLOR, stroke: SEL_COLOR };
   }
   if (fc) {
-    if (t === 'button' || t === 'wire' || t === 'inverter') return { fill: '#666', stroke: fc };
+    if (t === 'button' || t === 'wire' || t === 'inverter' || t === 'memory') return { fill: '#666', stroke: fc };
     return { fill: fc, stroke: fc };
   }
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
+  if (t === 'memory') return dec.isActive ? { fill: MEMORY_ON_FILL, stroke: MEMORY_ON_STROKE } : { fill: dec.color || MEMORY_FILL, stroke: dec.strokeColor || MEMORY_STROKE };
   if (t === 'inverter') {
     if (dec._disabledByInverter) return { fill: INVERTER_DISABLED_FILL, stroke: INVERTER_DISABLED_STROKE };
     return dec.temporaryInversion
@@ -125,6 +126,13 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 15, fill: col.fill }));
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+  } else if (t === 'memory') {
+    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    var memoryText = String(dec.memoryCharge || 0);
+    var count = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': Math.max(10, 22 - (memoryText.length - 1) * 2), 'font-weight': 600,
+      'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
+    if (memoryText.length > 3) { count.setAttribute('textLength', '30'); count.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+    count.textContent = memoryText; g.appendChild(count);
   } else if (t === 'inverter') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 5 }));
     var mark = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 22, 'font-weight': 600,
@@ -577,7 +585,7 @@ function distToSegment(px, py, ax, ay, bx, by) {
 }
 function decoHitTestAt(dec, wx, wy) {
   if (dec.type === 'text') { var b = decoTextBounds(dec); return wx >= b.x1 && wx <= b.x2 && wy >= b.y1 && wy <= b.y2; }
-  var half = dec.type === 'wire' || dec.type === 'inverter' ? 22 : CELL / 2;
+  var half = dec.type === 'wire' || dec.type === 'inverter' || dec.type === 'memory' ? 22 : CELL / 2;
   return Math.abs(wx - dec.gx * CELL) <= half && Math.abs(wy - dec.gy * CELL) <= half;
 }
 function labelHit(wx, wy) {

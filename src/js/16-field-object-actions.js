@@ -171,7 +171,7 @@ function moveFieldObject(target, dx, dy) {
     }
     Object.assign(moved, { gx, gy });
     collection.set(newKey, moved);
-    if (target.deco && (moved.type === 'wire' || moved.type === 'inverter')) splitAutoWiresAtBlock(moved);
+    if (target.deco && (moved.type === 'wire' || moved.type === 'inverter' || moved.type === 'memory')) splitAutoWiresAtBlock(moved);
     selectedLabelKey = selectedDecoKey = null;
   }
   const after = cmdCapture(cmdBoard());

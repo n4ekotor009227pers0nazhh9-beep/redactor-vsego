@@ -23,7 +23,8 @@ var INF = Infinity, MAX_EVENTS = 40000;
 var LIBRARY_SIZE = 179;
 var CELL_TYPES = [];
 var COLOR_PROPS = ['color', 'strokeColor', 'labelColor', 'labelStrokeColor'];
-var TRIGGER_TYPES = ['button', 'wire', 'inverter', 'installer', 'group', 'command', 'world'];
+var TRIGGER_TYPES = ['button', 'wire', 'inverter', 'memory', 'installer', 'group', 'command', 'world'];
+var MEMORY_FILL = '#4caf50', MEMORY_STROKE = '#1b5e20', MEMORY_ON_FILL = '#a5d6a7', MEMORY_ON_STROKE = '#66bb6a';
 var CMD_FILL = '#d9692f', CMD_STROKE = '#b8561a';
 var WORLD_TRIGGER_FILL = '#ec407a', WORLD_TRIGGER_STROKE = '#ad1457';
 var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b','#039be5','#1e88e5',
@@ -31,7 +32,7 @@ var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b'
 var DECO_NAMES = {
   'arrow-up': 'стрелка вверх', 'arrow-down': 'стрелка вниз', 'arrow-left': 'стрелка влево', 'arrow-right': 'стрелка вправо',
   'dots': 'троеточие', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
-  'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок',
+  'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок', 'memory': 'блок памяти',
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
 var LW_ICON = LINE_W / CELL, R_ICON = PT_R / CELL, ARROW_LW_ICON = 3.5 / CELL, DOTS_R_ICON = 4.5 / CELL;
@@ -81,7 +82,7 @@ function safeClone(obj) {
   if (typeof structuredClone === 'function') { try { return structuredClone(obj); } catch (_) {} }
   return JSON.parse(JSON.stringify(obj));
 }
-function isNode(t) { return t === 'wire' || t === 'inverter' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
+function isNode(t) { return t === 'wire' || t === 'inverter' || t === 'memory' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
 
 /* ===== СОСТОЯНИЕ ===== */
 var points = new Map(), segments = [], decorations = new Map();
@@ -209,6 +210,7 @@ function decoLogColor(t) {
   if (t.indexOf('arrow') === 0) return '#ff5252';
   if (t === 'button' || t === 'wire' || t === 'installer' || t === 'group') return '#2196f3';
   if (t === 'inverter') return INVERTER_FILL;
+  if (t === 'memory') return MEMORY_FILL;
   if (t === 'world') return WORLD_TRIGGER_FILL;
   return '#fbc02d';
 }

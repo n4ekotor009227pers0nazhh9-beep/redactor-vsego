@@ -32,7 +32,7 @@ var toolNames = {
   'arrow-up': 'Стрелка вверх', 'arrow-down': 'Стрелка вниз', 'arrow-left': 'Стрелка влево', 'arrow-right': 'Стрелка вправо',
   'arrow-diag': 'Стрелка для отрезка', 'point': 'Точка', 'dots': 'Троеточие', 'square': 'Квадрат', 'circle': 'Круг', 'triangle': 'Треугольник',
   'stick-vert': 'Вертикальная палка', 'stick-horiz': 'Горизонтальная палка', 'text': 'Создать текст',
-  'button': 'Кнопка', 'wire': 'Провод', 'inverter': 'Инвертирующий блок', 'installer': 'Установщик блоков', 'group': 'Группы блоков', 'command': 'Командный блок', 'world': 'Мировой триггер', 'select': 'Выделение', 'color': 'Цвета объектов'
+  'button': 'Кнопка', 'wire': 'Провод', 'inverter': 'Инвертирующий блок', 'memory': 'Блок памяти', 'installer': 'Установщик блоков', 'group': 'Группы блоков', 'command': 'Командный блок', 'world': 'Мировой триггер', 'select': 'Выделение', 'color': 'Цвета объектов'
 };
 var tabNames = { tools: 'Инструменты', triggers: 'Триггеры и действия', custom: 'Создать свои объекты' };
 document.querySelectorAll('.deco-btn[data-deco], .deco-btn[data-action]').forEach(function (btn) {

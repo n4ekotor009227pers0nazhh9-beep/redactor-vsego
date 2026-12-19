@@ -91,7 +91,7 @@ function applyMove(gdx, gdy) {
   var nd = new Map(); decorations.forEach(function (v) { nd.set(key(v.gx, v.gy), v); }); decorations = nd;
   var splitSegments = [], replacedSegments = [];
   mD.forEach(function (r) {
-    if (r.obj.type === 'wire' || r.obj.type === 'inverter') splitAutoWiresAtBlock(r.obj, splitSegments, replacedSegments);
+    if (r.obj.type === 'wire' || r.obj.type === 'inverter' || r.obj.type === 'memory') splitAutoWiresAtBlock(r.obj, splitSegments, replacedSegments);
   });
   if (mP.length || mS.length || mD.length) {
     var ctr = mP.length ? objCenter(mP[0].obj) : (mD.length ? objCenter(mD[0].obj) : objCenter(mS[0].obj));
@@ -178,7 +178,7 @@ pasteInsert.addEventListener('click', function (e) {
     var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
-  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter' || d.type === 'memory') splitAutoWiresAtBlock(d, aS, replacedSegments); });
   if (aP.length || aS.length || aD.length) {
     var ctr = aP.length ? objCenter(aP[0]) : (aD.length ? objCenter(aD[0]) : objCenter(aS[0]));
     if (pendingPaste.singleObject) {
@@ -239,16 +239,16 @@ function exitCycle(d) {
 }
 function connectWires(a, b) {
   if (!a || !b || a === b) { wireStartDeco = null; wireEndDeco = null; render(); return; }
-  if ((a.type !== 'wire' && a.type !== 'inverter') || !isNode(b.type)) {
+  if ((a.type !== 'wire' && a.type !== 'inverter' && a.type !== 'memory') || !isNode(b.type)) {
     wireStartDeco = null; wireEndDeco = null; render();
-    showInfo('Нельзя', 'Провод можно вести от блока провода или инвертора к синему блоку или триггеру.'); return;
+    showInfo('Нельзя', 'Провод можно вести от блока провода, инвертора или блока памяти к другому блоку или триггеру.'); return;
   }
   if (wireExists(a.gx, a.gy, b.gx, b.gy)) {
     wireStartDeco = null; wireEndDeco = null; render();
     showInfo('Уже есть', 'Такой провод уже проведён.'); return;
   }
   var ws = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, isWire: true, arrowA: false, arrowB: true,
-             color: a.type === 'inverter' ? null : a.color || null, strokeColor: a.type === 'inverter' ? null : a.strokeColor || null, speedInf: false, active: false, groups: [] };
+             color: a.type === 'inverter' || a.type === 'memory' ? null : a.color || null, strokeColor: a.type === 'inverter' || a.type === 'memory' ? null : a.strokeColor || null, speedInf: false, active: false, groups: [] };
   segments.push(ws);
   pushHistory({ type: 'ADD', points: [], segments: [ws], decos: [], target: { gx: (ws.ax + ws.bx) / 2, gy: (ws.ay + ws.by) / 2 } });
   wireStartDeco = null; wireEndDeco = null;
@@ -279,14 +279,14 @@ function setArrowChoice(n) {
   var a = n === 1 ? s.p1 : s.p2, b = n === 1 ? s.p2 : s.p1, startBlock = n === 1 ? s.b1 : s.b2;
   s.choice = n;
   s.seg.ax = a.gx; s.seg.ay = a.gy; s.seg.bx = b.gx; s.seg.by = b.gy;
-  s.seg.color = startBlock.type === 'inverter' ? null : startBlock.color || null;
-  s.seg.strokeColor = startBlock.type === 'inverter' ? null : startBlock.strokeColor || null;
+  s.seg.color = startBlock.type === 'inverter' || startBlock.type === 'memory' ? null : startBlock.color || null;
+  s.seg.strokeColor = startBlock.type === 'inverter' || startBlock.type === 'memory' ? null : startBlock.strokeColor || null;
   arrowPick1.classList.toggle('active', n === 1);
   arrowPick2.classList.toggle('active', n === 2);
   render();
 }
 function startArrowSession(fp, sp, b1, b2) {
-  var valid = [b1.type === 'wire' || b1.type === 'inverter', b2.type === 'wire' || b2.type === 'inverter'];
+  var valid = [b1.type === 'wire' || b1.type === 'inverter' || b1.type === 'memory', b2.type === 'wire' || b2.type === 'inverter' || b2.type === 'memory'];
   var first = valid[0] ? 1 : 2;
   var ws = { ax: fp.gx, ay: fp.gy, bx: sp.gx, by: sp.gy, isWire: true, arrowA: false, arrowB: true,
              color: null, strokeColor: null, speedInf: false, active: false, groups: [] };

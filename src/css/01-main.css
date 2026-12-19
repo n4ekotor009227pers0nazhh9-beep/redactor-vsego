@@ -63,6 +63,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="text"] .tool-text-label { color: #111; font-size: 28px; font-weight: 600; letter-spacing: 0; line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="inverter"] { background: #bbdefb; }
+.deco-btn[data-deco="memory"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-deco="world"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
