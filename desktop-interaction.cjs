@@ -4,6 +4,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const mainCss = fs.readFileSync(path.join(__dirname, 'src/css/01-main.css'), 'utf8');
+assert.match(mainCss,/\.deco-btn\[data-deco="inverter"\]\s*\{\s*background:\s*#bbdefb;/,'the inverter inventory tile shares the blue button/wire background');
+assert.match(mainCss,/\.info-box\.compact\s*\{[^}]*width:\s*fit-content/,'compact info dialogs size to their contents');
 let code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(code);
 class Element {
@@ -35,6 +38,8 @@ class Element {
   set innerHTML(v){this.children=[];this._html=v;} get innerHTML(){return this._html||'';}
 }
 const nodes = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
+const infoBoxNode = new Element();
+nodes.get('infoModal').querySelector = selector => selector === '.info-box' ? infoBoxNode : new Element();
 for (const m of code.matchAll(/\$\('([^']+)'\)/g)) assert(nodes.has(m[1]),'Missing DOM ID '+m[1]);
 let modal = null, timerId = 0;
 let testNow = 0;
@@ -46,7 +51,7 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
-  objBox,recomputeActive,
+  objBox,recomputeActive,showInfo,
   applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,
   originalShowDeleteFor:showDeleteFor,
   openContextMenu:(hit,cx=120,cy=120)=>showDeleteFor(hit,cx,cy),
@@ -61,6 +66,10 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   setPoint(p){points.set(key(p.gx,p.gy),p);},setSegment(s){segments.push(s);},setDeco(d){decorations.set(key(d.gx,d.gy),d);},newDeco,key};})();`);
 vm.runInNewContext(code,context);
 const a=context.api, board=nodes.get('board');
+a.showInfo('Циклов нет','От этой кнопки циклов не обнаружено.');
+assert.equal(infoBoxNode.classList.contains('compact'),true,'the no-cycles dialog uses compact sizing');
+a.showInfo('Копирование','Выделите текст и скопируйте его вручную.');
+assert.equal(infoBoxNode.classList.contains('compact'),false,'other informational dialogs keep their normal layout');
 assert(nodes.has('instGrpListSeparator'));
 assert(nodes.has('instGrpHelp'));
 // Сетка покрывает окно после сдвигов, включая координаты за границей прежнего прямоугольника.

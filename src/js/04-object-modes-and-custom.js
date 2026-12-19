@@ -433,7 +433,11 @@ function deleteAllTemplates() {
   renderCustomPanel();
   pushHistory({ type: 'DELETE_ALL_TEMPLATES', oldSlots: old, target: null });
 }
-function showInfo(title, text) { $('infoTitle').textContent = title; infoText.textContent = text; infoText.scrollTop = 0; infoModal.classList.add('show'); }
+function showInfo(title, text) {
+  $('infoTitle').textContent = title; infoText.textContent = text; infoText.scrollTop = 0;
+  infoModal.querySelector('.info-box').classList.toggle('compact', title === 'Циклов нет');
+  infoModal.classList.add('show');
+}
 function showIdea(title, text) { $('ideaTitle').textContent = title; $('ideaText').textContent = text; $('ideaText').scrollTop = 0; $('ideaModal').classList.add('show'); }
 $('ideaOk').addEventListener('click', function () { $('ideaModal').classList.remove('show'); });
 $('ideaModal').addEventListener('pointerdown', function (e) { if (e.target === $('ideaModal')) $('ideaModal').classList.remove('show'); });
