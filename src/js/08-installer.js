@@ -426,7 +426,7 @@ function renderInvItem(item) {
   card.className = 'inv-item';
   card.type = 'button';
   card.dataset.item = invItemKey(item);
-  const title = itemText(item);
+  const title = cap(itemText(item));
   card.title = title;
   const preview = document.createElement('span');
   preview.className = 'inv-preview';
