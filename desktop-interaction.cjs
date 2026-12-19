@@ -1218,6 +1218,58 @@ assert.equal(reproducedWire.isActive, false);
 assert.equal(reproducedArrow.active, false);
 
 memoryBase = freshMemoryBoard();
+const leftStore = memoryNode('memory', 0, 0), relayBlock = memoryNode('wire', 1, 0), rightStore = memoryNode('memory', 5, 0);
+leftStore.memoryCharge = 1; const leftButton = memoryNode('button', -1, 0);
+a.recomputeActive(); leftButton.toggleState = true; testNow++; a.recomputeActive();
+testNow = memoryBase + 1100; a.recomputeActive();
+leftButton.toggleState = false; testNow++; a.recomputeActive();
+testNow = memoryBase + 2300; a.recomputeActive();
+assert.equal(relayBlock.isActive, false); assert.equal(rightStore.memoryCharge, 0);
+addWire(1, 0, 5, 0);
+a.recomputeActive();
+assert.equal(rightStore.memoryCharge, 0, 'a new arrow cannot carry an already finished memory pulse');
+
+let memoryTopologyCases = 0;
+for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+  for (let initialCharge = 1; initialCharge <= 5; initialCharge++) {
+    for (let distance = 2; distance <= 6; distance++) {
+      memoryBase = freshMemoryBoard();
+      const source = memoryNode('memory', 0, 0);
+      const relay = memoryNode('wire', dx, dy);
+      const destination = memoryNode('memory', dx * (distance + 1), dy * (distance + 1));
+      const sourceButton = memoryNode('button', -dx, -dy);
+      source.memoryCharge = initialCharge;
+      a.recomputeActive();
+      sourceButton.toggleState = true; testNow++; a.recomputeActive();
+      testNow = memoryBase + 1100; a.recomputeActive();
+      sourceButton.toggleState = false; testNow++; a.recomputeActive();
+      testNow = memoryBase + 2300; a.recomputeActive();
+      assert.equal(relay.isActive, false);
+      a.deleteDeco(sourceButton);
+      const newArrow = addWire(dx, dy, dx * (distance + 1), dy * (distance + 1));
+      a.recomputeActive();
+      assert.equal(source.memoryCharge, initialCharge, 'historical input cannot drain stored charge after a new arrow');
+      assert.equal(destination.memoryCharge, 0, 'historical output cannot enter a newly built arrow');
+      assert.equal(newArrow.active, false, 'a newly built arrow cannot glow from an expired pulse');
+      memoryTopologyCases++;
+    }
+  }
+}
+assert.equal(memoryTopologyCases, 100, 'the topology matrix covers one hundred placements');
+
+memoryBase = freshMemoryBoard();
+const oldSource = memoryNode('memory', 0, 0), oldRelay = memoryNode('wire', 1, 0);
+oldSource.memoryCharge = 1; const oldButton = memoryNode('button', -1, 0);
+a.recomputeActive(); oldButton.toggleState = true; testNow++; a.recomputeActive();
+testNow = memoryBase + 1100; a.recomputeActive();
+oldButton.toggleState = false; testNow++; a.recomputeActive();
+testNow = memoryBase + 2300; a.recomputeActive();
+const newRelay = memoryNode('wire', 2, 0), finalMemory = memoryNode('memory', 5, 0);
+addWire(2, 0, 5, 0); a.recomputeActive();
+assert.equal(newRelay.isActive, false, 'a newly placed relay cannot inherit an expired pulse');
+assert.equal(finalMemory.memoryCharge, 0, 'an expired pulse cannot traverse a newly placed relay');
+
+memoryBase = freshMemoryBoard();
 const firstMemory = memoryNode('memory', 0, 0), firstWorld = memoryNode('world', 1, 0), firstButton = memoryNode('button', -1, 0);
 firstButton.toggleState = true; a.recomputeActive();
 testNow += 2000; a.recomputeActive(); assert.equal(firstMemory.memoryCharge, 1, 'first input is stored');
@@ -1284,7 +1336,7 @@ testNow += 10; a.recomputeActive();
 assert.equal(lateMemory.memoryCharge, 0, 'memory placed after a pulse cannot collect it retroactively');
 
 a.restoreBoardForTest(memoryBoardSnapshot);
-console.log('PASS: memory block audit — 17 scenarios for stored charges, fresh inputs, delayed outputs, wire and inverter interactions.');
+console.log('PASS: memory block audit — 100 topology cases plus stored charge, fresh input, delayed output, wire and inverter scenarios.');
 
 // Те же положительные строки исполняются интерпретатором в предпросмотре.
 // Это проверяет не только грамматику, но и маршрутизацию каждой формы до

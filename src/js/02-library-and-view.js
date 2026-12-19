@@ -396,7 +396,11 @@ function recomputeActive() {
   // Когда сигнал уже установился, обычный перерендер интерфейса не должен
   // повторно обходить все маршруты и циклы от постоянно включённых инверторов.
   segments.forEach(function (s) {
-    if (s.isWire) signature.push('w:' + s.ax + ',' + s.ay + '>' + s.bx + ',' + s.by + ':' + !!s.speedInf);
+    if (s.isWire) {
+      var wirePosition = s.ax + ',' + s.ay + '>' + s.bx + ',' + s.by;
+      if (s._signalRouteKey !== wirePosition) { s._signalRouteKey = wirePosition; s._signalBornAt = now; }
+      signature.push('w:' + s.ax + ',' + s.ay + '>' + s.bx + ',' + s.by + ':' + !!s.speedInf);
+    }
   });
   decorations.forEach(function (d) {
     if (d.type === 'button') {
@@ -482,12 +486,14 @@ function recomputeActive() {
       if (!outs) return;
       outs.forEach(function (s) {
         if (memoryRoute && k === sourceKey && (memoryRoute.kind !== 'wire' || key(s.bx, s.by) !== memoryRoute.to)) return;
+        if (end <= s._signalBornAt) return;
+        var wireStart = Math.max(a, s._signalBornAt);
         var T = segTimeMs(s), tk = key(s.bx, s.by), tw = decorations.get(tk);
         if (!s.pk) s.pk = [];
-        s.pk.push([a, end, T]); if (end + T > endT) endT = end + T;
+        s.pk.push([wireStart, end, T]); if (end + T > endT) endT = end + T;
         if (tw && isNode(tw.type)) {
           if (tw.type === 'wire' && clusters.has(tk) && clusters.get(tk) === clusters.get(k)) return;
-          heapPush(heap, { k: tk, a: a + T, b: end + T, from: k });
+          heapPush(heap, { k: tk, a: wireStart + T, b: end + T, from: k });
         }
       });
     }
