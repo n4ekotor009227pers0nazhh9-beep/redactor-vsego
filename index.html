@@ -3720,7 +3720,7 @@ function deleteAllTemplates() {
 }
 function showInfo(title, text) {
   $('infoTitle').textContent = title; infoText.textContent = text; infoText.scrollTop = 0;
-  infoModal.querySelector('.info-box').classList.toggle('compact', title === 'Циклов нет');
+  infoModal.querySelector('.info-box').classList.toggle('compact', title === 'Циклов нет' || title === 'Уже есть');
   infoModal.classList.add('show');
 }
 function showIdea(title, text) { $('ideaTitle').textContent = title; $('ideaText').textContent = text; $('ideaText').scrollTop = 0; $('ideaModal').classList.add('show'); }
