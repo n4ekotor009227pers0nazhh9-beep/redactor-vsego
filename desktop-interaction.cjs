@@ -46,13 +46,14 @@ let testNow = 0;
 const timers = new Map();
 const timerDelays = new Map();
 const document={documentElement:new Element(),getElementById:id=>nodes.get(id)||null,querySelector:s=>s.includes('.modal-overlay.show')?modal:new Element(),querySelectorAll:()=>[],createElement:tag=>Object.assign(new Element(),{tagName:tag}),createElementNS:(ns,tag)=>Object.assign(new Element(),{tagName:tag}),createDocumentFragment:()=>new Element(),createTextNode:t=>({textContent:t}),addEventListener(){}};
-const context={document,innerWidth:1200,innerHeight:800,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem(){},setItem(){}},performance:{now:()=>testNow},requestAnimationFrame:()=>1,setTimeout:(f,ms)=>{const id=++timerId;timers.set(id,f);timerDelays.set(id,ms);return id;},clearTimeout:id=>timers.delete(id),structuredClone,console};
+const storedValues = new Map();
+const context={document,innerWidth:1200,innerHeight:800,window:{innerWidth:1200,innerHeight:800,addEventListener(){},navigator:{}},localStorage:{getItem:k=>storedValues.get(k),setItem:(k,v)=>storedValues.set(k,v)},performance:{now:()=>testNow},requestAnimationFrame:()=>1,setTimeout:(f,ms)=>{const id=++timerId;timers.set(id,f);timerDelays.set(id,ms);return id;},clearTimeout:id=>timers.delete(id),structuredClone,console};
 code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenToWorld,placePanelInViewport,attachTooltip,setupCtrlButton,pointers,
   setHit(fn){hitTestAll=fn;},setMenu(fn){showDeleteFor=fn;},setTemplateMenu(fn){showDeleteForTemplate=fn;},
   renderCustomPanel,customSlots,updatePanelLayout,cmdValidate,runCommandBlock,undo,moveFieldObject,cmdSuggestionsFor,cmdSuggestionsAtCursor,commandLineTokens,cmdColorContext,cmdColorParse,cmdColorFormat,cmdColorRgbToHsv,cmdColorHsvToRgb,cmdColorPointer,cmdOpenColorPicker,cmdCloseColorPicker,pointLinks,readConstruction,makeConstructionCode,pasteConstruction,getLabelOffset,cmdFormatText,triggerIsConfigured,generateCustomIcon,
   getColorSession:()=>cmdColorSession,
   getRender:()=>render,setRender(fn){render=fn;},
-  objBox,recomputeActive,showInfo,
+  objBox,recomputeActive,showInfo,saveState,loadState,
   applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,
   originalShowDeleteFor:showDeleteFor,
   openContextMenu:(hit,cx=120,cy=120)=>showDeleteFor(hit,cx,cy),
@@ -1395,6 +1396,36 @@ const lateMemory = memoryNode('memory', 1, 0);
 testNow += 10; a.recomputeActive();
 assert.equal(lateMemory.memoryCharge, 0, 'memory placed after a pulse cannot collect it retroactively');
 
+memoryBase = freshMemoryBoard();
+const reloadMemory = memoryNode('memory', 0, 0), reloadButton = memoryNode('button', -1, 0);
+reloadMemory.memoryCharge = 3;
+reloadMemory._memoryKey = a.key(0, 0);
+reloadMemory._memorySeen = new Map([['old', 42]]);
+reloadMemory._memoryGlowUntil = 1000000000;
+const reloadArrow = addWire(0, 0, 4, 0);
+reloadArrow._signalBornAt = 999999999;
+reloadArrow._signalRouteKey = '0,0>4,0';
+a.saveState();
+const savedMemoryState = JSON.parse(storedValues.get('setka5_2_v1'));
+assert.equal(savedMemoryState.d.find(d => d.type === 'memory').memoryCharge, 3, 'stored charge survives autosave');
+assert.equal(Object.hasOwn(savedMemoryState.d.find(d => d.type === 'memory'), '_memoryGlowUntil'), false, 'autosave omits the glow timer');
+assert.equal(Object.hasOwn(savedMemoryState.s[0], '_signalBornAt'), false, 'autosave omits the arrow timer');
+const oldMemoryState = savedMemoryState.d.find(d => d.type === 'memory');
+oldMemoryState._memoryKey = a.key(0, 0);
+oldMemoryState._memorySeen = {};
+oldMemoryState._memoryGlowUntil = 1000000000;
+savedMemoryState.s[0]._signalBornAt = 999999999;
+storedValues.set('setka5_2_v1', JSON.stringify(savedMemoryState));
+const beforeReloadClock = testNow;
+testNow = 10;
+a.loadState(); a.recomputeActive();
+const loadedMemory = a.getDeco(0, 0), loadedButton = a.getDeco(-1, 0);
+assert.equal(loadedMemory.memoryCharge, 3);
+assert.equal(loadedMemory.isActive, false, 'old saved glow does not survive page reload');
+loadedButton.toggleState = true; testNow++; a.recomputeActive();
+assert.equal(loadedMemory.memoryCharge, 4, 'the button works after loading an old memory save');
+assert.equal(loadedMemory.isActive, true, 'the new button input lights memory normally');
+testNow = beforeReloadClock;
 a.restoreBoardForTest(memoryBoardSnapshot);
 console.log('PASS: memory block audit — 100 source/receiver/timing interactions, 100 topology regressions, and focused storage, pulse, UI and persistence checks.');
 

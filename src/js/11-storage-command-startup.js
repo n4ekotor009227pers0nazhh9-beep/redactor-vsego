@@ -1,5 +1,8 @@
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
+var segmentSignalRuntime = ['active', 'full', 'lit', 'pk', '_signalBornAt', '_signalRouteKey'];
+var decorationSignalRuntime = ['_on', '_off', '_pt', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'isActive', 'pulse'];
+function clearSignalRuntime(object, fields) { fields.forEach(function (field) { delete object[field]; }); }
 function saveState() {
   if (!saveReady) return;
   try {
@@ -7,12 +10,12 @@ function saveState() {
     points.forEach(function (v) { o.p.push(v); });
     segments.forEach(function (s) {
       var c = Object.assign({}, s);
-      delete c.active; delete c.full; delete c.lit; delete c.pk;
+      clearSignalRuntime(c, segmentSignalRuntime);
       o.s.push(c);
     });
     decorations.forEach(function (d) {
       var c = Object.assign({}, d);
-      ['_on', '_off', '_pt', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', 'isActive', 'pulse'].forEach(function (k) { delete c[k]; });
+      clearSignalRuntime(c, decorationSignalRuntime);
       o.d.push(c);
     });
     localStorage.setItem('setka5_2_v1', JSON.stringify(o));
@@ -30,8 +33,8 @@ function loadState() {
       // сначала собираем всё во временные переменные: если файл повреждён, текущее состояние не пострадает
       var np = new Map(), ns = [], nd = new Map();
       o.p.forEach(function (v) { np.set(key(v.gx, v.gy), v); });
-      o.s.forEach(function (s) { s.active = false; ns.push(s); });
-      o.d.forEach(function (d) { d.isActive = false; nd.set(key(d.gx, d.gy), d); });
+      o.s.forEach(function (s) { clearSignalRuntime(s, segmentSignalRuntime); s.active = false; ns.push(s); });
+      o.d.forEach(function (d) { clearSignalRuntime(d, decorationSignalRuntime); d.isActive = false; nd.set(key(d.gx, d.gy), d); });
       points = np; segments = ns; decorations = nd;
       if (Array.isArray(o.c) && o.c.length <= LIBRARY_SIZE) {
         customSlots = new Array(LIBRARY_SIZE).fill(null);
