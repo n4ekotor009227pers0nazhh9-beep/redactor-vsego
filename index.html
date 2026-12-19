@@ -2400,25 +2400,30 @@ function recomputeActive() {
     return previous.overflow && !d.memoryNoOutput && d.memoryPassOverflow !== false;
   }
   function probeMemoryRoute(route, sourceKey) {
-    var queue = [{ k: route.to, distance: 1 }], seen = new Set(), fallback = { available: true, distance: 0, target: null };
-    while (queue.length) {
-      var step = queue.shift();
+    var queue = [{ k: route.to, distance: 1 }], head = 0, seen = new Set(), best = null, fallbackDistance = 0;
+    while (head < queue.length) {
+      var step = queue[head++];
       if (seen.has(step.k) || step.k === sourceKey) continue;
       seen.add(step.k);
       var node = decorations.get(step.k);
       if (!node) continue;
-      if (node.type === 'memory') {
-        if (node.memoryNoOutput) return { available: false, distance: step.distance, target: node };
-        if (node.memoryLimit == null || node.memoryCharge < node.memoryLimit) return { available: true, distance: step.distance, target: node };
-        if (node.memoryPassOverflow === false) return { available: false, distance: step.distance, target: node };
-      } else if (node.type !== 'wire' && node.type !== 'inverter') {
-        return { available: true, distance: step.distance, target: node };
+      fallbackDistance = Math.max(fallbackDistance, step.distance);
+      var adjacent = [];
+      if (node.type === 'memory' && node.memoryNoOutput) continue;
+      if (node.type === 'memory' && node.memoryLimit != null && node.memoryCharge >= node.memoryLimit && node.memoryPassOverflow === false) continue;
+      proxNodes(node).forEach(function (next) { adjacent.push(key(next.gx, next.gy)); });
+      (outMap.get(step.k) || []).forEach(function (segment) { adjacent.push(key(segment.bx, segment.by)); });
+      adjacent = adjacent.filter(function (nextKey, index, list) { return nextKey !== sourceKey && !seen.has(nextKey) && list.indexOf(nextKey) === index; });
+      // Свободная промежуточная память не делает ветку доступной, если дальше
+      // по ней нет свободного получателя: иначе заряд уходит в заполненный тупик.
+      if (node.type === 'memory' && (node.memoryLimit == null || node.memoryCharge < node.memoryLimit) && !adjacent.length) {
+        if (!best || step.distance > best.distance) best = { available: true, distance: step.distance, target: node };
+      } else if (node.type !== 'wire' && node.type !== 'inverter' && node.type !== 'memory') {
+        if (!best || step.distance > best.distance) best = { available: true, distance: step.distance, target: node };
       }
-      fallback.distance = Math.max(fallback.distance, step.distance);
-      proxNodes(node).forEach(function (next) { queue.push({ k: key(next.gx, next.gy), distance: step.distance + 1 }); });
-      (outMap.get(step.k) || []).forEach(function (segment) { queue.push({ k: key(segment.bx, segment.by), distance: step.distance + 1 }); });
+      adjacent.forEach(function (nextKey) { queue.push({ k: nextKey, distance: step.distance + 1 }); });
     }
-    return fallback;
+    return best || { available: false, distance: fallbackDistance, target: null };
   }
   function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
     if (tEnd <= start) return;
@@ -2816,7 +2821,7 @@ function decoColors(dec, selected, fc) {
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
   if (t === 'memory') {
-    var memoryBlocked = dec.memoryLimit != null && dec.memoryCharge >= dec.memoryLimit && dec.memoryPassOverflow === false;
+    var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
     if (dec.memoryNoOutput) return { fill: '#e53935', stroke: '#8e1b1b' };
     if (memoryBlocked) return { fill: dec.isActive ? MEMORY_ON_FILL : (dec.color || MEMORY_FILL), stroke: '#8e1b1b' };
     return dec.isActive ? { fill: MEMORY_ON_FILL, stroke: MEMORY_ON_STROKE } : { fill: dec.color || MEMORY_FILL, stroke: dec.strokeColor || MEMORY_STROKE };
@@ -2867,10 +2872,10 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
   } else if (t === 'memory') {
-    var memoryBlocked = dec.memoryLimit != null && dec.memoryCharge >= dec.memoryLimit && dec.memoryPassOverflow === false && !dec.memoryNoOutput;
+    var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
     if (memoryBlocked) {
       g.appendChild(mk('rect', { x: -20, y: -20, width: 40, height: 40, rx: 3, fill: col.fill, stroke: '#8e1b1b', 'stroke-width': 3 }));
-      g.appendChild(mk('rect', { x: -17, y: -17, width: 34, height: 34, rx: 2, fill: col.fill, stroke: MEMORY_STROKE, 'stroke-width': 3 }));
+      g.appendChild(mk('rect', { x: -15, y: -15, width: 30, height: 30, rx: 2, fill: col.fill, stroke: MEMORY_STROKE, 'stroke-width': 3 }));
     } else g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
     var memoryText = String(dec.memoryCharge || 0) + (dec.memoryLimit == null ? '' : '/' + dec.memoryLimit);
     var count = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': Math.max(10, 22 - (memoryText.length - 1) * 2), 'font-weight': 600,
@@ -3682,8 +3687,8 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'memory') {
       var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + d.memoryLimit);
       var memoryFontSize = Math.max(0.24, 0.46 - Math.max(0, memoryText.length - 3) * 0.025);
-      var memoryBlocked = d.memoryLimit != null && d.memoryCharge >= d.memoryLimit && d.memoryPassOverflow === false && !d.memoryNoOutput;
-      if (memoryBlocked) svg += '<rect x="' + (x - 0.4167) + '" y="' + (y - 0.4167) + '" width="0.8334" height="0.8334" rx="0.0625" fill="' + f + '" stroke="#8e1b1b" stroke-width="0.0625"/><rect x="' + (x - 0.3542) + '" y="' + (y - 0.3542) + '" width="0.7084" height="0.7084" rx="0.0417" fill="' + f + '" stroke="#1b5e20" stroke-width="0.0625"/>';
+      var memoryBlocked = d.memoryPassOverflow === false && !d.memoryNoOutput;
+      if (memoryBlocked) svg += '<rect x="' + (x - 0.4167) + '" y="' + (y - 0.4167) + '" width="0.8334" height="0.8334" rx="0.0625" fill="' + f + '" stroke="#8e1b1b" stroke-width="0.0625"/><rect x="' + (x - 0.3125) + '" y="' + (y - 0.3125) + '" width="0.625" height="0.625" rx="0.0417" fill="' + f + '" stroke="#1b5e20" stroke-width="0.0625"/>';
       else svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
       svg += '<text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + memoryFontSize + '" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif"' + (memoryText.length > 3 ? ' textLength="0.62" lengthAdjust="spacingAndGlyphs"' : '') + '>' + memoryText + '</text>';
     }
