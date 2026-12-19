@@ -487,6 +487,27 @@ function recomputeActive() {
     if (ev.b !== INF && ev.b + 60 > animUntil) animUntil = ev.b + 60;
     return previous.overflow && !d.memoryNoOutput && d.memoryPassOverflow !== false;
   }
+  function probeMemoryRoute(route, sourceKey) {
+    var queue = [{ k: route.to, distance: 1 }], seen = new Set(), fallback = { available: true, distance: 0, target: null };
+    while (queue.length) {
+      var step = queue.shift();
+      if (seen.has(step.k) || step.k === sourceKey) continue;
+      seen.add(step.k);
+      var node = decorations.get(step.k);
+      if (!node) continue;
+      if (node.type === 'memory') {
+        if (node.memoryNoOutput) return { available: false, distance: step.distance, target: node };
+        if (node.memoryLimit == null || node.memoryCharge < node.memoryLimit) return { available: true, distance: step.distance, target: node };
+        if (node.memoryPassOverflow === false) return { available: false, distance: step.distance, target: node };
+      } else if (node.type !== 'wire' && node.type !== 'inverter') {
+        return { available: true, distance: step.distance, target: node };
+      }
+      fallback.distance = Math.max(fallback.distance, step.distance);
+      proxNodes(node).forEach(function (next) { queue.push({ k: key(next.gx, next.gy), distance: step.distance + 1 }); });
+      (outMap.get(step.k) || []).forEach(function (segment) { queue.push({ k: key(segment.bx, segment.by), distance: step.distance + 1 }); });
+    }
+    return fallback;
+  }
   function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
     if (tEnd <= start) return;
     var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
@@ -590,6 +611,16 @@ function recomputeActive() {
       if (creditIndex < 0 && d.memoryCharge > d._memoryCredits.length && allRoutes.length) creditIndex = d._memoryCredits.length;
       var from = creditIndex < d._memoryCredits.length ? d._memoryCredits[creditIndex] : null;
       var routes = creditIndex < 0 ? [] : allRoutes.filter(function (route) { return route.to !== from; });
+      if (routes.length) {
+        var sourceKey = key(d.gx, d.gy), probedRoutes = routes.map(function (route, index) {
+          var probe = probeMemoryRoute(route, sourceKey);
+          return { route: route, probe: probe, index: index };
+        });
+        var availableRoutes = probedRoutes.filter(function (item) { return item.probe.available; });
+        if (availableRoutes.length) probedRoutes = availableRoutes;
+        probedRoutes.sort(function (a, b) { return b.probe.distance - a.probe.distance || a.index - b.index; });
+        routes = probedRoutes.map(function (item) { return item.route; });
+      }
       if (!routes.length) { d._memoryPendingSends = 0; d._memoryNextSendAt = null; }
       else {
         if (d._memoryNextSendAt == null) d._memoryNextSendAt = now;

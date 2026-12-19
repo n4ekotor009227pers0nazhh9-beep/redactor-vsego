@@ -1476,6 +1476,40 @@ redButton.toggleState = true; testNow++; a.recomputeActive();
 assert.equal(redMemory.memoryCharge, 2); assert.equal(redTarget.isActive, true, 'green mode resumes output on a new impulse');
 
 memoryBase = freshMemoryBoard();
+const blockedVisual = memoryNode('memory', 0, 0);
+blockedVisual.memoryCharge = 10; blockedVisual.memoryLimit = 10; blockedVisual.memoryPassOverflow = false;
+const blockedVisualParts = a.drawDecoration(blockedVisual, false, 0, 0).children;
+assert.equal(blockedVisualParts[0].getAttribute('stroke'), '#8e1b1b', 'full non-passing memory has dark red outer contour');
+assert.equal(blockedVisualParts[1].getAttribute('stroke'), '#1b5e20', 'full non-passing memory keeps dark green inner contour');
+
+memoryBase = freshMemoryBoard();
+const routeSource = memoryNode('memory', 0, 0), routeShortWire = memoryNode('wire', 2, 0), routeLongWire = memoryNode('wire', 0, 2);
+const routeFull = memoryNode('memory', 4, 0), routeOpen = memoryNode('memory', 0, 4), routeButton = memoryNode('button', -1, 0);
+routeFull.memoryCharge = 10; routeFull.memoryLimit = 10; routeFull.memoryPassOverflow = false; routeSource.memoryCharge = 1;
+addWire(0, 0, 2, 0, true); addWire(2, 0, 4, 0, true); addWire(0, 0, 0, 2, true); addWire(0, 2, 0, 4, true);
+a.recomputeActive(); routeButton.toggleState = true; testNow++; a.recomputeActive();
+assert.equal(routeSource.memoryCharge, 1, 'one stored charge is released from the source');
+assert.equal(routeFull.memoryCharge, 10, 'a full non-passing branch is skipped');
+assert.equal(routeOpen.memoryCharge, 1, 'the available branch receives the pulse');
+
+memoryBase = freshMemoryBoard();
+const farSource = memoryNode('memory', 0, 0), nearWire = memoryNode('wire', 2, 0), farWireA = memoryNode('wire', 0, 2), farWireB = memoryNode('wire', 0, 4);
+const nearTarget = memoryNode('memory', 4, 0), farTarget = memoryNode('memory', 0, 6), farButton = memoryNode('button', -1, 0);
+farSource.memoryCharge = 1;
+addWire(0, 0, 2, 0, true); addWire(2, 0, 4, 0, true); addWire(0, 0, 0, 2, true); addWire(0, 2, 0, 4, true); addWire(0, 4, 0, 6, true);
+a.recomputeActive(); farButton.toggleState = true; testNow++; a.recomputeActive();
+assert.equal(farTarget.memoryCharge, 1, 'the farther available branch is preferred');
+assert.equal(nearTarget.memoryCharge, 0, 'the nearer branch waits while the farther branch is available');
+
+memoryBase = freshMemoryBoard();
+const passSource = memoryNode('memory', 0, 0), passWire = memoryNode('wire', 2, 0), passThrough = memoryNode('memory', 4, 0), passEndWire = memoryNode('wire', 6, 0), passEnd = memoryNode('memory', 8, 0), passButton = memoryNode('button', -1, 0);
+passSource.memoryCharge = 1; passThrough.memoryCharge = 5; passThrough.memoryLimit = 5; passThrough.memoryPassOverflow = true;
+addWire(0, 0, 2, 0, true); addWire(2, 0, 4, 0, true); addWire(4, 0, 6, 0, true); addWire(6, 0, 8, 0, true);
+a.recomputeActive(); passButton.toggleState = true; testNow++; a.recomputeActive();
+assert.equal(passThrough.memoryCharge, 5, 'a full pass-through block keeps its charge');
+assert.equal(passEnd.memoryCharge, 1, 'a full pass-through block forwards to a farther available memory');
+
+memoryBase = freshMemoryBoard();
 const reloadMemory = memoryNode('memory', 0, 0), reloadButton = memoryNode('button', -1, 0);
 reloadMemory.memoryCharge = 3;
 reloadMemory.memoryBaseCharge = 2; reloadMemory.memoryLimit = 5; reloadMemory.memoryPassOverflow = false;
