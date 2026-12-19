@@ -499,14 +499,17 @@ function recomputeActive() {
       var adjacent = [];
       if (node.type === 'memory' && node.memoryNoOutput) continue;
       if (node.type === 'memory' && node.memoryLimit != null && node.memoryCharge >= node.memoryLimit && node.memoryPassOverflow === false) continue;
+      if (node.type === 'memory' && (node.memoryLimit == null || node.memoryCharge < node.memoryLimit)) {
+        if (!best || step.distance > best.distance) best = { available: true, distance: step.distance, target: node };
+      }
       proxNodes(node).forEach(function (next) { adjacent.push(key(next.gx, next.gy)); });
       (outMap.get(step.k) || []).forEach(function (segment) { adjacent.push(key(segment.bx, segment.by)); });
       adjacent = adjacent.filter(function (nextKey, index, list) { return nextKey !== sourceKey && !seen.has(nextKey) && list.indexOf(nextKey) === index; });
       // Свободная промежуточная память не делает ветку доступной, если дальше
       // по ней нет свободного получателя: иначе заряд уходит в заполненный тупик.
-      if (node.type === 'memory' && (node.memoryLimit == null || node.memoryCharge < node.memoryLimit) && !adjacent.length) {
+      if (node.type !== 'wire' && node.type !== 'inverter' && node.type !== 'memory') {
         if (!best || step.distance > best.distance) best = { available: true, distance: step.distance, target: node };
-      } else if (node.type !== 'wire' && node.type !== 'inverter' && node.type !== 'memory') {
+      } else if (node.type === 'wire' && !adjacent.length) {
         if (!best || step.distance > best.distance) best = { available: true, distance: step.distance, target: node };
       }
       adjacent.forEach(function (nextKey) { queue.push({ k: nextKey, distance: step.distance + 1 }); });
@@ -622,7 +625,9 @@ function recomputeActive() {
           return { route: route, probe: probe, index: index };
         });
         var availableRoutes = probedRoutes.filter(function (item) { return item.probe.available; });
-        if (availableRoutes.length) probedRoutes = availableRoutes;
+        // Если проверка не нашла свободных получателей, нельзя отправлять
+        // импульс по исходному списку: это и вело к повторной подаче в полный блок.
+        probedRoutes = availableRoutes;
         probedRoutes.sort(function (a, b) { return b.probe.distance - a.probe.distance || a.index - b.index; });
         routes = probedRoutes.map(function (item) { return item.route; });
       }

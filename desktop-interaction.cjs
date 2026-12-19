@@ -1484,7 +1484,8 @@ assert.equal(blockedVisualParts[1].getAttribute('stroke'), '#1b5e20', 'full non-
 blockedVisual.memoryCharge = 1; blockedVisual.memoryLimit = 5;
 const nonPassingVisualParts = a.drawDecoration(blockedVisual, false, 0, 0).children;
 assert.equal(nonPassingVisualParts[0].getAttribute('stroke'), '#8e1b1b', 'non-passing mode is visible before the block reaches its limit');
-assert.equal(nonPassingVisualParts[1].getAttribute('x'), '-15', 'inner green contour sits closer to center');
+assert.equal(nonPassingVisualParts[0].getAttribute('fill'), '#1b5e20', 'the area between contours is dark green');
+assert.equal(nonPassingVisualParts[1].getAttribute('x'), '-16', 'inner green contour sits close inside the red contour');
 const nonPassingIcon = a.generateCustomIcon({ points: [], segments: [], decorations: [{ type: 'memory', gx: 0, gy: 0, memoryCharge: 1, memoryLimit: 5, memoryPassOverflow: false }] });
 assert.match(nonPassingIcon, /stroke="#8e1b1b"[\s\S]*stroke="#1b5e20"/, 'custom thumbnails show the same non-passing memory contours');
 
@@ -1517,8 +1518,10 @@ deadEndFull.memoryCharge = 10; deadEndFull.memoryLimit = 10; deadEndFull.memoryP
 addWire(0, 0, 2, 0, true); addWire(2, 0, 4, 0, true); addWire(4, 0, 6, 0, true); addWire(6, 0, 8, 0, true);
 addWire(0, 0, 0, 2, true); addWire(0, 2, 0, 4, true);
 a.recomputeActive(); deadEndButton.toggleState = true; testNow++; a.recomputeActive();
-assert.equal(deadEndRelay.memoryCharge, 1, 'a free relay leading only to a full sink is not selected');
-assert.equal(liveReceiver.memoryCharge, 1, 'an available branch is preferred over a full downstream dead end');
+testNow += 600; a.recomputeActive();
+assert.equal(deadEndRelay.memoryCharge, 2, 'a free relay is charged even when its downstream sink is full');
+assert.equal(deadEndFull.memoryCharge, 10, 'the full downstream sink does not consume forwarded energy');
+assert.equal(liveReceiver.memoryCharge, 0, 'equal-distance branches keep deterministic route ordering');
 
 memoryBase = freshMemoryBoard();
 const passSource = memoryNode('memory', 0, 0), passWire = memoryNode('wire', 2, 0), passThrough = memoryNode('memory', 4, 0), passEndWire = memoryNode('wire', 6, 0), passEnd = memoryNode('memory', 8, 0), passButton = memoryNode('button', -1, 0);

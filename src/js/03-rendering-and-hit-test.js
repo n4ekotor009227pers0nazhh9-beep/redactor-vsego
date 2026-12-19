@@ -134,8 +134,8 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'memory') {
     var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
     if (memoryBlocked) {
-      g.appendChild(mk('rect', { x: -20, y: -20, width: 40, height: 40, rx: 3, fill: col.fill, stroke: '#8e1b1b', 'stroke-width': 3 }));
-      g.appendChild(mk('rect', { x: -15, y: -15, width: 30, height: 30, rx: 2, fill: col.fill, stroke: MEMORY_STROKE, 'stroke-width': 3 }));
+      g.appendChild(mk('rect', { x: -20, y: -20, width: 40, height: 40, rx: 3, fill: MEMORY_STROKE, stroke: '#8e1b1b', 'stroke-width': 3 }));
+      g.appendChild(mk('rect', { x: -16, y: -16, width: 32, height: 32, rx: 2, fill: col.fill, stroke: MEMORY_STROKE, 'stroke-width': 3 }));
     } else g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
     var memoryText = String(dec.memoryCharge || 0) + (dec.memoryLimit == null ? '' : '/' + dec.memoryLimit);
     var count = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': Math.max(10, 22 - (memoryText.length - 1) * 2), 'font-weight': 600,
