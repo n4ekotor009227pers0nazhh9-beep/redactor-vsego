@@ -1269,6 +1269,66 @@ addWire(2, 0, 5, 0); a.recomputeActive();
 assert.equal(newRelay.isActive, false, 'a newly placed relay cannot inherit an expired pulse');
 assert.equal(finalMemory.memoryCharge, 0, 'an expired pulse cannot traverse a newly placed relay');
 
+function auditInput(kind) {
+  if (kind === 'button' || kind === 'diagonal') {
+    const b = memoryNode('button', -1, kind === 'diagonal' ? -1 : 0);
+    return { on() { b.toggleState = true; testNow++; a.recomputeActive(); }, off() { b.toggleState = false; testNow++; a.recomputeActive(); } };
+  }
+  if (kind === 'remote') {
+    const b = memoryNode('button', -5, 0);
+    memoryNode('wire', -4, 0); addWire(-4, 0, 0, 0, true);
+    return { on() { b.toggleState = true; testNow++; a.recomputeActive(); }, off() { b.toggleState = false; testNow++; a.recomputeActive(); } };
+  }
+  const inv = memoryNode('inverter', -1, 0), b = memoryNode('button', -2, 0);
+  inv.temporaryInversion = kind === 'temporary';
+  if (kind === 'inverter') b.toggleState = true;
+  a.recomputeActive();
+  return kind === 'inverter'
+    ? { on() { b.toggleState = false; testNow++; a.recomputeActive(); testNow++; a.recomputeActive(); }, off() { b.toggleState = true; testNow++; a.recomputeActive(); } }
+    : { on() { b.toggleState = true; testNow++; a.recomputeActive(); testNow++; a.recomputeActive(); }, off() { b.toggleState = false; testNow++; a.recomputeActive(); } };
+}
+let memoryInteractionCases = 0;
+for (const sourceType of ['button', 'diagonal', 'remote', 'inverter', 'temporary']) {
+  for (const targetType of ['wire', 'world', 'memory', 'group', 'command']) {
+    for (const workflow of ['output-first', 'input-first', 'empty-first', 'two-inputs']) {
+      memoryBase = freshMemoryBoard();
+      const gate = memoryNode('memory', 0, 0);
+      gate.memoryCharge = workflow === 'empty-first' || workflow === 'two-inputs' ? 0 : 1;
+      const input = auditInput(sourceType);
+      if (workflow !== 'input-first') { memoryNode(targetType, 4, 0); addWire(0, 0, 4, 0, true); }
+      a.recomputeActive();
+      input.on();
+      if (workflow === 'input-first') {
+        input.off(); testNow += 2200; a.recomputeActive();
+        const target = memoryNode(targetType, 4, 0); const arrow = addWire(0, 0, 4, 0, true);
+        a.recomputeActive();
+        assert.equal(target.isActive, false, `${sourceType}/${targetType}: past input cannot use a later output`);
+        assert.equal(arrow.active, false);
+        assert.equal(gate.memoryCharge, 2);
+      } else {
+        if (workflow === 'two-inputs') { input.off(); testNow += 1200; a.recomputeActive(); input.on(); }
+        testNow += 1100; a.recomputeActive();
+        const target = a.getDeco(4, 0);
+        const sends = workflow !== 'empty-first';
+        assert.equal(target.isActive, sends, `${sourceType}/${targetType}/${workflow}: target activity`);
+        assert.equal(gate.memoryCharge, 1, `${sourceType}/${targetType}/${workflow}: charge conservation`);
+      }
+      memoryInteractionCases++;
+    }
+  }
+}
+assert.equal(memoryInteractionCases, 100, 'one hundred source/target/timing interactions were exercised');
+
+memoryBase = freshMemoryBoard();
+const rapidTempMemory = memoryNode('memory', 1, 0), rapidTemp = memoryNode('inverter', 0, 0), rapidTempButton = memoryNode('button', -1, 0);
+rapidTemp.temporaryInversion = true;
+a.recomputeActive();
+rapidTempButton.toggleState = true; testNow++; a.recomputeActive(); testNow++; a.recomputeActive();
+assert.equal(rapidTempMemory.memoryCharge, 1);
+rapidTempButton.toggleState = false; testNow++; a.recomputeActive();
+rapidTempButton.toggleState = true; testNow++; a.recomputeActive(); testNow++; a.recomputeActive();
+assert.equal(rapidTempMemory.memoryCharge, 2, 'a quick second temporary inverter activation gives a second impulse');
+
 memoryBase = freshMemoryBoard();
 const firstMemory = memoryNode('memory', 0, 0), firstWorld = memoryNode('world', 1, 0), firstButton = memoryNode('button', -1, 0);
 firstButton.toggleState = true; a.recomputeActive();
@@ -1336,7 +1396,7 @@ testNow += 10; a.recomputeActive();
 assert.equal(lateMemory.memoryCharge, 0, 'memory placed after a pulse cannot collect it retroactively');
 
 a.restoreBoardForTest(memoryBoardSnapshot);
-console.log('PASS: memory block audit — 100 topology cases plus stored charge, fresh input, delayed output, wire and inverter scenarios.');
+console.log('PASS: memory block audit — 100 source/receiver/timing interactions, 100 topology regressions, and focused storage, pulse, UI and persistence checks.');
 
 // Те же положительные строки исполняются интерпретатором в предпросмотре.
 // Это проверяет не только грамматику, но и маршрутизацию каждой формы до

@@ -650,7 +650,7 @@ function recomputeActive() {
       inverterInputs.add(dk);
       inverterInputsFromInverter.add(dk);
     }
-    var hasInput = inverterInputs.has(dk), on;
+    var hasInput = inverterInputs.has(dk), on, temporaryRetriggered = false;
     d._disabledByInverter = inverterInputsFromInverter.has(dk);
     if (d.temporaryInversion) {
       var starts = inverterInputStarts.get(dk) || [];
@@ -660,12 +660,14 @@ function recomputeActive() {
           d._lastTempInputAt = signalStart;
           d._tempUntil = signalStart + 1000;
           d._tempExpired = false;
+          temporaryRetriggered = true;
         }
       });
       if (directInverterInput && !d._tempDirectInputOn && (d._lastTempInputAt == null || now > d._lastTempInputAt + 1e-6)) {
         d._lastTempInputAt = now;
         d._tempUntil = now + 1000;
         d._tempExpired = false;
+        temporaryRetriggered = true;
       }
       d._tempDirectInputOn = directInverterInput;
       // Временный инвертор начинает работу при получении нового сигнала.
@@ -681,6 +683,12 @@ function recomputeActive() {
         if (d._runs.length > 256) d._runs.shift();
       } else if (d._runs && d._runs.length) d._runs[d._runs.length - 1][1] = now;
       d._outputOn = on;
+      inverterChanged = true;
+    } else if (on && temporaryRetriggered) {
+      // Повторный вход — новый импульс, даже если предыдущая секунда ещё идёт.
+      if (d._runs && d._runs.length) d._runs[d._runs.length - 1][1] = now;
+      d._runs.push([now, INF]);
+      if (d._runs.length > 256) d._runs.shift();
       inverterChanged = true;
     }
     d.isActive = on;
