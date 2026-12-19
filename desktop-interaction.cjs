@@ -1043,7 +1043,26 @@ addWire(0,0,4,0,true); addWire(4,0,8,0,true);
 testNow=base; a.recomputeActive(); testNow=base+10; a.recomputeActive();
 assert.equal(forwardingTarget._disabledByInverter,true);
 testNow=base+20; a.recomputeActive();
-assert.equal(forwardingEnd.isActive,true,'disabled inverter passes the signal along as a wire node');
+assert.equal(forwardingEnd.isActive,false,'the signal that disables an inverter does not leak through it to a trigger');
+const forwardingButton=addInverter('button',4,1); forwardingButton.toggleState=true;
+testNow=base+30; a.recomputeActive();
+assert.equal(forwardingEnd.isActive,true,'an ordinary button signal still passes through a disabled inverter');
+
+// Временный инвертор, выключенный управляющим сигналом, убирает свой выход
+// и не подменяет его сигналом контроллера на соседнем мировом триггере.
+base=freshInverterBoard(); const temporaryTarget=addInverter('inverter',0,0), worldAfterTemporary=addInverter('world',1,0);
+const triggerButton=addInverter('button',1,3), temporaryController=addInverter('inverter',-3,0);
+temporaryTarget.temporaryInversion=true;
+addInverter('wire',0,3); addWire(0,3,0,0,true); addWire(-3,0,0,0,true);
+triggerButton.toggleState=true;
+testNow=base; a.recomputeActive(); testNow=base+10; a.recomputeActive();
+assert.equal(temporaryTarget.isActive,true,'the temporary inverter activates on the button signal');
+assert.equal(worldAfterTemporary.isActive,true,'the temporary output initially activates the world trigger');
+triggerButton.toggleState=false; testNow=base+11; a.recomputeActive();
+temporaryController.invertOtherInverters=true; testNow=base+20; a.recomputeActive();
+assert.equal(temporaryTarget._disabledByInverter,true,'the controller disables the temporary inverter');
+testNow=base+30; a.recomputeActive();
+assert.equal(worldAfterTemporary.isActive,false,'the disabled temporary inverter no longer keeps the world trigger active');
 
 base=freshInverterBoard(); const disabledTempSource=addInverter('inverter',0,0), disabledTemp=addInverter('inverter',4,0);
 disabledTempSource.invertOtherInverters=true; disabledTemp.temporaryInversion=true; addWire(0,0,4,0,true);

@@ -2362,6 +2362,9 @@ function recomputeActive() {
       rest.push([na, nb]); iv.set(ev.k, rest);
       var cur = decorations.get(ev.k);
       if (cur && cur.type === 'inverter' && !cur._disabledByInverter) continue; // работающий инвертор поглощает вход
+      // Управляющий сигнал отключает способность инвертора, но не проходит
+      // через него дальше. Обычный сигнал выключенный инвертор проводит как блок провода.
+      if (cur && cur.type === 'inverter' && cur._disabledByInverter && inverterSource && inverterSource.invertOtherInverters) continue;
       if (cur && (cur.type === 'wire' || cur.type === 'inverter')) {
         proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b }); });
       }
