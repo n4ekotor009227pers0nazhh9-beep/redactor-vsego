@@ -114,7 +114,7 @@ makeDraggablePanel(rotationPanel,$('rotationTitle'));
 function setRotationMinimized(minimized) {
   rotationPanel.classList.toggle('is-minimized', minimized);
   const button = $('rotationMinimize');
-  button.textContent = minimized ? '▢' : '−';
+  button.querySelector('path').setAttribute('d', minimized ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6');
   button.setAttribute('aria-label', minimized ? 'Развернуть окно вращения' : 'Свернуть окно вращения');
   button.setAttribute('aria-expanded', String(!minimized));
   button.title = minimized ? 'Развернуть' : 'Свернуть';
