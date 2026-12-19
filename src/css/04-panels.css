@@ -57,10 +57,10 @@
 #instBox .inst-body { gap: 0; }
 #instBox .inst-body { padding: 4px 10px; }
 #instBox details:first-of-type { border: 0; }
-#instBox .inst-line .inst-btn { flex: 0 0 43%; font-size: 12px; padding: 7px 5px; }
+#instBox .inst-line .inst-btn { flex: 0 0 auto; font-size: 13px; padding: 6px 10px; }
 #instBox #instPreview { width: 70px; height: 70px; }
 #instPreview[hidden], #instBox details[hidden] { display: none; }
-#instWhereBtn { background: #e0efff; color: #124e88; }
+#instWhereBtn { background: #1e88e5; color: #fff; }
 #instItemName { font-size: 12px; overflow-wrap: anywhere; }
 #instBox .inst-check { justify-content: flex-start; }
 #instBox .inst-footer { padding: 6px 10px; }
@@ -134,7 +134,7 @@
   .settings-tree button { font-size: 12px; padding: 6px; min-height: 39px; }
   #instBox .inst-body, #cmdBox .cmd-body { padding: 6px; }
   #instBox .inst-line:not(:has(input)) { flex-wrap: wrap; }
-  #instBox .inst-line .inst-btn { flex: 1 1 125px !important; padding: 8px; }
+  #instBox .inst-line .inst-btn { flex: 0 0 auto !important; padding: 6px 10px; }
   #cmdBox .cmd-body .cmd-btns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,108px),1fr)); }
   #cmdBox .cmd-body .cmd-btns > * { min-width: 0; padding: 4px; overflow-wrap: anywhere; }
   #cmdBox .cmd-code { height: 31dvh; }
@@ -275,6 +275,19 @@
 /* Действия настроек занимают ширину подписи, включая узкие экраны. */
 #instBox .inst-line .inst-btn { flex:0 0 auto !important;width:auto;max-width:100%;padding:6px 10px;min-height:30px;font-size:13px; }
 #instBox .inst-line { flex-wrap:wrap;gap:6px; }
+#instBox .inst-btn { width:fit-content; max-width:100%; }
+#instBox .trigger-activate { width:fit-content; min-width:0; padding:6px 10px; }
+#instBox .inst-footer > button { flex:0 0 auto; width:auto; min-width:0; padding:6px 12px; }
+#instBox .settings-tree button { width:fit-content; max-width:100%; align-self:flex-start; }
+#instBox .settings-tree button[aria-controls="instPlacement"] { background:#1e88e5; color:#fff; }
+#instBox .settings-tree button[aria-controls="instObject"] { background:#4caf50; color:#fff; }
+#instBox .settings-tree button[aria-controls="instList"] { background:#fdd835; color:#222; }
+#instBox .settings-tree button[aria-controls="instCreation"] { background:#00897b; color:#fff; }
+#instBox .settings-tree button[aria-controls="instHierarchy"] { background:#8e24aa; color:#fff; }
+#instBox .settings-tree button[aria-controls="worldSettings"] { background:#1e88e5; color:#fff; }
+#instBox .settings-tree button[aria-current="page"] { box-shadow:inset 3px 0 rgba(0,0,0,.35); font-weight:750; }
+#instBox #clearGroupArea { background:#e53935; color:#fff; }
+#instBox .inst-btn:hover:not(:disabled), #instBox .trigger-activate:hover:not(:disabled), #instBox .inst-footer > button:hover { filter:brightness(.94); }
 #instBox #instGrpParentBox > button { align-self:flex-start;padding:6px 10px; }
 @media(pointer:coarse){#instBox .inst-line .inst-btn{min-height:38px;}}
 #instGrpListSeparator { height:1px; flex:0 0 1px; width:100%; margin:8px 0 5px; background:#d9dfe6; }

@@ -217,7 +217,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instBox.minimized .inst-body, #instBox.minimized .inst-footer { display: none; }
 .inst-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .inst-btn { padding: 7px 10px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
-#instWhereBtn { background: #9e9e9e; color: #fff; }
+#instWhereBtn { background: #1e88e5; color: #fff; }
 #instWhatBtn { background: #4caf50; color: #fff; }
 #instCoords { font-size: 12px; color: #333; font-weight: 600; text-align: center; }
 #instPreview { width: 72px; height: 72px; flex: 0 0 auto; border-radius: 6px; border: 1px dashed #ccc; background: #f9f9f9; align-self: center; display: flex; align-items: center; justify-content: center; padding: 0; overflow: hidden; }
@@ -229,7 +229,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instTextInput, #grpNewInput { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: 14px; font-family: inherit; border: 1px solid #ccc; border-radius: 6px; outline: none; }
 #instTextOk, #grpNewOk { padding: 6px 12px; border: none; border-radius: 6px; background: #4caf50; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .inst-footer { display: flex; justify-content: space-between; padding: 8px 10px; border-top: 1px solid #eee; background: #fff; }
-#instExit { padding: 7px 16px; border: none; border-radius: 8px; background: #ffebee; color: #d32f2f; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+#instExit { padding: 7px 12px; border: none; border-radius: 8px; background: #e53935; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
 #instDone { padding: 7px 16px; border: none; border-radius: 8px; background: #4caf50; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
 
 #instGrpAddBtn { background: #ffc107; color: #111; }
@@ -238,7 +238,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instGrpAreaBtn { background: #4caf50; color: #fff; }
 #instGrpObjBtn { background: #1e88e5; color: #fff; }
 #instGrpParentBtn { background: #c2185b; color: #fff; }
-#instGrpSubsBtn { background: #fff; color: #c2185b; border: 2px solid #c2185b; }
+#instGrpSubsBtn { background: #d81b60; color: #fff; border: 2px solid #ad1457; }
 #instGrpParentTxt, #instGrpSubsTxt { font-size: 12px; font-weight: 600; color: #555; text-align: center; white-space: normal; }
 
 #grpModal { z-index: 90; }

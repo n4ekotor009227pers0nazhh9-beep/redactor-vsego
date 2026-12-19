@@ -29,7 +29,7 @@ function updateInstUI() {
       const name = obj.isLabel ? 'Подпись' : obj.ax != null ? (obj.isWire ? 'Провод' : 'Отрезок') :
         obj.type ? DECO_NAMES[obj.type] : 'Точка';
       row.textContent = name + ' ' + fmtXY(pos.gx, pos.gy);
-      const remove = mkBtn('Убрать', '#ffebee', '#b31b2a', () => {
+      const remove = mkBtn('Убрать', '#e53935', '#fff', () => {
         s.targets = s.targets.filter(id => id !== oidOf(obj));
         updateInstUI();
       });

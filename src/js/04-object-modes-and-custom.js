@@ -218,7 +218,10 @@ function generateCustomIcon(tpl, opts) {
   tpl.decorations.forEach(function (d) {
     if (d.groups && d.groups.length) hasGroups = true;
     var c = decoColors(d, false, null), f = escapeXml(c.fill), s = escapeXml(c.stroke), t = d.type, x = d.gx, y = d.gy;
-    if (t === 'text') svg += '<rect x="' + (x - 0.3) + '" y="' + (y - 0.2) + '" width="0.6" height="0.4" rx="0.08" fill="#777" opacity="0.8"/>';
+    if (t === 'text') {
+      svg += '<rect x="' + (x - 0.36) + '" y="' + (y - 0.25) + '" width="0.72" height="0.5" rx="0.08" fill="#4caf50" stroke="#2e7d32" stroke-width="0.045"/>';
+      svg += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="0.27" font-weight="700" fill="#fff" font-family="Arial, sans-serif">txt</text>';
+    }
     else if (t === 'square') svg += '<rect x="' + (x - 0.4375) + '" y="' + (y - 0.4375) + '" width="0.875" height="0.875" rx="0.0208" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'circle') svg += '<circle cx="' + x + '" cy="' + y + '" r="0.4375" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'triangle') svg += '<polygon points="' + x + ',' + (y - 0.4375) + ' ' + (x - 0.4375) + ',' + (y + 0.3958) + ' ' + (x + 0.4375) + ',' + (y + 0.3958) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
