@@ -2024,6 +2024,11 @@ function applyAction(a, mode) {
     setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'SET_INVERTER_LINK_MODE') {
     setInverterLinkMode(a.dec, u ? a.oldMode : a.newMode);
+  } else if (a.type === 'SET_MEMORY_SETTINGS') {
+    Object.assign(a.dec, u ? a.oldSettings : a.newSettings);
+    a.dec._memoryPendingSends = 0;
+    a.dec._memoryNextSendAt = null;
+    a.dec._memoryCredits = [];
   } else if (a.type === 'EDIT_INSTALLER') {
     a.dec.tg = safeClone(u ? a.oldTg : a.newTg);
     a.dec.item = safeClone(u ? a.oldItem : a.newItem);
@@ -2370,24 +2375,29 @@ function recomputeActive() {
     if (starts.indexOf(start) === -1) starts.push(start);
   }
   function recordMemoryInput(d, ev, sourceToken) {
-    if (ev.b <= d._memoryBornAt) return;
+    if (ev.b <= d._memoryBornAt) return false;
     var seen = d._memorySeen, previous = seen.get(sourceToken);
-    if (previous == null || ev.a > previous + 1e-4) {
-      seen.set(sourceToken, ev.a);
+    if (!previous || ev.a > previous.at + 1e-4) {
+      var overflow = d.memoryLimit != null && d.memoryCharge >= d.memoryLimit;
+      seen.set(sourceToken, { at: ev.a, overflow: overflow });
       if (seen.size > 8192) seen.delete(seen.keys().next().value);
-      var hadCharge = d.memoryCharge > 0;
-      if (d.memoryCharge < Number.MAX_SAFE_INTEGER) d.memoryCharge++;
-      d._memoryCredits.push(ev.from || null);
-      if (d._memoryCredits.length > 4096) d._memoryCredits.shift();
-      d._memoryGlowUntil = now + 1000;
-      if (hadCharge && (proxNodes(d).some(function (n) { return key(n.gx, n.gy) !== ev.from; }) ||
-          (outMap.get(key(d.gx, d.gy)) || []).some(function (s) { return decorations.has(key(s.bx, s.by)) && key(s.bx, s.by) !== ev.from; }))) {
-        d._memoryPendingSends++;
-        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now;
+      if (!overflow) {
+        var hadCharge = d.memoryCharge > 0;
+        if (d.memoryCharge < Number.MAX_SAFE_INTEGER) d.memoryCharge++;
+        d._memoryCredits.push(ev.from || null);
+        if (d._memoryCredits.length > 4096) d._memoryCredits.shift();
+        d._memoryGlowUntil = now + 1000;
+        if (hadCharge && !d.memoryNoOutput && (proxNodes(d).some(function (n) { return key(n.gx, n.gy) !== ev.from; }) ||
+            (outMap.get(key(d.gx, d.gy)) || []).some(function (s) { return decorations.has(key(s.bx, s.by)) && key(s.bx, s.by) !== ev.from; }))) {
+          d._memoryPendingSends++;
+          if (d._memoryNextSendAt == null) d._memoryNextSendAt = now;
+        }
       }
+      previous = seen.get(sourceToken);
     }
     if (now >= ev.a && now < ev.b) d.isActive = true;
     if (ev.b !== INF && ev.b + 60 > animUntil) animUntil = ev.b + 60;
+    return previous.overflow && !d.memoryNoOutput && d.memoryPassOverflow !== false;
   }
   function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
     if (tEnd <= start) return;
@@ -2424,7 +2434,7 @@ function recomputeActive() {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
       if (eventNode === b && memoryRoute) continue;
-      if (eventNode && eventNode.type === 'memory') { recordMemoryInput(eventNode, ev, sourceToken); continue; }
+      if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
       var list = iv.get(ev.k) || [], covered = false, i;
@@ -2443,7 +2453,7 @@ function recomputeActive() {
       // Управляющий сигнал отключает способность инвертора, но не проходит
       // через него дальше. Обычный сигнал выключенный инвертор проводит как блок провода.
       if (cur && cur.type === 'inverter' && cur._disabledByInverter && inverterSource && inverterSource.invertOtherInverters) continue;
-      if (cur && (cur.type === 'wire' || cur.type === 'inverter')) {
+      if (cur && (cur.type === 'wire' || cur.type === 'inverter' || cur.type === 'memory')) {
         proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k }); });
       }
       send(ev.k, ev.a, ev.b);
@@ -2480,7 +2490,7 @@ function recomputeActive() {
     (d._memoryRuns || []).forEach(function (run) { propagateSource(d, run.start, run.end, null, run); });
   });
   memories.forEach(function (d) {
-    if (d.memoryCharge > 0 && d._memoryPendingSends > 0) {
+    if (!d.memoryNoOutput && d.memoryCharge > 0 && d._memoryPendingSends > 0) {
       var allRoutes = proxNodes(d).map(function (n) { return { kind: 'near', to: key(n.gx, n.gy) }; });
       (outMap.get(key(d.gx, d.gy)) || []).forEach(function (s) {
         if (decorations.has(key(s.bx, s.by))) allRoutes.push({ kind: 'wire', to: key(s.bx, s.by) });
@@ -2774,7 +2784,8 @@ function decoColors(dec, selected, fc) {
   }
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
-  if (t === 'memory') return dec.isActive ? { fill: MEMORY_ON_FILL, stroke: MEMORY_ON_STROKE } : { fill: dec.color || MEMORY_FILL, stroke: dec.strokeColor || MEMORY_STROKE };
+  if (t === 'memory') return dec.memoryNoOutput ? { fill: '#e53935', stroke: '#8e1b1b' } :
+    dec.isActive ? { fill: MEMORY_ON_FILL, stroke: MEMORY_ON_STROKE } : { fill: dec.color || MEMORY_FILL, stroke: dec.strokeColor || MEMORY_STROKE };
   if (t === 'inverter') {
     if (dec._disabledByInverter) return { fill: INVERTER_DISABLED_FILL, stroke: INVERTER_DISABLED_STROKE };
     return dec.temporaryInversion
@@ -3378,7 +3389,13 @@ function snapDeco(d) {
     o.temporaryInversion = !!d.temporaryInversion;
     o.invertOtherInverters = !!d.invertOtherInverters;
   }
-  if (d.type === 'memory') o.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
+  if (d.type === 'memory') {
+    o.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
+    o.memoryBaseCharge = d.memoryBaseCharge || 0;
+    o.memoryNoOutput = !!d.memoryNoOutput;
+    o.memoryLimit = d.memoryLimit == null ? null : d.memoryLimit;
+    o.memoryPassOverflow = d.memoryPassOverflow !== false;
+  }
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -3398,7 +3415,14 @@ function makeDeco(s, x, y, dx, dy) {
     nd.temporaryInversion = !!s.temporaryInversion;
     nd.invertOtherInverters = !!s.invertOtherInverters;
   }
-  if (s.type === 'memory') { nd.memoryCharge = Math.max(0, Math.floor(s.memoryCharge || 0)); nd._memoryBornAt = performance.now(); }
+  if (s.type === 'memory') {
+    nd.memoryCharge = Math.max(0, Math.floor(s.memoryCharge || 0));
+    nd.memoryBaseCharge = s.memoryBaseCharge || 0;
+    nd.memoryNoOutput = !!s.memoryNoOutput;
+    nd.memoryLimit = s.memoryLimit == null ? null : s.memoryLimit;
+    nd.memoryPassOverflow = s.memoryPassOverflow !== false;
+    nd._memoryBornAt = performance.now();
+  }
   return nd;
 }
 function triggerIsConfigured(d) {
@@ -3417,7 +3441,10 @@ function newDeco(type, gx, gy) {
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
-  if (type === 'memory') { d.memoryCharge = 0; d._memoryBornAt = performance.now(); }
+  if (type === 'memory') {
+    d.memoryCharge = 0; d.memoryBaseCharge = 0; d.memoryNoOutput = false;
+    d.memoryLimit = null; d.memoryPassOverflow = true; d._memoryBornAt = performance.now();
+  }
   return d;
 }
 
@@ -5736,6 +5763,60 @@ function showDeleteFor(hit, cx, cy) {
       render();
     };
     inverterSettings.appendChild(linkedInvertersMode.el);
+  }
+
+  if (target.kind === 'decoration' && target.deco.type === 'memory') {
+    var mem = target.deco;
+    var memorySettings = menuSection(wrapper, 'Параметры блока памяти', '', true);
+    function memorySnapshot() {
+      return { memoryCharge: mem.memoryCharge, memoryBaseCharge: mem.memoryBaseCharge || 0,
+        memoryNoOutput: !!mem.memoryNoOutput, memoryLimit: mem.memoryLimit == null ? null : mem.memoryLimit,
+        memoryPassOverflow: mem.memoryPassOverflow !== false };
+    }
+    function changeMemory(changes) {
+      var oldSettings = memorySnapshot();
+      Object.assign(mem, changes);
+      mem._memoryPendingSends = 0; mem._memoryNextSendAt = null;
+      if (Object.hasOwn(changes, 'memoryCharge')) mem._memoryCredits = [];
+      var newSettings = memorySnapshot();
+      pushHistory({ type: 'SET_MEMORY_SETTINGS', dec: mem, oldSettings: oldSettings, newSettings: newSettings,
+        target: { gx: mem.gx, gy: mem.gy } });
+      render();
+    }
+    function memoryNumberRow(label, value, confirm) {
+      var row = mkRow('5px'), title = document.createElement('span'), input = document.createElement('input');
+      title.textContent = label; input.type = 'text'; input.value = value;
+      input.style.cssText = 'width:90px;min-width:0;padding:5px 7px;border:1px solid #b8c5d3;border-radius:6px;';
+      row.style.alignItems = 'center'; title.style.flex = '1';
+      var ok = mkBtn('ОК', '#4caf50', '#fff', function () { confirm(input.value.trim(), input); });
+      input.onpointerdown = function (e) { e.stopPropagation(); };
+      row.append(title, input, ok); memorySettings.appendChild(row);
+    }
+    function readMemoryNumber(value) {
+      if (!/^(0|[1-9]\d*)$/.test(value)) return null;
+      var number = Number(value);
+      return Number.isSafeInteger(number) ? number : null;
+    }
+    memoryNumberRow('Базовое число:', String(mem.memoryBaseCharge || 0), function (value, input) {
+      var number = readMemoryNumber(value);
+      if (number == null) { showInfo('Недопустимое число', 'Введите целое число от 0 до 9007199254740991.'); return; }
+      input.value = String(number);
+      changeMemory({ memoryBaseCharge: number, memoryCharge: number });
+    });
+    var noOutput = mkCheck('Не отдавать энергию без спец. блоков', !!mem.memoryNoOutput);
+    noOutput.el.style.flexBasis = '100%';
+    noOutput.input.onchange = function () { changeMemory({ memoryNoOutput: noOutput.input.checked }); };
+    memorySettings.appendChild(noOutput.el);
+    memoryNumberRow('Лимит на число / энергию:', mem.memoryLimit == null ? 'нету' : String(mem.memoryLimit), function (value, input) {
+      var limit = value.toLowerCase() === 'нету' ? null : readMemoryNumber(value);
+      if (limit == null && value.toLowerCase() !== 'нету') { showInfo('Недопустимый лимит', 'Введите целое число от 0 до 9007199254740991 либо «нету».'); return; }
+      input.value = limit == null ? 'нету' : String(limit);
+      changeMemory({ memoryLimit: limit });
+    });
+    var passOverflow = mkCheck('Пропускать энергию выше лимита блока', mem.memoryPassOverflow !== false);
+    passOverflow.el.style.flexBasis = '100%';
+    passOverflow.input.onchange = function () { changeMemory({ memoryPassOverflow: passOverflow.input.checked }); };
+    memorySettings.appendChild(passOverflow.el);
   }
 
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
@@ -8971,7 +9052,13 @@ function readBuildObject(value, kind, budget, depth = 0) {
     object.temporaryInversion = raw.temporaryInversion === true;
     object.invertOtherInverters = raw.invertOtherInverters === true;
   }
-  if (object.type === 'memory') object.memoryCharge = Number.isSafeInteger(raw.memoryCharge) && raw.memoryCharge >= 0 ? raw.memoryCharge : 0;
+  if (object.type === 'memory') {
+    object.memoryCharge = Number.isSafeInteger(raw.memoryCharge) && raw.memoryCharge >= 0 ? raw.memoryCharge : 0;
+    object.memoryBaseCharge = Number.isSafeInteger(raw.memoryBaseCharge) && raw.memoryBaseCharge >= 0 ? raw.memoryBaseCharge : 0;
+    object.memoryNoOutput = raw.memoryNoOutput === true;
+    object.memoryLimit = Number.isSafeInteger(raw.memoryLimit) && raw.memoryLimit >= 0 ? raw.memoryLimit : null;
+    object.memoryPassOverflow = raw.memoryPassOverflow !== false;
+  }
   if (object.type === 'command') {
     object.code = buildString(raw.code, 200000) ?? '';
     object.commandSafe = raw.commandSafe === true;

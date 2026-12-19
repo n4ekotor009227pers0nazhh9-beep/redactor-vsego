@@ -112,6 +112,11 @@ function applyAction(a, mode) {
     setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'SET_INVERTER_LINK_MODE') {
     setInverterLinkMode(a.dec, u ? a.oldMode : a.newMode);
+  } else if (a.type === 'SET_MEMORY_SETTINGS') {
+    Object.assign(a.dec, u ? a.oldSettings : a.newSettings);
+    a.dec._memoryPendingSends = 0;
+    a.dec._memoryNextSendAt = null;
+    a.dec._memoryCredits = [];
   } else if (a.type === 'EDIT_INSTALLER') {
     a.dec.tg = safeClone(u ? a.oldTg : a.newTg);
     a.dec.item = safeClone(u ? a.oldItem : a.newItem);
@@ -458,24 +463,29 @@ function recomputeActive() {
     if (starts.indexOf(start) === -1) starts.push(start);
   }
   function recordMemoryInput(d, ev, sourceToken) {
-    if (ev.b <= d._memoryBornAt) return;
+    if (ev.b <= d._memoryBornAt) return false;
     var seen = d._memorySeen, previous = seen.get(sourceToken);
-    if (previous == null || ev.a > previous + 1e-4) {
-      seen.set(sourceToken, ev.a);
+    if (!previous || ev.a > previous.at + 1e-4) {
+      var overflow = d.memoryLimit != null && d.memoryCharge >= d.memoryLimit;
+      seen.set(sourceToken, { at: ev.a, overflow: overflow });
       if (seen.size > 8192) seen.delete(seen.keys().next().value);
-      var hadCharge = d.memoryCharge > 0;
-      if (d.memoryCharge < Number.MAX_SAFE_INTEGER) d.memoryCharge++;
-      d._memoryCredits.push(ev.from || null);
-      if (d._memoryCredits.length > 4096) d._memoryCredits.shift();
-      d._memoryGlowUntil = now + 1000;
-      if (hadCharge && (proxNodes(d).some(function (n) { return key(n.gx, n.gy) !== ev.from; }) ||
-          (outMap.get(key(d.gx, d.gy)) || []).some(function (s) { return decorations.has(key(s.bx, s.by)) && key(s.bx, s.by) !== ev.from; }))) {
-        d._memoryPendingSends++;
-        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now;
+      if (!overflow) {
+        var hadCharge = d.memoryCharge > 0;
+        if (d.memoryCharge < Number.MAX_SAFE_INTEGER) d.memoryCharge++;
+        d._memoryCredits.push(ev.from || null);
+        if (d._memoryCredits.length > 4096) d._memoryCredits.shift();
+        d._memoryGlowUntil = now + 1000;
+        if (hadCharge && !d.memoryNoOutput && (proxNodes(d).some(function (n) { return key(n.gx, n.gy) !== ev.from; }) ||
+            (outMap.get(key(d.gx, d.gy)) || []).some(function (s) { return decorations.has(key(s.bx, s.by)) && key(s.bx, s.by) !== ev.from; }))) {
+          d._memoryPendingSends++;
+          if (d._memoryNextSendAt == null) d._memoryNextSendAt = now;
+        }
       }
+      previous = seen.get(sourceToken);
     }
     if (now >= ev.a && now < ev.b) d.isActive = true;
     if (ev.b !== INF && ev.b + 60 > animUntil) animUntil = ev.b + 60;
+    return previous.overflow && !d.memoryNoOutput && d.memoryPassOverflow !== false;
   }
   function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
     if (tEnd <= start) return;
@@ -512,7 +522,7 @@ function recomputeActive() {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
       if (eventNode === b && memoryRoute) continue;
-      if (eventNode && eventNode.type === 'memory') { recordMemoryInput(eventNode, ev, sourceToken); continue; }
+      if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
       var list = iv.get(ev.k) || [], covered = false, i;
@@ -531,7 +541,7 @@ function recomputeActive() {
       // Управляющий сигнал отключает способность инвертора, но не проходит
       // через него дальше. Обычный сигнал выключенный инвертор проводит как блок провода.
       if (cur && cur.type === 'inverter' && cur._disabledByInverter && inverterSource && inverterSource.invertOtherInverters) continue;
-      if (cur && (cur.type === 'wire' || cur.type === 'inverter')) {
+      if (cur && (cur.type === 'wire' || cur.type === 'inverter' || cur.type === 'memory')) {
         proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k }); });
       }
       send(ev.k, ev.a, ev.b);
@@ -568,7 +578,7 @@ function recomputeActive() {
     (d._memoryRuns || []).forEach(function (run) { propagateSource(d, run.start, run.end, null, run); });
   });
   memories.forEach(function (d) {
-    if (d.memoryCharge > 0 && d._memoryPendingSends > 0) {
+    if (!d.memoryNoOutput && d.memoryCharge > 0 && d._memoryPendingSends > 0) {
       var allRoutes = proxNodes(d).map(function (n) { return { kind: 'near', to: key(n.gx, n.gy) }; });
       (outMap.get(key(d.gx, d.gy)) || []).forEach(function (s) {
         if (decorations.has(key(s.bx, s.by))) allRoutes.push({ kind: 'wire', to: key(s.bx, s.by) });

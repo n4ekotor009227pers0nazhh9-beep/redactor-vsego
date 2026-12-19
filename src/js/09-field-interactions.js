@@ -339,6 +339,60 @@ function showDeleteFor(hit, cx, cy) {
     inverterSettings.appendChild(linkedInvertersMode.el);
   }
 
+  if (target.kind === 'decoration' && target.deco.type === 'memory') {
+    var mem = target.deco;
+    var memorySettings = menuSection(wrapper, 'Параметры блока памяти', '', true);
+    function memorySnapshot() {
+      return { memoryCharge: mem.memoryCharge, memoryBaseCharge: mem.memoryBaseCharge || 0,
+        memoryNoOutput: !!mem.memoryNoOutput, memoryLimit: mem.memoryLimit == null ? null : mem.memoryLimit,
+        memoryPassOverflow: mem.memoryPassOverflow !== false };
+    }
+    function changeMemory(changes) {
+      var oldSettings = memorySnapshot();
+      Object.assign(mem, changes);
+      mem._memoryPendingSends = 0; mem._memoryNextSendAt = null;
+      if (Object.hasOwn(changes, 'memoryCharge')) mem._memoryCredits = [];
+      var newSettings = memorySnapshot();
+      pushHistory({ type: 'SET_MEMORY_SETTINGS', dec: mem, oldSettings: oldSettings, newSettings: newSettings,
+        target: { gx: mem.gx, gy: mem.gy } });
+      render();
+    }
+    function memoryNumberRow(label, value, confirm) {
+      var row = mkRow('5px'), title = document.createElement('span'), input = document.createElement('input');
+      title.textContent = label; input.type = 'text'; input.value = value;
+      input.style.cssText = 'width:90px;min-width:0;padding:5px 7px;border:1px solid #b8c5d3;border-radius:6px;';
+      row.style.alignItems = 'center'; title.style.flex = '1';
+      var ok = mkBtn('ОК', '#4caf50', '#fff', function () { confirm(input.value.trim(), input); });
+      input.onpointerdown = function (e) { e.stopPropagation(); };
+      row.append(title, input, ok); memorySettings.appendChild(row);
+    }
+    function readMemoryNumber(value) {
+      if (!/^(0|[1-9]\d*)$/.test(value)) return null;
+      var number = Number(value);
+      return Number.isSafeInteger(number) ? number : null;
+    }
+    memoryNumberRow('Базовое число:', String(mem.memoryBaseCharge || 0), function (value, input) {
+      var number = readMemoryNumber(value);
+      if (number == null) { showInfo('Недопустимое число', 'Введите целое число от 0 до 9007199254740991.'); return; }
+      input.value = String(number);
+      changeMemory({ memoryBaseCharge: number, memoryCharge: number });
+    });
+    var noOutput = mkCheck('Не отдавать энергию без спец. блоков', !!mem.memoryNoOutput);
+    noOutput.el.style.flexBasis = '100%';
+    noOutput.input.onchange = function () { changeMemory({ memoryNoOutput: noOutput.input.checked }); };
+    memorySettings.appendChild(noOutput.el);
+    memoryNumberRow('Лимит на число / энергию:', mem.memoryLimit == null ? 'нету' : String(mem.memoryLimit), function (value, input) {
+      var limit = value.toLowerCase() === 'нету' ? null : readMemoryNumber(value);
+      if (limit == null && value.toLowerCase() !== 'нету') { showInfo('Недопустимый лимит', 'Введите целое число от 0 до 9007199254740991 либо «нету».'); return; }
+      input.value = limit == null ? 'нету' : String(limit);
+      changeMemory({ memoryLimit: limit });
+    });
+    var passOverflow = mkCheck('Пропускать энергию выше лимита блока', mem.memoryPassOverflow !== false);
+    passOverflow.el.style.flexBasis = '100%';
+    passOverflow.input.onchange = function () { changeMemory({ memoryPassOverflow: passOverflow.input.checked }); };
+    memorySettings.appendChild(passOverflow.el);
+  }
+
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
   const groups = gObj.groups || [];

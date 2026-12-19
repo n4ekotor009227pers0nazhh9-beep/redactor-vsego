@@ -45,7 +45,13 @@ function snapDeco(d) {
     o.temporaryInversion = !!d.temporaryInversion;
     o.invertOtherInverters = !!d.invertOtherInverters;
   }
-  if (d.type === 'memory') o.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
+  if (d.type === 'memory') {
+    o.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
+    o.memoryBaseCharge = d.memoryBaseCharge || 0;
+    o.memoryNoOutput = !!d.memoryNoOutput;
+    o.memoryLimit = d.memoryLimit == null ? null : d.memoryLimit;
+    o.memoryPassOverflow = d.memoryPassOverflow !== false;
+  }
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -65,7 +71,14 @@ function makeDeco(s, x, y, dx, dy) {
     nd.temporaryInversion = !!s.temporaryInversion;
     nd.invertOtherInverters = !!s.invertOtherInverters;
   }
-  if (s.type === 'memory') { nd.memoryCharge = Math.max(0, Math.floor(s.memoryCharge || 0)); nd._memoryBornAt = performance.now(); }
+  if (s.type === 'memory') {
+    nd.memoryCharge = Math.max(0, Math.floor(s.memoryCharge || 0));
+    nd.memoryBaseCharge = s.memoryBaseCharge || 0;
+    nd.memoryNoOutput = !!s.memoryNoOutput;
+    nd.memoryLimit = s.memoryLimit == null ? null : s.memoryLimit;
+    nd.memoryPassOverflow = s.memoryPassOverflow !== false;
+    nd._memoryBornAt = performance.now();
+  }
   return nd;
 }
 function triggerIsConfigured(d) {
@@ -84,7 +97,10 @@ function newDeco(type, gx, gy) {
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
-  if (type === 'memory') { d.memoryCharge = 0; d._memoryBornAt = performance.now(); }
+  if (type === 'memory') {
+    d.memoryCharge = 0; d.memoryBaseCharge = 0; d.memoryNoOutput = false;
+    d.memoryLimit = null; d.memoryPassOverflow = true; d._memoryBornAt = performance.now();
+  }
   return d;
 }
 
