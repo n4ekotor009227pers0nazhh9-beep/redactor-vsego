@@ -241,7 +241,7 @@ function pasteConstruction(source, dx, dy) {
   placed.points.forEach(object => points.set(key(object.gx, object.gy), object));
   placed.decorations.forEach(object => decorations.set(key(object.gx, object.gy), object));
   segments.push(...placed.segments);
-  placed.decorations.forEach(object => { if (object.type === 'wire') splitAutoWiresAtBlock(object); });
+  placed.decorations.forEach(object => { if (object.type === 'wire' || object.type === 'inverter') splitAutoWiresAtBlock(object); });
   sanitizeGroups();
   const after = cmdCapture(cmdBoard()), previousLast = lastPlaced;
   const first = placed.points[0] || placed.decorations[0] || placed.segments[0];

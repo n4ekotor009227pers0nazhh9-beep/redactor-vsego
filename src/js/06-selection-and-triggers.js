@@ -89,9 +89,14 @@ function applyMove(gdx, gdy) {
   mD.forEach(function (r) { r.obj.gx += gdx; r.obj.gy += gdy; });
   var np = new Map(); points.forEach(function (v) { np.set(key(v.gx, v.gy), v); }); points = np;
   var nd = new Map(); decorations.forEach(function (v) { nd.set(key(v.gx, v.gy), v); }); decorations = nd;
+  var splitSegments = [], replacedSegments = [];
+  mD.forEach(function (r) {
+    if (r.obj.type === 'wire' || r.obj.type === 'inverter') splitAutoWiresAtBlock(r.obj, splitSegments, replacedSegments);
+  });
   if (mP.length || mS.length || mD.length) {
     var ctr = mP.length ? objCenter(mP[0].obj) : (mD.length ? objCenter(mD[0].obj) : objCenter(mS[0].obj));
-    pushHistory({ type: 'MOVE', dx: gdx, dy: gdy, points: mP, segments: mS, decos: mD, target: ctr });
+    pushHistory({ type: 'MOVE', dx: gdx, dy: gdy, points: mP, segments: mS, decos: mD,
+      splitSegments: splitSegments, replacedSegments: replacedSegments, target: ctr });
   }
   if (selectCorner1) { selectCorner1.gx += gdx; selectCorner1.gy += gdy; }
   if (selectCorner2) { selectCorner2.gx += gdx; selectCorner2.gy += gdy; }
@@ -173,7 +178,7 @@ pasteInsert.addEventListener('click', function (e) {
     var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
-  aD.forEach(function (d) { if (d.type === 'wire') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter') splitAutoWiresAtBlock(d, aS, replacedSegments); });
   if (aP.length || aS.length || aD.length) {
     var ctr = aP.length ? objCenter(aP[0]) : (aD.length ? objCenter(aD[0]) : objCenter(aS[0]));
     if (pendingPaste.singleObject) {

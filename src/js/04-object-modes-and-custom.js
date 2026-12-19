@@ -124,24 +124,19 @@ function setSelectMode(on) {
 function wireCrossesNewBlock(s, block) {
   if (!s || !s.isWire || !s.autoSplitAtWire) return false;
   var dx = s.bx - s.ax, dy = s.by - s.ay;
-  if (Math.hypot(dx, dy) < 1e-9) return false;
-  // Квадрат провода занимает 36 px при размере клетки 48 px.
-  var half = 0.375, x0 = s.ax - block.gx, y0 = s.ay - block.gy, enter = 0, leave = 1;
-  function clip(p, q) {
-    if (Math.abs(p) < 1e-9) return q >= 0;
-    var t = q / p;
-    if (p < 0) { if (t > leave) return false; if (t > enter) enter = t; }
-    else { if (t < enter) return false; if (t < leave) leave = t; }
-    return true;
-  }
-  if (!clip(-dx, x0 + half) || !clip(dx, half - x0) || !clip(-dy, y0 + half) || !clip(dy, half - y0)) return false;
-  if (leave - enter < 1e-4 || enter <= 1e-4 || leave >= 1 - 1e-4) return false;
+  var length2 = dx * dx + dy * dy;
+  if (length2 < 1e-9) return false;
+  var t = ((block.gx - s.ax) * dx + (block.gy - s.ay) * dy) / length2;
+  if (t <= 1e-4 || t >= 1 - 1e-4) return false;
+  var nearestX = s.ax + t * dx, nearestY = s.ay + t * dy;
+  // Включаем небольшую магнитную зону вокруг квадрата (36 px на клетке 48 px).
+  if (Math.hypot(nearestX - block.gx, nearestY - block.gy) > 0.6) return false;
   // Не разрезаем почти у конца: оба новых отрезка должны выходить из-под блока.
   return Math.hypot(block.gx - s.ax, block.gy - s.ay) >= 0.9 &&
     Math.hypot(s.bx - block.gx, s.by - block.gy) >= 0.9;
 }
 function splitAutoWiresAtBlock(block, ownedSegments, replacedSegments) {
-  if (!block || block.type !== 'wire') return [];
+  if (!block || (block.type !== 'wire' && block.type !== 'inverter')) return [];
   var pieces = [];
   segments.slice().forEach(function (s) {
     if (!wireCrossesNewBlock(s, block)) return;
@@ -284,13 +279,13 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
       if (t === 'group') {
-        svg += '<text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Группы</tspan><tspan x="' + x + '" dy="0.14">блоков</tspan></text>';
+        svg += '<text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text>';
       } else {
         svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text>';
       }
     }
-    else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Командный</tspan><tspan x="' + x + '" dy="0.14">блок</tspan></text>';
-    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Мировой</tspan><tspan x="' + x + '" dy="0.14">триггер</tspan></text>';
+    else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text>';
+    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text>';
     else if (t === 'dots') { for (var i = -1; i <= 1; i++) svg += '<circle cx="' + (x + i * 0.2708) + '" cy="' + y + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
     else if (t.indexOf('arrow-') === 0) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
@@ -384,7 +379,7 @@ function placeCustomCore(gx, gy, tpl) {
     var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
-  aD.forEach(function (d) { if (d.type === 'wire') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter') splitAutoWiresAtBlock(d, aS, replacedSegments); });
   return { aP: aP, aS: aS, aD: aD, replacedSegments: replacedSegments };
 }
 function placeCustomAtGrid(gx, gy, tpl) {
@@ -421,7 +416,7 @@ function installItem(item, gx, gy) {
       if (item.type === 'text' && item.text != null && item.text !== '') nd0.text = item.text;
       if (item.groups) nd0.groups = knownGroups(item.groups);
       decorations.set(k, nd0); ok = true;
-      if (item.type === 'wire') splitAutoWiresAtBlock(nd0);
+      if (item.type === 'wire' || item.type === 'inverter') splitAutoWiresAtBlock(nd0);
     }
   } else if (item.kind === 'custom' && item.tpl) {
     var r = placeCustomCore(gx, gy, item.tpl);

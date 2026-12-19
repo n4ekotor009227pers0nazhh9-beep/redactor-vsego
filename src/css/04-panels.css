@@ -239,7 +239,7 @@
   .modal-box .btn-row > button, .trigger-activate, #logBox .log-footer button { min-height: 38px; }
   .modal-box .window-close { width: 36px; height: 36px; min-height: 36px; }
 }
-#invClose { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; color: #d32f2f; background: #ffebee; font: 22px/1 system-ui; cursor: pointer; }
+#invClose { box-sizing: border-box; flex: 0 0 26px; width: 26px; height: 30px; padding: 0; border: 0; border-radius: 7px; color: #d32f2f; background: #ffebee; font: 20px/1 system-ui; cursor: pointer; }
 
 #deleteActions .branch .group-members { flex: 0 0 100%; max-width: none !important; text-align: left !important; }#constructionInstall { background:#4caf50;color:white;border:0;border-radius:6px;padding:7px 10px;cursor:pointer; }
 #constructionInstall:disabled { background:#ddd;color:#777; }

@@ -282,7 +282,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #invPicker.show { display: flex; }
 #invHead { display: flex; justify-content: space-between; align-items: flex-end; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 0; background: #f5f5f5; border-bottom: 1px solid #ddd; }
 #invTabs { display: flex; gap: 4px; }
-.inv-tab { width: 56px; height: 42px; border: 1px solid #ddd; border-bottom: none; border-radius: 10px 10px 0 0; background: #e9e9e9; font-size: 20px; cursor: pointer; }
+.inv-tab { box-sizing: border-box; display: flex; flex: 0 0 56px; align-items: center; justify-content: center; width: 56px; height: 42px; padding: 0; border: 1px solid #ddd; border-bottom: none; border-radius: 10px 10px 0 0; background: #e9e9e9; font-size: 20px; cursor: pointer; }
 .inv-tab svg { display:block; width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .inv-tab[data-t="triggers"] svg { stroke-width:1.6; }
 .inv-tab[data-t="custom"] svg { width:26px; height:26px; stroke-width:2.2; }
@@ -582,8 +582,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 #invHead { align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 5px; background: #f7f8fa; }
 #invBody { grid-template-columns: repeat(auto-fill, minmax(94px, 118px)); justify-content: center; gap: 9px; scrollbar-gutter: stable; }
-.inv-actions { display: flex; gap: 6px; }
-#invCancel,#invApply { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; min-height: 30px; border: 0; border-radius: 6px; padding: 4px 6px; font: 700 12px system-ui,sans-serif; }
+.inv-actions { display: flex; gap: 4px; align-items: center; }
+#invCancel,#invApply { box-sizing: border-box; flex: 0 0 auto; width: fit-content; min-width: 0; height: 30px; min-height: 30px; margin: 0; border: 0; border-radius: 6px; padding: 2px 5px; font: 700 11px/1 system-ui,sans-serif; }
+#invClose { box-sizing: border-box; flex: 0 0 26px; width: 26px; height: 30px; }
 #invCancel { background: #e53935; color: #fff; cursor: pointer; }
 #invApply { background: #4caf50; color: #fff; cursor: pointer; }
 #invApply:disabled { background: #bdbdbd; color: #fff; cursor: default; }
@@ -900,7 +901,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   .modal-box .btn-row > button, .trigger-activate, #logBox .log-footer button { min-height: 38px; }
   .modal-box .window-close { width: 36px; height: 36px; min-height: 36px; }
 }
-#invClose { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; color: #d32f2f; background: #ffebee; font: 22px/1 system-ui; cursor: pointer; }
+#invClose { box-sizing: border-box; flex: 0 0 26px; width: 26px; height: 30px; padding: 0; border: 0; border-radius: 7px; color: #d32f2f; background: #ffebee; font: 20px/1 system-ui; cursor: pointer; }
 
 #deleteActions .branch .group-members { flex: 0 0 100%; max-width: none !important; text-align: left !important; }#constructionInstall { background:#4caf50;color:white;border:0;border-radius:6px;padding:7px 10px;cursor:pointer; }
 #constructionInstall:disabled { background:#ddd;color:#777; }
@@ -1050,9 +1051,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="wire" aria-label="Провод"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#2196f3" stroke="#0d47a1" stroke-width="4"/></svg></button>
     <button class="deco-btn" data-deco="inverter" aria-label="Инвертирующий блок"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#fb8c00" stroke="#a64b00" stroke-width="4"/><text x="20" y="21" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="600" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" font-family="Arial, sans-serif">!</text></svg></button>
     <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
-    <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="5.5" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="24">Группы</tspan><tspan x="24" dy="7">блоков</tspan></text></svg></button>
-    <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><rect x="10" y="17" width="28" height="28" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="24" y="5.5" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="24">Командный</tspan><tspan x="24" dy="7">блок</tspan></text></svg></button>
-    <button class="deco-btn" data-deco="world" aria-label="Мировой триггер"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><polygon points="24,16 38,30 24,44 10,30" fill="#ec407a" stroke="#ad1457" stroke-width="3" stroke-linejoin="round"/><text x="24" y="5.5" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="24">Мировой</tspan><tspan x="24" dy="7">триггер</tspan></text></svg></button>
+    <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="700" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text></svg></button>
+    <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><rect x="10" y="17" width="28" height="28" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="700" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text></svg></button>
+    <button class="deco-btn" data-deco="world" aria-label="Мировой триггер"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><polygon points="24,16 38,30 24,44 10,30" fill="#ec407a" stroke="#ad1457" stroke-width="3" stroke-linejoin="round"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="700" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text></svg></button>
   </div>
 
   <div id="customPanel" class="panel-content">
@@ -1971,6 +1972,13 @@ function applyAction(a, mode) {
     }
     var np = new Map(); points.forEach(function (v) { np.set(key(v.gx, v.gy), v); }); points = np;
     var nd = new Map(); decorations.forEach(function (v) { nd.set(key(v.gx, v.gy), v); }); decorations = nd;
+    if (u) {
+      (a.splitSegments || []).forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
+      (a.replacedSegments || []).forEach(function (s) { if (!segments.includes(s)) segments.push(s); });
+    } else {
+      (a.replacedSegments || []).forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
+      (a.splitSegments || []).forEach(function (s) { if (!segments.includes(s)) segments.push(s); });
+    }
     if (selectCorner1) { selectCorner1.gx += mult * a.dx; selectCorner1.gy += mult * a.dy; }
     if (selectCorner2) { selectCorner2.gx += mult * a.dx; selectCorner2.gy += mult * a.dy; }
   } else if (a.type === 'EDIT_TEXT') {
@@ -2947,7 +2955,7 @@ function drawGroupPreview(dec) {
 
 /* ===== ЗНАЧКИ И КОНТУРЫ ГРУПП =====
    Всё считается заново при каждой отрисовке, поэтому обновляется само.
-   Общий контур получают соседние объекты (радиус 1 клетка, ходы короля) с одинаковыми номером и цветом главной группы. */
+   Общий контур получают соседние объекты одной группы, а части провода остаются раздельными. */
 var GRP_STYLE = {
   gold: { line: '#ffb300', fill: '#ffc107', edge: '#7a5c00', text: '#111' },
   parent: { line: '#c2185b', fill: '#c2185b', edge: '#880e4f', text: '#fff' },
@@ -2996,7 +3004,7 @@ function drawGroupMarks(activeRect, off, hideSel) {
         if (fl.b) { bdx = off.dx; bdy = off.dy; }
       } else if (isInRect(o.gx, o.gy, activeRect)) { adx = bdx = off.dx; ady = bdy = off.dy; }
     }
-    var it = { box: objBox(o, adx, ady, bdx, bdy), a: anchorBox(o, adx, ady, bdx, bdy) };
+    var it = { box: objBox(o, adx, ady, bdx, bdy), a: anchorBox(o, adx, ady, bdx, bdy), isWire: !!o.isWire };
     var k = g.kind + ':' + g.n;
     if (!buckets.has(k)) buckets.set(k, { kind: g.kind, items: [] });
     buckets.get(k).items.push(it);
@@ -3016,6 +3024,7 @@ function drawGroupMarks(activeRect, off, hideSel) {
         for (var j = 0; j < left.length; j++) {
           if (used[j]) continue;
           var n = left[j];
+          if (c.isWire && n.isWire) continue;
           if (Math.max(n.a.x1 - c.a.x2, c.a.x1 - n.a.x2) <= 1 && Math.max(n.a.y1 - c.a.y2, c.a.y1 - n.a.y2) <= 1) {
             used[j] = true; queue.push(n);
             r.x1 = Math.min(r.x1, n.box.x1); r.y1 = Math.min(r.y1, n.box.y1);
@@ -3345,24 +3354,19 @@ function setSelectMode(on) {
 function wireCrossesNewBlock(s, block) {
   if (!s || !s.isWire || !s.autoSplitAtWire) return false;
   var dx = s.bx - s.ax, dy = s.by - s.ay;
-  if (Math.hypot(dx, dy) < 1e-9) return false;
-  // Квадрат провода занимает 36 px при размере клетки 48 px.
-  var half = 0.375, x0 = s.ax - block.gx, y0 = s.ay - block.gy, enter = 0, leave = 1;
-  function clip(p, q) {
-    if (Math.abs(p) < 1e-9) return q >= 0;
-    var t = q / p;
-    if (p < 0) { if (t > leave) return false; if (t > enter) enter = t; }
-    else { if (t < enter) return false; if (t < leave) leave = t; }
-    return true;
-  }
-  if (!clip(-dx, x0 + half) || !clip(dx, half - x0) || !clip(-dy, y0 + half) || !clip(dy, half - y0)) return false;
-  if (leave - enter < 1e-4 || enter <= 1e-4 || leave >= 1 - 1e-4) return false;
+  var length2 = dx * dx + dy * dy;
+  if (length2 < 1e-9) return false;
+  var t = ((block.gx - s.ax) * dx + (block.gy - s.ay) * dy) / length2;
+  if (t <= 1e-4 || t >= 1 - 1e-4) return false;
+  var nearestX = s.ax + t * dx, nearestY = s.ay + t * dy;
+  // Включаем небольшую магнитную зону вокруг квадрата (36 px на клетке 48 px).
+  if (Math.hypot(nearestX - block.gx, nearestY - block.gy) > 0.6) return false;
   // Не разрезаем почти у конца: оба новых отрезка должны выходить из-под блока.
   return Math.hypot(block.gx - s.ax, block.gy - s.ay) >= 0.9 &&
     Math.hypot(s.bx - block.gx, s.by - block.gy) >= 0.9;
 }
 function splitAutoWiresAtBlock(block, ownedSegments, replacedSegments) {
-  if (!block || block.type !== 'wire') return [];
+  if (!block || (block.type !== 'wire' && block.type !== 'inverter')) return [];
   var pieces = [];
   segments.slice().forEach(function (s) {
     if (!wireCrossesNewBlock(s, block)) return;
@@ -3505,13 +3509,13 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
       if (t === 'group') {
-        svg += '<text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Группы</tspan><tspan x="' + x + '" dy="0.14">блоков</tspan></text>';
+        svg += '<text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text>';
       } else {
         svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text>';
       }
     }
-    else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Командный</tspan><tspan x="' + x + '" dy="0.14">блок</tspan></text>';
-    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.46) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif"><tspan x="' + x + '">Мировой</tspan><tspan x="' + x + '" dy="0.14">триггер</tspan></text>';
+    else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text>';
+    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text>';
     else if (t === 'dots') { for (var i = -1; i <= 1; i++) svg += '<circle cx="' + (x + i * 0.2708) + '" cy="' + y + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
     else if (t.indexOf('arrow-') === 0) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
@@ -3605,7 +3609,7 @@ function placeCustomCore(gx, gy, tpl) {
     var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
-  aD.forEach(function (d) { if (d.type === 'wire') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter') splitAutoWiresAtBlock(d, aS, replacedSegments); });
   return { aP: aP, aS: aS, aD: aD, replacedSegments: replacedSegments };
 }
 function placeCustomAtGrid(gx, gy, tpl) {
@@ -3642,7 +3646,7 @@ function installItem(item, gx, gy) {
       if (item.type === 'text' && item.text != null && item.text !== '') nd0.text = item.text;
       if (item.groups) nd0.groups = knownGroups(item.groups);
       decorations.set(k, nd0); ok = true;
-      if (item.type === 'wire') splitAutoWiresAtBlock(nd0);
+      if (item.type === 'wire' || item.type === 'inverter') splitAutoWiresAtBlock(nd0);
     }
   } else if (item.kind === 'custom' && item.tpl) {
     var r = placeCustomCore(gx, gy, item.tpl);
@@ -4290,9 +4294,14 @@ function applyMove(gdx, gdy) {
   mD.forEach(function (r) { r.obj.gx += gdx; r.obj.gy += gdy; });
   var np = new Map(); points.forEach(function (v) { np.set(key(v.gx, v.gy), v); }); points = np;
   var nd = new Map(); decorations.forEach(function (v) { nd.set(key(v.gx, v.gy), v); }); decorations = nd;
+  var splitSegments = [], replacedSegments = [];
+  mD.forEach(function (r) {
+    if (r.obj.type === 'wire' || r.obj.type === 'inverter') splitAutoWiresAtBlock(r.obj, splitSegments, replacedSegments);
+  });
   if (mP.length || mS.length || mD.length) {
     var ctr = mP.length ? objCenter(mP[0].obj) : (mD.length ? objCenter(mD[0].obj) : objCenter(mS[0].obj));
-    pushHistory({ type: 'MOVE', dx: gdx, dy: gdy, points: mP, segments: mS, decos: mD, target: ctr });
+    pushHistory({ type: 'MOVE', dx: gdx, dy: gdy, points: mP, segments: mS, decos: mD,
+      splitSegments: splitSegments, replacedSegments: replacedSegments, target: ctr });
   }
   if (selectCorner1) { selectCorner1.gx += gdx; selectCorner1.gy += gdy; }
   if (selectCorner2) { selectCorner2.gx += gdx; selectCorner2.gy += gdy; }
@@ -4374,7 +4383,7 @@ pasteInsert.addEventListener('click', function (e) {
     var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
-  aD.forEach(function (d) { if (d.type === 'wire') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter') splitAutoWiresAtBlock(d, aS, replacedSegments); });
   if (aP.length || aS.length || aD.length) {
     var ctr = aP.length ? objCenter(aP[0]) : (aD.length ? objCenter(aD[0]) : objCenter(aS[0]));
     if (pendingPaste.singleObject) {
@@ -6908,7 +6917,7 @@ function cmdTransformCopy(translated, ctx) {
     else (kind === 'point' ? points : decorations).set(key(clone.gx, clone.gy), clone);
     ctx.last = clone;
   }
-  translated.forEach(({ kind, clone }) => { if (kind === 'decoration' && clone.type === 'wire') splitAutoWiresAtBlock(clone); });
+  translated.forEach(({ kind, clone }) => { if (kind === 'decoration' && (clone.type === 'wire' || clone.type === 'inverter')) splitAutoWiresAtBlock(clone); });
 }
 
 function cmdOrigin(selector, items, ctx) {
@@ -6944,7 +6953,7 @@ function cmdPlace(type, coord, params, ctx) {
   const align = cmdParamValue(params.выравнивание, ctx);
   if (type === 'text' && align) item.align = align === 'слева' ? 'left' : 'center';
   collection.set(key(gx, gy), item);
-  if (type === 'wire') splitAutoWiresAtBlock(item);
+  if (type === 'wire' || type === 'inverter') splitAutoWiresAtBlock(item);
   ctx.last = item;
 }
 
@@ -8738,6 +8747,7 @@ function moveFieldObject(target, dx, dy) {
     }
     Object.assign(moved, { gx, gy });
     collection.set(newKey, moved);
+    if (target.deco && (moved.type === 'wire' || moved.type === 'inverter')) splitAutoWiresAtBlock(moved);
     selectedLabelKey = selectedDecoKey = null;
   }
   const after = cmdCapture(cmdBoard());
@@ -9017,7 +9027,7 @@ function pasteConstruction(source, dx, dy) {
   placed.points.forEach(object => points.set(key(object.gx, object.gy), object));
   placed.decorations.forEach(object => decorations.set(key(object.gx, object.gy), object));
   segments.push(...placed.segments);
-  placed.decorations.forEach(object => { if (object.type === 'wire') splitAutoWiresAtBlock(object); });
+  placed.decorations.forEach(object => { if (object.type === 'wire' || object.type === 'inverter') splitAutoWiresAtBlock(object); });
   sanitizeGroups();
   const after = cmdCapture(cmdBoard()), previousLast = lastPlaced;
   const first = placed.points[0] || placed.decorations[0] || placed.segments[0];

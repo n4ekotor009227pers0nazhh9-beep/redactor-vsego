@@ -64,6 +64,13 @@ function applyAction(a, mode) {
     }
     var np = new Map(); points.forEach(function (v) { np.set(key(v.gx, v.gy), v); }); points = np;
     var nd = new Map(); decorations.forEach(function (v) { nd.set(key(v.gx, v.gy), v); }); decorations = nd;
+    if (u) {
+      (a.splitSegments || []).forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
+      (a.replacedSegments || []).forEach(function (s) { if (!segments.includes(s)) segments.push(s); });
+    } else {
+      (a.replacedSegments || []).forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
+      (a.splitSegments || []).forEach(function (s) { if (!segments.includes(s)) segments.push(s); });
+    }
     if (selectCorner1) { selectCorner1.gx += mult * a.dx; selectCorner1.gy += mult * a.dy; }
     if (selectCorner2) { selectCorner2.gx += mult * a.dx; selectCorner2.gy += mult * a.dy; }
   } else if (a.type === 'EDIT_TEXT') {

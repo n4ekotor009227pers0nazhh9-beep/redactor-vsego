@@ -356,7 +356,7 @@ function drawGroupPreview(dec) {
 
 /* ===== ЗНАЧКИ И КОНТУРЫ ГРУПП =====
    Всё считается заново при каждой отрисовке, поэтому обновляется само.
-   Общий контур получают соседние объекты (радиус 1 клетка, ходы короля) с одинаковыми номером и цветом главной группы. */
+   Общий контур получают соседние объекты одной группы, а части провода остаются раздельными. */
 var GRP_STYLE = {
   gold: { line: '#ffb300', fill: '#ffc107', edge: '#7a5c00', text: '#111' },
   parent: { line: '#c2185b', fill: '#c2185b', edge: '#880e4f', text: '#fff' },
@@ -405,7 +405,7 @@ function drawGroupMarks(activeRect, off, hideSel) {
         if (fl.b) { bdx = off.dx; bdy = off.dy; }
       } else if (isInRect(o.gx, o.gy, activeRect)) { adx = bdx = off.dx; ady = bdy = off.dy; }
     }
-    var it = { box: objBox(o, adx, ady, bdx, bdy), a: anchorBox(o, adx, ady, bdx, bdy) };
+    var it = { box: objBox(o, adx, ady, bdx, bdy), a: anchorBox(o, adx, ady, bdx, bdy), isWire: !!o.isWire };
     var k = g.kind + ':' + g.n;
     if (!buckets.has(k)) buckets.set(k, { kind: g.kind, items: [] });
     buckets.get(k).items.push(it);
@@ -425,6 +425,7 @@ function drawGroupMarks(activeRect, off, hideSel) {
         for (var j = 0; j < left.length; j++) {
           if (used[j]) continue;
           var n = left[j];
+          if (c.isWire && n.isWire) continue;
           if (Math.max(n.a.x1 - c.a.x2, c.a.x1 - n.a.x2) <= 1 && Math.max(n.a.y1 - c.a.y2, c.a.y1 - n.a.y2) <= 1) {
             used[j] = true; queue.push(n);
             r.x1 = Math.min(r.x1, n.box.x1); r.y1 = Math.min(r.y1, n.box.y1);
