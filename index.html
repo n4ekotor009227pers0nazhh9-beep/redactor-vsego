@@ -70,6 +70,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="text"] .tool-text-label { color: #111; font-size: 28px; font-weight: 600; letter-spacing: 0; line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="inverter"] { background: #bbdefb; }
+.deco-btn[data-deco="memory"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-deco="world"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
@@ -1050,6 +1051,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="button" aria-label="Кнопка"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="1" y="1" width="38" height="38" rx="4" fill="#333"/><circle cx="20" cy="20" r="14" fill="#f44336"/></svg></button>
     <button class="deco-btn" data-deco="wire" aria-label="Провод"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#2196f3" stroke="#0d47a1" stroke-width="4"/></svg></button>
     <button class="deco-btn" data-deco="inverter" aria-label="Инвертирующий блок"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#fb8c00" stroke="#a64b00" stroke-width="4"/><text x="20" y="21" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="600" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" font-family="Arial, sans-serif">!</text></svg></button>
+    <button class="deco-btn" data-deco="memory" aria-label="Блок памяти"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#4caf50" stroke="#1b5e20" stroke-width="4"/><text x="20" y="21" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="600" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" font-family="Arial, sans-serif">0</text></svg></button>
     <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
     <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" textLength="55" lengthAdjust="spacingAndGlyphs" font-weight="700" fill="#fff" stroke="#000" stroke-width="1.3" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text></svg></button>
     <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><rect x="10" y="17" width="28" height="28" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" textLength="55" lengthAdjust="spacingAndGlyphs" font-weight="700" fill="#fff" stroke="#000" stroke-width="1.3" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text></svg></button>
@@ -1561,7 +1563,8 @@ var INF = Infinity, MAX_EVENTS = 40000;
 var LIBRARY_SIZE = 179;
 var CELL_TYPES = [];
 var COLOR_PROPS = ['color', 'strokeColor', 'labelColor', 'labelStrokeColor'];
-var TRIGGER_TYPES = ['button', 'wire', 'inverter', 'installer', 'group', 'command', 'world'];
+var TRIGGER_TYPES = ['button', 'wire', 'inverter', 'memory', 'installer', 'group', 'command', 'world'];
+var MEMORY_FILL = '#4caf50', MEMORY_STROKE = '#1b5e20', MEMORY_ON_FILL = '#a5d6a7', MEMORY_ON_STROKE = '#66bb6a';
 var CMD_FILL = '#d9692f', CMD_STROKE = '#b8561a';
 var WORLD_TRIGGER_FILL = '#ec407a', WORLD_TRIGGER_STROKE = '#ad1457';
 var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b','#039be5','#1e88e5',
@@ -1569,7 +1572,7 @@ var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b'
 var DECO_NAMES = {
   'arrow-up': 'стрелка вверх', 'arrow-down': 'стрелка вниз', 'arrow-left': 'стрелка влево', 'arrow-right': 'стрелка вправо',
   'dots': 'троеточие', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
-  'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок',
+  'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок', 'memory': 'блок памяти',
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
 var LW_ICON = LINE_W / CELL, R_ICON = PT_R / CELL, ARROW_LW_ICON = 3.5 / CELL, DOTS_R_ICON = 4.5 / CELL;
@@ -1619,7 +1622,7 @@ function safeClone(obj) {
   if (typeof structuredClone === 'function') { try { return structuredClone(obj); } catch (_) {} }
   return JSON.parse(JSON.stringify(obj));
 }
-function isNode(t) { return t === 'wire' || t === 'inverter' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
+function isNode(t) { return t === 'wire' || t === 'inverter' || t === 'memory' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
 
 /* ===== СОСТОЯНИЕ ===== */
 var points = new Map(), segments = [], decorations = new Map();
@@ -1747,6 +1750,7 @@ function decoLogColor(t) {
   if (t.indexOf('arrow') === 0) return '#ff5252';
   if (t === 'button' || t === 'wire' || t === 'installer' || t === 'group') return '#2196f3';
   if (t === 'inverter') return INVERTER_FILL;
+  if (t === 'memory') return MEMORY_FILL;
   if (t === 'world') return WORLD_TRIGGER_FILL;
   return '#fbc02d';
 }
@@ -2210,7 +2214,7 @@ function buildAdj() {
     add(ka, kb, segTimeMs(s));
   });
   decorations.forEach(function (d) {
-    if (d.type !== 'wire' && d.type !== 'inverter') return;
+    if (d.type !== 'wire' && d.type !== 'inverter' && d.type !== 'memory') return;
     var k = key(d.gx, d.gy);
     proxNodes(d).forEach(function (n) { add(k, key(n.gx, n.gy), 0); });
   });
@@ -2299,7 +2303,7 @@ function setInverterLinkMode(dec, enabled) {
 }
 
 function recomputeActive() {
-  var now = performance.now(), inverters = [], signature = [];
+  var now = performance.now(), inverters = [], memories = [], signature = [];
   // Состояние кнопок и краткий ключ сети проверяются перед тяжёлым поиском.
   // Когда сигнал уже установился, обычный перерендер интерфейса не должен
   // повторно обходить все маршруты и циклы от постоянно включённых инверторов.
@@ -2323,6 +2327,16 @@ function recomputeActive() {
         }
         inverters.push(d);
         signature.push('i:' + position + ':' + !!d.temporaryInversion + ':' + !!d.invertOtherInverters + ':' + d._tempUntil + ':' + d._lastTempInputAt + ':' + !!d._tempExpired);
+      } else if (d.type === 'memory') {
+        var memoryPosition = key(d.gx, d.gy);
+        if (d._memoryKey !== memoryPosition) {
+          if (d._memoryKey != null || d._memoryBornAt == null) d._memoryBornAt = now;
+          d._memoryKey = memoryPosition; d._memorySeen = new Map(); d._memoryCredits = [];
+          d._memoryRuns = []; d._memoryNextSendAt = null; d._memoryGlowUntil = 0;
+        }
+        d.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
+        memories.push(d);
+        signature.push('m:' + memoryPosition + ':' + d.memoryCharge + ':' + d._memoryNextSendAt);
       } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy));
     }
   });
@@ -2330,7 +2344,10 @@ function recomputeActive() {
   var temporaryDeadlineReached = inverters.some(function (d) {
     return d.temporaryInversion && d._tempUntil != null && now >= d._tempUntil && !d._tempExpired;
   });
-  if (signalSignature === activeSignalCacheSignature && now >= activeSignalCacheUntil && !temporaryDeadlineReached) return false;
+  var memoryDeadlineReached = memories.some(function (d) {
+    return d.memoryCharge > 0 && d._memoryNextSendAt != null && now >= d._memoryNextSendAt;
+  });
+  if (signalSignature === activeSignalCacheSignature && now >= activeSignalCacheUntil && !temporaryDeadlineReached && !memoryDeadlineReached) return false;
 
   animUntil = 0;
   var clusters = buildClusters();
@@ -2348,36 +2365,55 @@ function recomputeActive() {
     if (!starts) { starts = []; inverterInputStarts.set(k, starts); }
     if (starts.indexOf(start) === -1) starts.push(start);
   }
-  function propagateSource(b, start, tEnd, inverterSource) {
+  function recordMemoryInput(d, ev, sourceToken) {
+    if (ev.b <= d._memoryBornAt) return;
+    var seen = d._memorySeen, previous = seen.get(sourceToken);
+    if (previous == null || ev.a > previous + 1e-4) {
+      seen.set(sourceToken, ev.a);
+      if (seen.size > 8192) seen.delete(seen.keys().next().value);
+      if (d.memoryCharge < Number.MAX_SAFE_INTEGER) d.memoryCharge++;
+      d._memoryCredits.push(ev.from || null);
+      if (d._memoryCredits.length > 4096) d._memoryCredits.shift();
+      d._memoryGlowUntil = now + 1000;
+      if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
+    }
+    if (now >= ev.a && now < ev.b) d.isActive = true;
+    if (ev.b !== INF && ev.b + 60 > animUntil) animUntil = ev.b + 60;
+  }
+  function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
     if (tEnd <= start) return;
     var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
+    var sourceKey = key(b.gx, b.gy), sourceToken = ensureOid(b) + ':' + start + ':' + (memoryRoute ? memoryRoute.id : '');
     function send(k, a, end) {
       var outs = outMap.get(k);
       if (!outs) return;
       outs.forEach(function (s) {
+        if (memoryRoute && k === sourceKey && (memoryRoute.kind !== 'wire' || key(s.bx, s.by) !== memoryRoute.to)) return;
         var T = segTimeMs(s), tk = key(s.bx, s.by), tw = decorations.get(tk);
         if (!s.pk) s.pk = [];
         s.pk.push([a, end, T]); if (end + T > endT) endT = end + T;
         if (tw && isNode(tw.type)) {
           if (tw.type === 'wire' && clusters.has(tk) && clusters.get(tk) === clusters.get(k)) return;
-          heapPush(heap, { k: tk, a: a + T, b: end + T });
+          heapPush(heap, { k: tk, a: a + T, b: end + T, from: k });
         }
       });
     }
-    proxNodes(b).forEach(function (w0) {
+    (memoryRoute ? (memoryRoute.kind === 'near' ? [decorations.get(memoryRoute.to)].filter(Boolean) : []) : proxNodes(b)).forEach(function (w0) {
       // Прямые связи инвертор↔инвертор решаются ниже последовательно, чтобы
       // взаимное соседство не гасило оба выхода и не создавало бесконечное мигание.
       if (inverterSource && w0.type === 'inverter') {
         // Выключенный инвертор становится проходным узлом для сигнала.
-        if (w0._disabledByInverter) heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd });
+        if (w0._disabledByInverter) heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd, from: sourceKey });
         return;
       }
-      heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd });
+      heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd, from: sourceKey });
     });
-    if (inverterSource) send(key(b.gx, b.gy), start, tEnd);
+    if (inverterSource || memoryRoute?.kind === 'wire') send(sourceKey, start, tEnd);
     while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
+      if (eventNode === b && memoryRoute) continue;
+      if (eventNode && eventNode.type === 'memory') { recordMemoryInput(eventNode, ev, sourceToken); continue; }
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
       var list = iv.get(ev.k) || [], covered = false, i;
@@ -2397,7 +2433,7 @@ function recomputeActive() {
       // через него дальше. Обычный сигнал выключенный инвертор проводит как блок провода.
       if (cur && cur.type === 'inverter' && cur._disabledByInverter && inverterSource && inverterSource.invertOtherInverters) continue;
       if (cur && (cur.type === 'wire' || cur.type === 'inverter')) {
-        proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b }); });
+        proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k }); });
       }
       send(ev.k, ev.a, ev.b);
     }
@@ -2428,6 +2464,45 @@ function recomputeActive() {
   });
   inverters.forEach(function (d) {
     (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], d); });
+  });
+  memories.forEach(function (d) {
+    (d._memoryRuns || []).forEach(function (run) { propagateSource(d, run.start, run.end, null, run); });
+  });
+  memories.forEach(function (d) {
+    if (d.memoryCharge > 0) {
+      var allRoutes = proxNodes(d).map(function (n) { return { kind: 'near', to: key(n.gx, n.gy) }; });
+      (outMap.get(key(d.gx, d.gy)) || []).forEach(function (s) {
+        if (decorations.has(key(s.bx, s.by))) allRoutes.push({ kind: 'wire', to: key(s.bx, s.by) });
+      });
+      var creditIndex = -1;
+      for (var credit = 0; credit < d._memoryCredits.length; credit++) {
+        if (allRoutes.some(function (route) { return route.to !== d._memoryCredits[credit]; })) { creditIndex = credit; break; }
+      }
+      if (creditIndex < 0 && d.memoryCharge > d._memoryCredits.length && allRoutes.length) creditIndex = d._memoryCredits.length;
+      var from = creditIndex < d._memoryCredits.length ? d._memoryCredits[creditIndex] : null;
+      var routes = creditIndex < 0 ? [] : allRoutes.filter(function (route) { return route.to !== from; });
+      if (!routes.length) d._memoryNextSendAt = null;
+      else {
+        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
+        if (now >= d._memoryNextSendAt) {
+          var route = routes[(d._memoryRouteIndex || 0) % routes.length];
+          d._memoryRouteIndex = ((d._memoryRouteIndex || 0) + 1) % routes.length;
+          d.memoryCharge--;
+          if (creditIndex < d._memoryCredits.length) d._memoryCredits.splice(creditIndex, 1);
+          d._memoryRunSerial = (d._memoryRunSerial || 0) + 1;
+          var run = { start: now, end: now + 1000, kind: route.kind, to: route.to, id: d._memoryRunSerial };
+          d._memoryRuns.push(run);
+          if (d._memoryRuns.length > 256) d._memoryRuns.shift();
+          propagateSource(d, run.start, run.end, null, run);
+          d._memoryNextSendAt = d.memoryCharge > 0 ? now + 1000 : null;
+        }
+      }
+      if (d._memoryNextSendAt != null && d._memoryNextSendAt + 60 > animUntil && d._memoryNextSendAt > now) animUntil = d._memoryNextSendAt + 60;
+    }
+    if (now < d._memoryGlowUntil) {
+      d.isActive = true;
+      if (d._memoryGlowUntil + 60 > animUntil) animUntil = d._memoryGlowUntil + 60;
+    }
   });
   var inverterChanged = false;
   var directInverterSources = new Map(), directIndegree = new Map(), directEdges = new Map();
@@ -2674,11 +2749,12 @@ function decoColors(dec, selected, fc) {
     return { fill: SEL_COLOR, stroke: SEL_COLOR };
   }
   if (fc) {
-    if (t === 'button' || t === 'wire' || t === 'inverter') return { fill: '#666', stroke: fc };
+    if (t === 'button' || t === 'wire' || t === 'inverter' || t === 'memory') return { fill: '#666', stroke: fc };
     return { fill: fc, stroke: fc };
   }
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
+  if (t === 'memory') return dec.isActive ? { fill: MEMORY_ON_FILL, stroke: MEMORY_ON_STROKE } : { fill: dec.color || MEMORY_FILL, stroke: dec.strokeColor || MEMORY_STROKE };
   if (t === 'inverter') {
     if (dec._disabledByInverter) return { fill: INVERTER_DISABLED_FILL, stroke: INVERTER_DISABLED_STROKE };
     return dec.temporaryInversion
@@ -2724,6 +2800,13 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 15, fill: col.fill }));
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+  } else if (t === 'memory') {
+    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    var memoryText = String(dec.memoryCharge || 0);
+    var count = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': Math.max(10, 22 - (memoryText.length - 1) * 2), 'font-weight': 600,
+      'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
+    if (memoryText.length > 3) { count.setAttribute('textLength', '30'); count.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+    count.textContent = memoryText; g.appendChild(count);
   } else if (t === 'inverter') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 5 }));
     var mark = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 22, 'font-weight': 600,
@@ -3176,7 +3259,7 @@ function distToSegment(px, py, ax, ay, bx, by) {
 }
 function decoHitTestAt(dec, wx, wy) {
   if (dec.type === 'text') { var b = decoTextBounds(dec); return wx >= b.x1 && wx <= b.x2 && wy >= b.y1 && wy <= b.y2; }
-  var half = dec.type === 'wire' || dec.type === 'inverter' ? 22 : CELL / 2;
+  var half = dec.type === 'wire' || dec.type === 'inverter' || dec.type === 'memory' ? 22 : CELL / 2;
   return Math.abs(wx - dec.gx * CELL) <= half && Math.abs(wy - dec.gy * CELL) <= half;
 }
 function labelHit(wx, wy) {
@@ -3275,6 +3358,7 @@ function snapDeco(d) {
     o.temporaryInversion = !!d.temporaryInversion;
     o.invertOtherInverters = !!d.invertOtherInverters;
   }
+  if (d.type === 'memory') o.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
   return o;
 }
 function makeDeco(s, x, y, dx, dy) {
@@ -3294,10 +3378,12 @@ function makeDeco(s, x, y, dx, dy) {
     nd.temporaryInversion = !!s.temporaryInversion;
     nd.invertOtherInverters = !!s.invertOtherInverters;
   }
+  if (s.type === 'memory') { nd.memoryCharge = Math.max(0, Math.floor(s.memoryCharge || 0)); nd._memoryBornAt = performance.now(); }
   return nd;
 }
 function triggerIsConfigured(d) {
   if (!TRIGGER_TYPES.includes(d.type)) return false;
+  if (d.type === 'memory') return false;
   if (d.name || d.groups?.length) return true;
   if (d.type === 'command') return !!d.commandSafe || String(d.code || '').split('\n').some(line => cmdStripComment(line));
   if (d.type === 'installer') return !!(d.tg || d.item);
@@ -3311,6 +3397,7 @@ function newDeco(type, gx, gy) {
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
+  if (type === 'memory') { d.memoryCharge = 0; d._memoryBornAt = performance.now(); }
   return d;
 }
 
@@ -3366,7 +3453,7 @@ function wireCrossesNewBlock(s, block) {
     Math.hypot(s.bx - block.gx, s.by - block.gy) >= 0.9;
 }
 function splitAutoWiresAtBlock(block, ownedSegments, replacedSegments) {
-  if (!block || (block.type !== 'wire' && block.type !== 'inverter')) return [];
+  if (!block || (block.type !== 'wire' && block.type !== 'inverter' && block.type !== 'memory')) return [];
   var pieces = [];
   segments.slice().forEach(function (s) {
     if (!wireCrossesNewBlock(s, block)) return;
@@ -3506,6 +3593,7 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
     else if (t === 'wire') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
     else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
+    else if (t === 'memory') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">' + (d.memoryCharge || 0) + '</text>';
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
       if (t === 'group') {
@@ -3609,7 +3697,7 @@ function placeCustomCore(gx, gy, tpl) {
     var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
-  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter' || d.type === 'memory') splitAutoWiresAtBlock(d, aS, replacedSegments); });
   return { aP: aP, aS: aS, aD: aD, replacedSegments: replacedSegments };
 }
 function placeCustomAtGrid(gx, gy, tpl) {
@@ -3646,7 +3734,7 @@ function installItem(item, gx, gy) {
       if (item.type === 'text' && item.text != null && item.text !== '') nd0.text = item.text;
       if (item.groups) nd0.groups = knownGroups(item.groups);
       decorations.set(k, nd0); ok = true;
-      if (item.type === 'wire' || item.type === 'inverter') splitAutoWiresAtBlock(nd0);
+      if (item.type === 'wire' || item.type === 'inverter' || item.type === 'memory') splitAutoWiresAtBlock(nd0);
     }
   } else if (item.kind === 'custom' && item.tpl) {
     var r = placeCustomCore(gx, gy, item.tpl);
@@ -4296,7 +4384,7 @@ function applyMove(gdx, gdy) {
   var nd = new Map(); decorations.forEach(function (v) { nd.set(key(v.gx, v.gy), v); }); decorations = nd;
   var splitSegments = [], replacedSegments = [];
   mD.forEach(function (r) {
-    if (r.obj.type === 'wire' || r.obj.type === 'inverter') splitAutoWiresAtBlock(r.obj, splitSegments, replacedSegments);
+    if (r.obj.type === 'wire' || r.obj.type === 'inverter' || r.obj.type === 'memory') splitAutoWiresAtBlock(r.obj, splitSegments, replacedSegments);
   });
   if (mP.length || mS.length || mD.length) {
     var ctr = mP.length ? objCenter(mP[0].obj) : (mD.length ? objCenter(mD[0].obj) : objCenter(mS[0].obj));
@@ -4383,7 +4471,7 @@ pasteInsert.addEventListener('click', function (e) {
     var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
-  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter') splitAutoWiresAtBlock(d, aS, replacedSegments); });
+  aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter' || d.type === 'memory') splitAutoWiresAtBlock(d, aS, replacedSegments); });
   if (aP.length || aS.length || aD.length) {
     var ctr = aP.length ? objCenter(aP[0]) : (aD.length ? objCenter(aD[0]) : objCenter(aS[0]));
     if (pendingPaste.singleObject) {
@@ -4444,16 +4532,16 @@ function exitCycle(d) {
 }
 function connectWires(a, b) {
   if (!a || !b || a === b) { wireStartDeco = null; wireEndDeco = null; render(); return; }
-  if ((a.type !== 'wire' && a.type !== 'inverter') || !isNode(b.type)) {
+  if ((a.type !== 'wire' && a.type !== 'inverter' && a.type !== 'memory') || !isNode(b.type)) {
     wireStartDeco = null; wireEndDeco = null; render();
-    showInfo('Нельзя', 'Провод можно вести от блока провода или инвертора к синему блоку или триггеру.'); return;
+    showInfo('Нельзя', 'Провод можно вести от блока провода, инвертора или блока памяти к другому блоку или триггеру.'); return;
   }
   if (wireExists(a.gx, a.gy, b.gx, b.gy)) {
     wireStartDeco = null; wireEndDeco = null; render();
     showInfo('Уже есть', 'Такой провод уже проведён.'); return;
   }
   var ws = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, isWire: true, arrowA: false, arrowB: true,
-             color: a.type === 'inverter' ? null : a.color || null, strokeColor: a.type === 'inverter' ? null : a.strokeColor || null, speedInf: false, active: false, groups: [] };
+             color: a.type === 'inverter' || a.type === 'memory' ? null : a.color || null, strokeColor: a.type === 'inverter' || a.type === 'memory' ? null : a.strokeColor || null, speedInf: false, active: false, groups: [] };
   segments.push(ws);
   pushHistory({ type: 'ADD', points: [], segments: [ws], decos: [], target: { gx: (ws.ax + ws.bx) / 2, gy: (ws.ay + ws.by) / 2 } });
   wireStartDeco = null; wireEndDeco = null;
@@ -4484,14 +4572,14 @@ function setArrowChoice(n) {
   var a = n === 1 ? s.p1 : s.p2, b = n === 1 ? s.p2 : s.p1, startBlock = n === 1 ? s.b1 : s.b2;
   s.choice = n;
   s.seg.ax = a.gx; s.seg.ay = a.gy; s.seg.bx = b.gx; s.seg.by = b.gy;
-  s.seg.color = startBlock.type === 'inverter' ? null : startBlock.color || null;
-  s.seg.strokeColor = startBlock.type === 'inverter' ? null : startBlock.strokeColor || null;
+  s.seg.color = startBlock.type === 'inverter' || startBlock.type === 'memory' ? null : startBlock.color || null;
+  s.seg.strokeColor = startBlock.type === 'inverter' || startBlock.type === 'memory' ? null : startBlock.strokeColor || null;
   arrowPick1.classList.toggle('active', n === 1);
   arrowPick2.classList.toggle('active', n === 2);
   render();
 }
 function startArrowSession(fp, sp, b1, b2) {
-  var valid = [b1.type === 'wire' || b1.type === 'inverter', b2.type === 'wire' || b2.type === 'inverter'];
+  var valid = [b1.type === 'wire' || b1.type === 'inverter' || b1.type === 'memory', b2.type === 'wire' || b2.type === 'inverter' || b2.type === 'memory'];
   var first = valid[0] ? 1 : 2;
   var ws = { ax: fp.gx, ay: fp.gy, bx: sp.gx, by: sp.gy, isWire: true, arrowA: false, arrowB: true,
              color: null, strokeColor: null, speedInf: false, active: false, groups: [] };
@@ -5197,7 +5285,7 @@ function openInvPicker() {
   invDraft = instSession.item ? safeClone(instSession.item) : null;
   invPicker.classList.add('show');
   const tab = invDraft?.kind === 'custom' ? 'custom'
-    : ['button', 'wire', 'inverter', 'installer', 'group', 'command', 'world'].includes(invDraft?.type) ? 'triggers' : 'tools';
+    : ['button', 'wire', 'inverter', 'memory', 'installer', 'group', 'command', 'world'].includes(invDraft?.type) ? 'triggers' : 'tools';
   showInvTab(tab);
 }
 function closeInvPicker() { invPicker.classList.remove('show'); invDraft = null; }
@@ -5343,7 +5431,7 @@ function handleTap(cx, cy) {
     }
     if (wireEndDeco) {
       var he = hitTestAll(cx, cy);
-      if (he && he.deco && (he.deco.type === 'wire' || he.deco.type === 'inverter')) connectWires(he.deco, wireEndDeco);
+      if (he && he.deco && (he.deco.type === 'wire' || he.deco.type === 'inverter' || he.deco.type === 'memory')) connectWires(he.deco, wireEndDeco);
       else { wireEndDeco = null; render(); }
       return;
     }
@@ -5388,7 +5476,7 @@ function handleTap(cx, cy) {
     if (!segmentExists(firstPoint, secondPoint)) {
       // отрезок поставлен точками НА два узла провода (блок/установщик/группа): считаем это попыткой создать стрелку МЕЖДУ ними
       var wa = decorations.get(key(firstPoint.gx, firstPoint.gy)), wb = decorations.get(key(secondPoint.gx, secondPoint.gy));
-      if (wa && wb && isNode(wa.type) && isNode(wb.type) && (wa.type === 'wire' || wa.type === 'inverter' || wb.type === 'wire' || wb.type === 'inverter')) {
+      if (wa && wb && isNode(wa.type) && isNode(wb.type) && (wa.type === 'wire' || wa.type === 'inverter' || wa.type === 'memory' || wb.type === 'wire' || wb.type === 'inverter' || wb.type === 'memory')) {
         var fp = firstPoint, sp = secondPoint;
         firstPoint = null; secondPoint = null;
         startArrowSession(fp, sp, wa, wb);
@@ -5515,7 +5603,7 @@ function showDeleteFor(hit, cx, cy) {
     wireSettings.appendChild(c4.el);
   }
 
-  if (target.kind === 'decoration' && (target.deco.type === 'wire' || target.deco.type === 'inverter')) {
+  if (target.kind === 'decoration' && (target.deco.type === 'wire' || target.deco.type === 'inverter' || target.deco.type === 'memory')) {
     var wd = target.deco, rw = mkRow('4px'), wb;
     if (wireStartDeco && wireStartDeco !== wd) {
       wb = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, wd); });
@@ -5859,7 +5947,7 @@ var toolNames = {
   'arrow-up': 'Стрелка вверх', 'arrow-down': 'Стрелка вниз', 'arrow-left': 'Стрелка влево', 'arrow-right': 'Стрелка вправо',
   'arrow-diag': 'Стрелка для отрезка', 'point': 'Точка', 'dots': 'Троеточие', 'square': 'Квадрат', 'circle': 'Круг', 'triangle': 'Треугольник',
   'stick-vert': 'Вертикальная палка', 'stick-horiz': 'Горизонтальная палка', 'text': 'Создать текст',
-  'button': 'Кнопка', 'wire': 'Провод', 'inverter': 'Инвертирующий блок', 'installer': 'Установщик блоков', 'group': 'Группы блоков', 'command': 'Командный блок', 'world': 'Мировой триггер', 'select': 'Выделение', 'color': 'Цвета объектов'
+  'button': 'Кнопка', 'wire': 'Провод', 'inverter': 'Инвертирующий блок', 'memory': 'Блок памяти', 'installer': 'Установщик блоков', 'group': 'Группы блоков', 'command': 'Командный блок', 'world': 'Мировой триггер', 'select': 'Выделение', 'color': 'Цвета объектов'
 };
 var tabNames = { tools: 'Инструменты', triggers: 'Триггеры и действия', custom: 'Создать свои объекты' };
 document.querySelectorAll('.deco-btn[data-deco], .deco-btn[data-action]').forEach(function (btn) {
@@ -6093,7 +6181,7 @@ function cmdSelector(v) {
 
 const CMD_TYPES = new Map([
   ['точка', 'point'], ['линия', 'segment'], ['текст', 'text'], ['кнопка', 'button'],
-  ['провод', 'wire'], ['инвертор', 'inverter'], ['команда', 'command'], ['командный-блок', 'command'],
+  ['провод', 'wire'], ['инвертор', 'inverter'], ['блок-памяти', 'memory'], ['память', 'memory'], ['команда', 'command'], ['командный-блок', 'command'],
   ['группа', 'group'], ['установщик', 'installer']
 ]);
 
@@ -6622,7 +6710,7 @@ function cmdSetText(c, text, size) {
   return true;
 }
 
-const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse']);
+const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse']);
 const CMD_COLLECTIONS = ['p', 's', 'd'];
 let commandRunning = false;
 let commandGhosts = [];
@@ -6917,7 +7005,7 @@ function cmdTransformCopy(translated, ctx) {
     else (kind === 'point' ? points : decorations).set(key(clone.gx, clone.gy), clone);
     ctx.last = clone;
   }
-  translated.forEach(({ kind, clone }) => { if (kind === 'decoration' && (clone.type === 'wire' || clone.type === 'inverter')) splitAutoWiresAtBlock(clone); });
+  translated.forEach(({ kind, clone }) => { if (kind === 'decoration' && (clone.type === 'wire' || clone.type === 'inverter' || clone.type === 'memory')) splitAutoWiresAtBlock(clone); });
 }
 
 function cmdOrigin(selector, items, ctx) {
@@ -6953,7 +7041,7 @@ function cmdPlace(type, coord, params, ctx) {
   const align = cmdParamValue(params.выравнивание, ctx);
   if (type === 'text' && align) item.align = align === 'слева' ? 'left' : 'center';
   collection.set(key(gx, gy), item);
-  if (type === 'wire' || type === 'inverter') splitAutoWiresAtBlock(item);
+  if (type === 'wire' || type === 'inverter' || type === 'memory') splitAutoWiresAtBlock(item);
   ctx.last = item;
 }
 
@@ -7831,7 +7919,7 @@ const CMD_HINT_TYPES = [
   ['стрелка-влево', 'arrow-left'], ['стрелка-вправо', 'arrow-right'],
   ['квадрат', 'square'], ['круг', 'circle'], ['треугольник', 'triangle'],
   ['вертикальная-палка', 'stick-vert'], ['горизонтальная-палка', 'stick-horiz'],
-  ['троеточие', 'dots'], ['текст', 'text'], ['кнопка', 'button'], ['провод', 'wire'], ['инвертор', 'inverter'],
+  ['троеточие', 'dots'], ['текст', 'text'], ['кнопка', 'button'], ['провод', 'wire'], ['инвертор', 'inverter'], ['память', 'memory'],
   ['установщик', 'installer'], ['группа', 'group'], ['командный-блок', 'command'],
   ['мировой-триггер', 'world']
 ].filter(([name, type]) => CMD_TYPES.get(name) === type).map(([name]) => name);
@@ -8747,7 +8835,7 @@ function moveFieldObject(target, dx, dy) {
     }
     Object.assign(moved, { gx, gy });
     collection.set(newKey, moved);
-    if (target.deco && (moved.type === 'wire' || moved.type === 'inverter')) splitAutoWiresAtBlock(moved);
+    if (target.deco && (moved.type === 'wire' || moved.type === 'inverter' || moved.type === 'memory')) splitAutoWiresAtBlock(moved);
     selectedLabelKey = selectedDecoKey = null;
   }
   const after = cmdCapture(cmdBoard());
@@ -8863,6 +8951,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
     object.temporaryInversion = raw.temporaryInversion === true;
     object.invertOtherInverters = raw.invertOtherInverters === true;
   }
+  if (object.type === 'memory') object.memoryCharge = Number.isSafeInteger(raw.memoryCharge) && raw.memoryCharge >= 0 ? raw.memoryCharge : 0;
   if (object.type === 'command') {
     object.code = buildString(raw.code, 200000) ?? '';
     object.commandSafe = raw.commandSafe === true;
@@ -9025,9 +9114,9 @@ function pasteConstruction(source, dx, dy) {
   const before = cmdCapture(cmdBoard());
   regRestore(groups);
   placed.points.forEach(object => points.set(key(object.gx, object.gy), object));
-  placed.decorations.forEach(object => decorations.set(key(object.gx, object.gy), object));
+  placed.decorations.forEach(object => { if (object.type === 'memory') object._memoryBornAt = performance.now(); decorations.set(key(object.gx, object.gy), object); });
   segments.push(...placed.segments);
-  placed.decorations.forEach(object => { if (object.type === 'wire' || object.type === 'inverter') splitAutoWiresAtBlock(object); });
+  placed.decorations.forEach(object => { if (object.type === 'wire' || object.type === 'inverter' || object.type === 'memory') splitAutoWiresAtBlock(object); });
   sanitizeGroups();
   const after = cmdCapture(cmdBoard()), previousLast = lastPlaced;
   const first = placed.points[0] || placed.decorations[0] || placed.segments[0];
