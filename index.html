@@ -224,7 +224,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instBox.minimized .inst-body, #instBox.minimized .inst-footer { display: none; }
 .inst-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .inst-btn { padding: 7px 10px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
-#instWhereBtn { background: #9e9e9e; color: #fff; }
+#instWhereBtn { background: #1e88e5; color: #fff; }
 #instWhatBtn { background: #4caf50; color: #fff; }
 #instCoords { font-size: 12px; color: #333; font-weight: 600; text-align: center; }
 #instPreview { width: 72px; height: 72px; flex: 0 0 auto; border-radius: 6px; border: 1px dashed #ccc; background: #f9f9f9; align-self: center; display: flex; align-items: center; justify-content: center; padding: 0; overflow: hidden; }
@@ -236,7 +236,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instTextInput, #grpNewInput { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: 14px; font-family: inherit; border: 1px solid #ccc; border-radius: 6px; outline: none; }
 #instTextOk, #grpNewOk { padding: 6px 12px; border: none; border-radius: 6px; background: #4caf50; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .inst-footer { display: flex; justify-content: space-between; padding: 8px 10px; border-top: 1px solid #eee; background: #fff; }
-#instExit { padding: 7px 16px; border: none; border-radius: 8px; background: #ffebee; color: #d32f2f; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+#instExit { padding: 7px 12px; border: none; border-radius: 8px; background: #e53935; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
 #instDone { padding: 7px 16px; border: none; border-radius: 8px; background: #4caf50; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
 
 #instGrpAddBtn { background: #ffc107; color: #111; }
@@ -245,7 +245,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instGrpAreaBtn { background: #4caf50; color: #fff; }
 #instGrpObjBtn { background: #1e88e5; color: #fff; }
 #instGrpParentBtn { background: #c2185b; color: #fff; }
-#instGrpSubsBtn { background: #fff; color: #c2185b; border: 2px solid #c2185b; }
+#instGrpSubsBtn { background: #d81b60; color: #fff; border: 2px solid #ad1457; }
 #instGrpParentTxt, #instGrpSubsTxt { font-size: 12px; font-weight: 600; color: #555; text-align: center; white-space: normal; }
 
 #grpModal { z-index: 90; }
@@ -580,9 +580,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #invHead { align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 5px; background: #f7f8fa; }
 #invBody { grid-template-columns: repeat(auto-fill, minmax(94px, 118px)); justify-content: center; gap: 9px; scrollbar-gutter: stable; }
 .inv-actions { display: flex; gap: 6px; }
-#invCancel,#invApply { margin: 0; min-height: 36px; border: 1px solid #bec7d0; border-radius: 6px; padding: 5px 10px; font: 650 13px system-ui,sans-serif; }
-#invApply { background: #18684a; color: #fff; cursor: pointer; }
-#invApply:disabled { opacity: .5; cursor: default; }
+#invCancel,#invApply { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; min-height: 32px; border: 0; border-radius: 6px; padding: 5px 8px; font: 700 12px system-ui,sans-serif; }
+#invCancel { background: #e53935; color: #fff; cursor: pointer; }
+#invApply { background: #4caf50; color: #fff; cursor: pointer; }
+#invApply:disabled { background: #bdbdbd; color: #fff; cursor: default; }
 .inv-item { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 2.45em; place-items: center; min-width: 0; aspect-ratio: 1; padding: 6px; border: 1px solid #bfc9d3; border-radius: 8px; background: #fcfdff; color: #293747; font: 600 11px/1.2 system-ui,sans-serif; cursor: pointer; }
 .inv-item:hover { border-color: #527b9e; background: #f3f7fa; }
 .inv-item.selected { border-color: #18774c; box-shadow: inset 0 0 0 1px #18774c; background: #effaf2; }
@@ -590,6 +591,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .inv-preview { width: 100%; height: 100%; min-height: 0; padding: 5px; display: grid; place-items: center; }
 .inv-preview svg { width: 100%; height: 100%; max-width: 72px; max-height: 72px; display: block; }
 .inv-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.inv-name::first-letter { text-transform: uppercase; }
 #invBody .inv-empty { grid-column: 1/-1; }
 #decoPanel,#triggersPanel,#customPanel { gap: 4px; }
 #decoPanel .deco-btn,#triggersPanel .deco-btn,#customPanel .deco-btn { min-width: 0; }
@@ -713,10 +715,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #instBox .inst-body { gap: 0; }
 #instBox .inst-body { padding: 4px 10px; }
 #instBox details:first-of-type { border: 0; }
-#instBox .inst-line .inst-btn { flex: 0 0 43%; font-size: 12px; padding: 7px 5px; }
+#instBox .inst-line .inst-btn { flex: 0 0 auto; font-size: 13px; padding: 6px 10px; }
 #instBox #instPreview { width: 70px; height: 70px; }
 #instPreview[hidden], #instBox details[hidden] { display: none; }
-#instWhereBtn { background: #e0efff; color: #124e88; }
+#instWhereBtn { background: #1e88e5; color: #fff; }
 #instItemName { font-size: 12px; overflow-wrap: anywhere; }
 #instBox .inst-check { justify-content: flex-start; }
 #instBox .inst-footer { padding: 6px 10px; }
@@ -790,7 +792,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   .settings-tree button { font-size: 12px; padding: 6px; min-height: 39px; }
   #instBox .inst-body, #cmdBox .cmd-body { padding: 6px; }
   #instBox .inst-line:not(:has(input)) { flex-wrap: wrap; }
-  #instBox .inst-line .inst-btn { flex: 1 1 125px !important; padding: 8px; }
+  #instBox .inst-line .inst-btn { flex: 0 0 auto !important; padding: 6px 10px; }
   #cmdBox .cmd-body .cmd-btns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,108px),1fr)); }
   #cmdBox .cmd-body .cmd-btns > * { min-width: 0; padding: 4px; overflow-wrap: anywhere; }
   #cmdBox .cmd-code { height: 31dvh; }
@@ -931,6 +933,19 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 /* Действия настроек занимают ширину подписи, включая узкие экраны. */
 #instBox .inst-line .inst-btn { flex:0 0 auto !important;width:auto;max-width:100%;padding:6px 10px;min-height:30px;font-size:13px; }
 #instBox .inst-line { flex-wrap:wrap;gap:6px; }
+#instBox .inst-btn { width:fit-content; max-width:100%; }
+#instBox .trigger-activate { width:fit-content; min-width:0; padding:6px 10px; }
+#instBox .inst-footer > button { flex:0 0 auto; width:auto; min-width:0; padding:6px 12px; }
+#instBox .settings-tree button { width:fit-content; max-width:100%; align-self:flex-start; }
+#instBox .settings-tree button[aria-controls="instPlacement"] { background:#1e88e5; color:#fff; }
+#instBox .settings-tree button[aria-controls="instObject"] { background:#4caf50; color:#fff; }
+#instBox .settings-tree button[aria-controls="instList"] { background:#fdd835; color:#222; }
+#instBox .settings-tree button[aria-controls="instCreation"] { background:#00897b; color:#fff; }
+#instBox .settings-tree button[aria-controls="instHierarchy"] { background:#8e24aa; color:#fff; }
+#instBox .settings-tree button[aria-controls="worldSettings"] { background:#1e88e5; color:#fff; }
+#instBox .settings-tree button[aria-current="page"] { box-shadow:inset 3px 0 rgba(0,0,0,.35); font-weight:750; }
+#instBox #clearGroupArea { background:#e53935; color:#fff; }
+#instBox .inst-btn:hover:not(:disabled), #instBox .trigger-activate:hover:not(:disabled), #instBox .inst-footer > button:hover { filter:brightness(.94); }
 #instBox #instGrpParentBox > button { align-self:flex-start;padding:6px 10px; }
 @media(pointer:coarse){#instBox .inst-line .inst-btn{min-height:38px;}}
 #instGrpListSeparator { height:1px; flex:0 0 1px; width:100%; margin:8px 0 5px; background:#d9dfe6; }
@@ -1032,9 +1047,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="wire" aria-label="Провод"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#2196f3" stroke="#0d47a1" stroke-width="4"/></svg></button>
     <button class="deco-btn" data-deco="inverter" aria-label="Инвертирующий блок"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#fb8c00" stroke="#a64b00" stroke-width="4"/><text x="20" y="21" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="600" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" font-family="Arial, sans-serif">!</text></svg></button>
     <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
-    <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text></svg></button>
-    <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><rect x="10" y="17" width="28" height="28" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text></svg></button>
-    <button class="deco-btn" data-deco="world" aria-label="Мировой триггер"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><polygon points="24,16 38,30 24,44 10,30" fill="#ec407a" stroke="#ad1457" stroke-width="3" stroke-linejoin="round"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text></svg></button>
+    <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text></svg></button>
+    <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><rect x="10" y="17" width="28" height="28" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text></svg></button>
+    <button class="deco-btn" data-deco="world" aria-label="Мировой триггер"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><polygon points="24,16 38,30 24,44 10,30" fill="#ec407a" stroke="#ad1457" stroke-width="3" stroke-linejoin="round"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.2" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text></svg></button>
   </div>
 
   <div id="customPanel" class="panel-content">
@@ -1291,8 +1306,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
           <h3>Список групп <small id="instGrpTotal"></small></h3>
           <button id="groupActivate" class="trigger-activate">Активировать</button>
           <div class="inst-line">
-            <button class="inst-btn" id="instGrpAddBtn" style="flex:1">Добавить группу</button>
-            <button class="inst-btn" id="instGrpDelBtn" style="flex:1">Удалить группу</button>
+            <button class="inst-btn" id="instGrpAddBtn">Добавить группу</button>
+            <button class="inst-btn" id="instGrpDelBtn">Удалить группу</button>
           </div>
           <div id="instGrpListSeparator" class="inst-section-separator" role="separator" aria-hidden="true"></div>
           <div class="inst-list-heading"><strong>Список существующих групп:</strong></div>
@@ -1305,8 +1320,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
           <p>При получении сигнала триггер объединит объекты из выбранной области и списка.</p>
           <label class="inst-check"><input type="checkbox" id="instGrpNext"> Создать следующую доступную группу</label>
           <div class="inst-line" id="instGrpNextBtns" style="display:none">
-            <button class="inst-btn" id="instGrpAreaBtn" style="flex:1">Выбрать область</button>
-            <button class="inst-btn" id="instGrpObjBtn" style="flex:1">Добавить объекты</button>
+            <button class="inst-btn" id="instGrpAreaBtn">Выбрать область</button>
+            <button class="inst-btn" id="instGrpObjBtn">Добавить объекты</button>
           </div>
           <div id="instGrpPicked"></div>
           <details id="targetList">
@@ -2714,7 +2729,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'command') {
     if (dec.isActive && !selected && !opts.forceColor) g.appendChild(mk('rect', { x: -19, y: -12, width: 38, height: 38, rx: 6, fill: 'none', stroke: '#ff9800', 'stroke-width': 3 }));
     g.appendChild(mk('rect', { x: -14, y: -7, width: 28, height: 28, rx: 4, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    var tt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
+    var tt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700, 'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'paint-order': 'stroke', 'pointer-events': 'none' });
     tt.textContent = 'Командный блок'; g.appendChild(tt);
   } else if (t === 'world') {
     if (dec.isActive && !selected && !opts.forceColor) {
@@ -2722,7 +2737,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     }
     g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
     var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
-      'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'textLength': 86, 'lengthAdjust': 'spacingAndGlyphs', 'paint-order': 'stroke', 'pointer-events': 'none' });
+      'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'paint-order': 'stroke', 'pointer-events': 'none' });
     wt.textContent = 'Мировой триггер'; g.appendChild(wt);
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
@@ -3417,7 +3432,10 @@ function generateCustomIcon(tpl, opts) {
   tpl.decorations.forEach(function (d) {
     if (d.groups && d.groups.length) hasGroups = true;
     var c = decoColors(d, false, null), f = escapeXml(c.fill), s = escapeXml(c.stroke), t = d.type, x = d.gx, y = d.gy;
-    if (t === 'text') svg += '<rect x="' + (x - 0.3) + '" y="' + (y - 0.2) + '" width="0.6" height="0.4" rx="0.08" fill="#777" opacity="0.8"/>';
+    if (t === 'text') {
+      svg += '<rect x="' + (x - 0.36) + '" y="' + (y - 0.25) + '" width="0.72" height="0.5" rx="0.08" fill="#4caf50" stroke="#2e7d32" stroke-width="0.045"/>';
+      svg += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="0.27" font-weight="700" fill="#fff" font-family="Arial, sans-serif">txt</text>';
+    }
     else if (t === 'square') svg += '<rect x="' + (x - 0.4375) + '" y="' + (y - 0.4375) + '" width="0.875" height="0.875" rx="0.0208" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'circle') svg += '<circle cx="' + x + '" cy="' + y + '" r="0.4375" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'triangle') svg += '<polygon points="' + x + ',' + (y - 0.4375) + ' ' + (x - 0.4375) + ',' + (y + 0.3958) + ' ' + (x + 0.4375) + ',' + (y + 0.3958) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
@@ -4724,7 +4742,7 @@ function updateInstUI() {
       const name = obj.isLabel ? 'Подпись' : obj.ax != null ? (obj.isWire ? 'Провод' : 'Отрезок') :
         obj.type ? DECO_NAMES[obj.type] : 'Точка';
       row.textContent = name + ' ' + fmtXY(pos.gx, pos.gy);
-      const remove = mkBtn('Убрать', '#ffebee', '#b31b2a', () => {
+      const remove = mkBtn('Убрать', '#e53935', '#fff', () => {
         s.targets = s.targets.filter(id => id !== oidOf(obj));
         updateInstUI();
       });
