@@ -51,8 +51,8 @@
 @media (max-width: 400px) {
   #invBody { grid-template-columns: repeat(auto-fill, minmax(82px, 100px)); gap: 5px; padding: 6px; }
 }
-#decoPanel .deco-btn[data-deco="square"],#decoPanel .deco-btn[data-deco="circle"],#decoPanel .deco-btn[data-deco="triangle"] { border-bottom-color: #7e9c82; }
-#decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"] { border-bottom-color: #9c87b0; }
+#decoPanel .deco-btn[data-deco="square"],#decoPanel .deco-btn[data-deco="circle"],#decoPanel .deco-btn[data-deco="triangle"],#decoPanel .deco-btn[data-deco="star"],#decoPanel .deco-btn[data-deco="diamond"],#decoPanel .deco-btn[data-deco="plus"],#decoPanel .deco-btn[data-deco="right-triangle"] { border-bottom-color: #7e9c82; }
+#decoPanel .deco-btn[data-deco="text"],#decoPanel .deco-btn[data-deco="dots"],#decoPanel .deco-btn[data-deco="dots-9"] { border-bottom-color: #9c87b0; }
 #triggersPanel .deco-btn[data-deco="installer"],#triggersPanel .deco-btn[data-deco="group"] { border-bottom-color: #7492a2; }
 #triggersPanel .deco-btn[data-deco="command"] { border-bottom-color: #a94805; }
 #triggersPanel .deco-btn[data-deco="world"] { border-bottom-color: #7492a2; }

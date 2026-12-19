@@ -153,6 +153,33 @@ function showDeleteFor(hit, cx, cy) {
   }
   wrapper.appendChild(row1);
 
+  // Точки и блоки хранятся отдельно и могут оказаться в одной координате.
+  // hitTestAll выбирает верхний объект по порядку отрисовки, поэтому даём
+  // открыть меню второго объекта прямо из текущего меню.
+  var overlappingTarget = null;
+  if (target.kind === 'point' || target.kind === 'label') {
+    var sameCellDeco = decorations.get(key(target.point.gx, target.point.gy));
+    if (sameCellDeco && isNode(sameCellDeco.type)) overlappingTarget = { kind: 'decoration', deco: sameCellDeco };
+  } else if (target.kind === 'decoration' && isNode(target.deco.type)) {
+    var sameCellPoint = points.get(key(target.deco.gx, target.deco.gy));
+    if (sameCellPoint) overlappingTarget = sameCellPoint.noDot
+      ? { kind: 'label', point: sameCellPoint }
+      : { kind: 'point', point: sameCellPoint };
+  }
+  if (overlappingTarget) {
+    var overlapRow = mkRow('4px');
+    var overlapName = overlappingTarget.deco
+      ? (DECO_NAMES[overlappingTarget.deco.type] || 'блок')
+      : overlappingTarget.kind === 'label' ? 'подпись' : 'точка';
+    var overlapButton = mkBtn('Открыть меню: ' + overlapName, '#e3f2fd', '#0d47a1', function () {
+      hideDeleteLayer();
+      showDeleteFor(overlappingTarget, cx, cy);
+    });
+    overlapButton.style.flex = '1';
+    overlapRow.appendChild(overlapButton);
+    wrapper.appendChild(overlapRow);
+  }
+
   if (target.deco && ['command','installer','group'].includes(target.deco.type)) {
     row1.appendChild(mkBtn('Активировать', '#c2185b', '#fff', () => {
       const dec = target.deco;

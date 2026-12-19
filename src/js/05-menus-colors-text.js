@@ -199,7 +199,7 @@ nameOk.addEventListener('click', function () {
 });
 
 /* ===== ЦВЕТА ===== */
-var FILLSTROKE_TYPES = ['dots', 'text', 'square', 'circle', 'triangle', 'stick-vert', 'stick-horiz'];
+var FILLSTROKE_TYPES = ['dots', 'dots-9', 'text', 'square', 'circle', 'triangle', 'star', 'diamond', 'plus', 'right-triangle', 'stick-vert', 'stick-horiz'];
 function snapshotColors(o) {
   var r = {};
   COLOR_PROPS.forEach(function (p) { r[p] = o[p] == null ? null : o[p]; });

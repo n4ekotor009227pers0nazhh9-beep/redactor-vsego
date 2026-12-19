@@ -54,11 +54,12 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn:active { filter: brightness(0.8); }
 .deco-btn.active::after { content: ''; position: absolute; inset: 0; border: 4.4px solid #000; border-radius: inherit; pointer-events: none; }
 .deco-btn[data-deco^="arrow"] { background: #ff5252; }
-.deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"] { background: #ffeb3b; }
+.deco-btn[data-deco="point"], .deco-btn[data-deco="dots"], .deco-btn[data-deco="dots-9"], .deco-btn[data-deco="square"], .deco-btn[data-deco="circle"], .deco-btn[data-deco="triangle"], .deco-btn[data-deco="stick-vert"], .deco-btn[data-deco="stick-horiz"], .deco-btn[data-deco="star"], .deco-btn[data-deco="diamond"], .deco-btn[data-deco="plus"], .deco-btn[data-deco="right-triangle"] { background: #ffeb3b; }
 .deco-btn[data-deco="point"] { font-size: 22px; color: #222; }
 .deco-btn[data-deco="point"] .point-mark { width: 11.8px; height: 11.8px; border-radius: 50%; background: currentColor; }
 .deco-btn[data-deco="dots"] { font-size: 22px; }
 .deco-btn[data-deco="dots"] .dots-mark { width: 52.9px; height: 17.6px; color: #222; fill: currentColor; }
+.deco-btn[data-deco="dots-9"] .dots-9-mark { width: 52.9px; height: 52.9px; color: #222; fill: currentColor; }
 .deco-btn[data-deco="text"] { background: #4caf50; color: #111; font-size: 28px; font-weight: 600; text-align: center; }
 .deco-btn[data-deco="text"] .tool-text-label { color: #111; font-size: 28px; font-weight: 600; letter-spacing: 0; line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
@@ -68,6 +69,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="world"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
 .deco-btn[data-action="select"] svg { width: 52.9px; height: 52.9px; fill: none; stroke: #222; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.deco-btn[data-action="rotate"] { background: #2196f3; }
+.deco-btn[data-action="rotate"] svg { width: 52.9px; height: 52.9px; fill: none; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .deco-btn svg { display: block; width: 80%; height: 80%; }
 .deco-btn[data-action="color"] { background: conic-gradient(from 315deg, #ff0000 0%, #ffff00 25%, #00ff00 50%, #0000ff 75%, #ff0000 100%); }
 .deco-btn[data-action="color"] svg { width: 58.8px; height: 58.8px; fill: none; stroke: #222; stroke-width: 1.2; }

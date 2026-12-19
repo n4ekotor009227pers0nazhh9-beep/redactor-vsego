@@ -30,8 +30,10 @@ function attachTooltip(btn, text, delay) {
 }
 var toolNames = {
   'arrow-up': 'Стрелка вверх', 'arrow-down': 'Стрелка вниз', 'arrow-left': 'Стрелка влево', 'arrow-right': 'Стрелка вправо',
-  'arrow-diag': 'Стрелка для отрезка', 'point': 'Точка', 'dots': 'Троеточие', 'square': 'Квадрат', 'circle': 'Круг', 'triangle': 'Треугольник',
+  'arrow-diag': 'Стрелка для отрезка', 'point': 'Точка', 'dots': 'Троеточие', 'dots-9': 'Девять точек', 'square': 'Квадрат', 'circle': 'Круг', 'triangle': 'Треугольник',
+  'star': 'Пятиконечная звезда', 'diamond': 'Ромб', 'plus': 'Плюс', 'right-triangle': 'Прямоугольный треугольник',
   'stick-vert': 'Вертикальная палка', 'stick-horiz': 'Горизонтальная палка', 'text': 'Создать текст',
+  'rotate': 'Вращение',
   'button': 'Кнопка', 'wire': 'Провод', 'inverter': 'Инвертирующий блок', 'memory': 'Блок памяти', 'installer': 'Установщик блоков', 'group': 'Группы блоков', 'command': 'Командный блок', 'world': 'Мировой триггер', 'select': 'Выделение', 'color': 'Цвета объектов'
 };
 var tabNames = { tools: 'Инструменты', triggers: 'Триггеры и действия', custom: 'Создать свои объекты' };

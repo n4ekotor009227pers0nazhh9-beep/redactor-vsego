@@ -259,6 +259,7 @@ function tplBounds(tpl) {
     else if (t === 'stick-vert') ext(d.gx, d.gy, 0.12, 0.48);
     else if (t === 'stick-horiz') ext(d.gx, d.gy, 0.48, 0.12);
     else if (t === 'dots') ext(d.gx, d.gy, 0.2708 + DOTS_R_ICON, DOTS_R_ICON);
+    else if (t === 'dots-9') ext(d.gx, d.gy, 0.2708 + DOTS_R_ICON, 0.2708 + DOTS_R_ICON);
     else if (t === 'installer' || t === 'group' || t === 'world') ext(d.gx, d.gy, 0.6, 0.6);
     else if (t.indexOf('arrow-') === 0) ext(d.gx, d.gy, 0.4, 0.4);
     else ext(d.gx, d.gy, 0.48, 0.48);
@@ -291,6 +292,10 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'square') svg += '<rect x="' + (x - 0.4375) + '" y="' + (y - 0.4375) + '" width="0.875" height="0.875" rx="0.0208" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'circle') svg += '<circle cx="' + x + '" cy="' + y + '" r="0.4375" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'triangle') svg += '<polygon points="' + x + ',' + (y - 0.4375) + ' ' + (x - 0.4375) + ',' + (y + 0.3958) + ' ' + (x + 0.4375) + ',' + (y + 0.3958) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
+    else if (t === 'star') svg += '<polygon points="' + x + ',' + (y - 0.4583) + ' ' + (x + 0.1083) + ',' + (y - 0.15) + ' ' + (x + 0.4375) + ',' + (y - 0.1417) + ' ' + (x + 0.1771) + ',' + (y + 0.0792) + ' ' + (x + 0.2667) + ',' + (y + 0.4208) + ' ' + x + ',' + (y + 0.2292) + ' ' + (x - 0.2667) + ',' + (y + 0.4208) + ' ' + (x - 0.1771) + ',' + (y + 0.0792) + ' ' + (x - 0.4375) + ',' + (y - 0.1417) + ' ' + (x - 0.1083) + ',' + (y - 0.15) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
+    else if (t === 'diamond') svg += '<polygon points="' + x + ',' + (y - 0.4375) + ' ' + (x + 0.4375) + ',' + y + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.4375) + ',' + y + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
+    else if (t === 'plus') svg += '<path d="M ' + (x - 0.125) + ' ' + (y - 0.4375) + ' H ' + (x + 0.125) + ' V ' + (y - 0.125) + ' H ' + (x + 0.4375) + ' V ' + (y + 0.125) + ' H ' + (x + 0.125) + ' V ' + (y + 0.4375) + ' H ' + (x - 0.125) + ' V ' + (y + 0.125) + ' H ' + (x - 0.4375) + ' V ' + (y - 0.125) + ' H ' + (x - 0.125) + ' Z" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
+    else if (t === 'right-triangle') svg += '<polygon points="' + (x - 0.4375) + ',' + (y - 0.4375) + ' ' + (x - 0.4375) + ',' + (y + 0.4375) + ' ' + (x + 0.4375) + ',' + (y + 0.4375) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/>';
     else if (t === 'stick-vert') svg += '<rect x="' + (x - 0.1042) + '" y="' + (y - 0.4583) + '" width="0.2083" height="0.9167" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'stick-horiz') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.1042) + '" width="0.9167" height="0.2083" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
@@ -315,6 +320,7 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.16" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.025" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text>';
     else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.16" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.025" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text>';
     else if (t === 'dots') { for (var i = -1; i <= 1; i++) svg += '<circle cx="' + (x + i * 0.2708) + '" cy="' + y + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
+    else if (t === 'dots-9') { for (var ix = -1; ix <= 1; ix++) for (var iy = -1; iy <= 1; iy++) svg += '<circle cx="' + (x + ix * 0.2708) + '" cy="' + (y + iy * 0.2708) + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
     else if (t.indexOf('arrow-') === 0) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
       svg += '<g transform="translate(' + x + ',' + y + ') rotate(' + a + ')"><path d="M 0 0.3333 L 0 -0.2083 M -0.1875 -0.0833 L 0 -0.3125 L 0.1875 -0.0833" fill="none" stroke="' + f + '" stroke-width="' + ARROW_LW_ICON + '" stroke-linecap="round" stroke-linejoin="round"/></g>';

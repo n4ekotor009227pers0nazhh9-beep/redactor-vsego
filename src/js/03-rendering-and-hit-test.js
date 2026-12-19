@@ -98,8 +98,8 @@ function decoColors(dec, selected, fc) {
   if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
   if (t === 'stick-vert' || t === 'stick-horiz') return { fill: dec.color || STICK_FILL, stroke: dec.strokeColor || STICK_STROKE };
-  if (t === 'square' || t === 'circle' || t === 'triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
-  if (t === 'dots') return { fill: dec.color || '#222', stroke: dec.strokeColor || 'none' };
+  if (t === 'square' || t === 'circle' || t === 'triangle' || t === 'star' || t === 'diamond' || t === 'plus' || t === 'right-triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
+  if (t === 'dots' || t === 'dots-9') return { fill: dec.color || '#222', stroke: dec.strokeColor || 'none' };
   return { fill: dec.color || '#222', stroke: dec.color || '#222' };
 }
 
@@ -116,12 +116,22 @@ function drawDecoration(dec, selected, dx, dy, opts) {
       fill: 'none', stroke: col.fill, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   } else if (t === 'dots') {
     for (var i = -1; i <= 1; i++) g.appendChild(mk('circle', { cx: i * 13, cy: 0, r: 4.5, fill: col.fill, stroke: col.stroke, 'stroke-width': 2 }));
+  } else if (t === 'dots-9') {
+    for (var ix = -1; ix <= 1; ix++) for (var iy = -1; iy <= 1; iy++) g.appendChild(mk('circle', { cx: ix * 13, cy: iy * 13, r: 4.5, fill: col.fill, stroke: col.stroke, 'stroke-width': 2 }));
   } else if (t === 'square') {
     g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
   } else if (t === 'circle') {
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 21, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
   } else if (t === 'triangle') {
     g.appendChild(mk('polygon', { points: '0,-21 -21,19 21,19', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  } else if (t === 'star') {
+    g.appendChild(mk('polygon', { points: '0,-22 5.2,-7.2 21,-6.8 8.5,3.8 12.8,20.2 0,11 -12.8,20.2 -8.5,3.8 -21,-6.8 -5.2,-7.2', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  } else if (t === 'diamond') {
+    g.appendChild(mk('polygon', { points: '0,-21 21,0 0,21 -21,0', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  } else if (t === 'plus') {
+    g.appendChild(mk('path', { d: 'M -6 -21 H 6 V -6 H 21 V 6 H 6 V 21 H -6 V 6 H -21 V -6 H -6 Z', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  } else if (t === 'right-triangle') {
+    g.appendChild(mk('polygon', { points: '-21,-21 -21,21 21,21', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
   } else if (t === 'stick-vert') {
     g.appendChild(mk('rect', { x: -5, y: -22, width: 10, height: 44, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 2.5 }));
   } else if (t === 'stick-horiz') {
@@ -568,7 +578,7 @@ function renderNow() {
       } else drawPlainSeg(s, s.ax + pdx, s.ay + pdy, s.bx + pdx, s.by + pdy, '#FFD700', LINE_W, null);
     });
     pendingPaste.decorations.forEach(function (dec) {
-      drawDecoration({ gx: dec.gx + pdx, gy: dec.gy + pdy, type: dec.type, text: dec.text, fontSize: dec.fontSize, align: dec.align }, false, 0, 0, { opacity: 0.9, forceColor: '#FFD700' });
+      drawDecoration({ ...dec, gx: dec.gx + pdx, gy: dec.gy + pdy }, false, 0, 0, { opacity: 0.9, forceColor: '#FFD700' });
     });
   }
 
