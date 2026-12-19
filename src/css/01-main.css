@@ -59,8 +59,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="point"] .point-mark { width: 11.8px; height: 11.8px; border-radius: 50%; background: currentColor; }
 .deco-btn[data-deco="dots"] { font-size: 22px; }
 .deco-btn[data-deco="dots"] .dots-mark { width: 52.9px; height: 17.6px; color: #222; fill: currentColor; }
-.deco-btn[data-deco="text"] { display: block; background: #e8f5e9; color: #2e7d32; font-size: 12px; font-weight: 700; text-align: center; }
-.deco-btn[data-deco="text"] .tool-text-label { position: absolute; left: 50%; top: calc(50% - 2.9px); transform: translate(-50%, -50%); padding: 4px 5px; border: 2px solid #2e7d32; border-radius: 4px; background: #4caf50; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .04em; line-height: 1; white-space: nowrap; }
+.deco-btn[data-deco="text"] { display: block; background: #e8f5e9; color: #111; font-size: 12px; font-weight: 600; text-align: center; }
+.deco-btn[data-deco="text"] .tool-text-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 44px; height: 27px; padding: 0; border: 0; border-radius: 4px; background: #4caf50; color: #111; font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1; white-space: nowrap; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="inverter"] { background: #bbdefb; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }

@@ -265,8 +265,8 @@ function generateCustomIcon(tpl, opts) {
     if (d.groups && d.groups.length) hasGroups = true;
     var c = decoColors(d, false, null), f = escapeXml(c.fill), s = escapeXml(c.stroke), t = d.type, x = d.gx, y = d.gy;
     if (t === 'text') {
-      svg += '<rect x="' + (x - 0.36) + '" y="' + (y - 0.25) + '" width="0.72" height="0.5" rx="0.08" fill="#4caf50" stroke="#2e7d32" stroke-width="0.045"/>';
-      svg += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="0.27" font-weight="700" letter-spacing="0.015" fill="#fff" font-family="Arial, sans-serif">TXT</text>';
+      svg += '<rect x="' + (x - 0.36) + '" y="' + (y - 0.25) + '" width="0.72" height="0.5" rx="0.08" fill="#4caf50"/>';
+      svg += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="0.27" font-weight="600" fill="#111" font-family="Arial, sans-serif">txt</text>';
     }
     else if (t === 'square') svg += '<rect x="' + (x - 0.4375) + '" y="' + (y - 0.4375) + '" width="0.875" height="0.875" rx="0.0208" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
     else if (t === 'circle') svg += '<circle cx="' + x + '" cy="' + y + '" r="0.4375" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
@@ -279,13 +279,13 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'installer' || t === 'group') {
       svg += '<circle cx="' + x + '" cy="' + (y + 0.1458) + '" r="0.2917" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/>';
       if (t === 'group') {
-        svg += '<text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text>';
+        svg += '<text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.14" font-weight="600" fill="#203247" font-family="Arial, sans-serif">Группы блоков</text>';
       } else {
-        svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.1875" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.0458" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text>';
+        svg += '<text x="' + x + '" y="' + (y - 0.3229) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.14" font-weight="600" fill="#203247" font-family="Arial, sans-serif">Установщик</text>';
       }
     }
-    else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text>';
-    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.13" font-weight="700" fill="#fff" stroke="#000" stroke-width="0.035" paint-order="stroke" font-family="Arial, sans-serif">Мировой триггер</text>';
+    else if (t === 'command') svg += '<rect x="' + (x - 0.2917) + '" y="' + (y - 0.1458) + '" width="0.5834" height="0.5834" rx="0.0833" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.14" font-weight="600" fill="#203247" font-family="Arial, sans-serif">Командный блок</text>';
+    else if (t === 'world') svg += '<polygon points="' + x + ',' + (y - 0.1459) + ' ' + (x + 0.2917) + ',' + (y + 0.1458) + ' ' + x + ',' + (y + 0.4375) + ' ' + (x - 0.2917) + ',' + (y + 0.1458) + '" fill="' + f + '" stroke="' + s + '" stroke-width="0.0625" stroke-linejoin="round"/><text x="' + x + '" y="' + (y - 0.34) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.14" font-weight="600" fill="#203247" font-family="Arial, sans-serif">Мировой триггер</text>';
     else if (t === 'dots') { for (var i = -1; i <= 1; i++) svg += '<circle cx="' + (x + i * 0.2708) + '" cy="' + y + '" r="' + DOTS_R_ICON + '" fill="' + f + '"' + (d.strokeColor ? ' stroke="' + escapeXml(d.strokeColor) + '" stroke-width="0.04"' : '') + '/>'; }
     else if (t.indexOf('arrow-') === 0) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
