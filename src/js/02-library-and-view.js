@@ -108,6 +108,8 @@ function applyAction(a, mode) {
     a.changes.forEach(function (c) { c.seg.speedInf = u ? c.old : a.newVal; });
   } else if (a.type === 'SET_AUTO_SPLIT_WIRE') {
     a.segment.autoSplitAtWire = u ? a.oldVal : a.newVal;
+  } else if (a.type === 'SET_ATTACH_TARGET') {
+    a.segment.attachToTarget = u ? a.oldVal : a.newVal;
   } else if (a.type === 'SET_INVERTER_MODE') {
     setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'SET_INVERTER_LINK_MODE') {
@@ -224,6 +226,10 @@ function segMoveFlags(s, r) {
   if (!r) return { a: false, b: false };
   var a = isInRect(s.ax, s.ay, r), b = isInRect(s.bx, s.by, r);
   if (s.isWire && !a && !b && isInRect((s.ax + s.bx) / 2, (s.ay + s.by) / 2, r)) return { a: true, b: true };
+  if (s.isWire) {
+    if (a && !(s.attachToTarget !== false && s.arrowA)) a = false;
+    if (b && !(s.attachToTarget !== false && s.arrowB)) b = false;
+  }
   return { a: a, b: b };
 }
 

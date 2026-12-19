@@ -29,7 +29,7 @@ function copySelected() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
   points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, groups: (s.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (!cP.length && !cS.length && !cD.length) return;
   var step = cD.some(function (d) { return CELL_TYPES.indexOf(d.type) !== -1; }) ? 1 : 0.5;
@@ -175,7 +175,7 @@ pasteInsert.addEventListener('click', function (e) {
   pendingPaste.segments.forEach(function (s) {
     var ax = s.ax + pdx, ay = s.ay + pdy, bx = s.bx + pdx, by = s.by + pdy;
     if (s.isWire ? wireExists(ax, ay, bx, by) : segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, active: false, groups: wg ? knownGroups(s.groups) : [] };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
   aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter' || d.type === 'memory') splitAutoWiresAtBlock(d, aS, replacedSegments); });
@@ -248,7 +248,7 @@ function connectWires(a, b) {
     showInfo('Уже есть', 'Такой провод уже проведён.'); return;
   }
   var ws = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, isWire: true, arrowA: false, arrowB: true,
-             color: a.type === 'inverter' || a.type === 'memory' ? null : a.color || null, strokeColor: a.type === 'inverter' || a.type === 'memory' ? null : a.strokeColor || null, speedInf: false, active: false, groups: [] };
+             color: a.type === 'inverter' || a.type === 'memory' ? null : a.color || null, strokeColor: a.type === 'inverter' || a.type === 'memory' ? null : a.strokeColor || null, speedInf: false, attachToTarget: true, active: false, groups: [] };
   segments.push(ws);
   pushHistory({ type: 'ADD', points: [], segments: [ws], decos: [], target: { gx: (ws.ax + ws.bx) / 2, gy: (ws.ay + ws.by) / 2 } });
   wireStartDeco = null; wireEndDeco = null;
@@ -289,7 +289,7 @@ function startArrowSession(fp, sp, b1, b2) {
   var valid = [b1.type === 'wire' || b1.type === 'inverter' || b1.type === 'memory', b2.type === 'wire' || b2.type === 'inverter' || b2.type === 'memory'];
   var first = valid[0] ? 1 : 2;
   var ws = { ax: fp.gx, ay: fp.gy, bx: sp.gx, by: sp.gy, isWire: true, arrowA: false, arrowB: true,
-             color: null, strokeColor: null, speedInf: false, active: false, groups: [] };
+             color: null, strokeColor: null, speedInf: false, attachToTarget: true, active: false, groups: [] };
   segments.push(ws);
   arrowSession = { seg: ws, p1: { gx: fp.gx, gy: fp.gy }, p2: { gx: sp.gx, gy: sp.gy }, b1: b1, b2: b2, choice: first, valid: valid };
   arrowPick1.disabled = !valid[0]; arrowPick2.disabled = !valid[1];
@@ -331,6 +331,13 @@ function setSegAutoSplitWire(sg, enabled) {
   var oldVal = !!sg.autoSplitAtWire;
   sg.autoSplitAtWire = enabled;
   pushHistory({ type: 'SET_AUTO_SPLIT_WIRE', segment: sg, oldVal: oldVal, newVal: enabled, target: objCenter(sg) });
+  render();
+}
+function setSegAttachToTarget(sg, enabled) {
+  if ((sg.attachToTarget !== false) === enabled) return;
+  var oldVal = sg.attachToTarget !== false;
+  sg.attachToTarget = enabled;
+  pushHistory({ type: 'SET_ATTACH_TARGET', segment: sg, oldVal: oldVal, newVal: enabled, target: objCenter(sg) });
   render();
 }
 

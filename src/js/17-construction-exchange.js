@@ -55,6 +55,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
     for (const prop of ['ax', 'ay', 'bx', 'by']) object[prop] = buildCoordinate(raw[prop]);
     if (object.ax === object.bx && object.ay === object.by) throw Error('У отрезка совпадают концы.');
     for (const prop of ['isWire', 'arrowA', 'arrowB', 'speedInf', 'autoSplitAtWire']) object[prop] = raw[prop] === true;
+    object.attachToTarget = raw.attachToTarget !== false;
     return object;
   }
   Object.assign(object, buildPosition(raw));

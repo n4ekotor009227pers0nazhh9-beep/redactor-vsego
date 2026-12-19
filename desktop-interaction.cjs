@@ -8,6 +8,7 @@ const mainCss = fs.readFileSync(path.join(__dirname, 'src/css/01-main.css'), 'ut
 assert.match(mainCss,/\.deco-btn\[data-deco="inverter"\]\s*\{\s*background:\s*#bbdefb;/,'the inverter inventory tile shares the blue button/wire background');
 assert.match(mainCss,/\.info-box\.compact\s*\{[^}]*width:\s*fit-content/,'compact info dialogs size to their contents');
 let code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+assert.match(code,/mkCheck\('Стрелки прикрепляются к блокам, к которым направлены',\s*sg\.attachToTarget !== false\)/,'arrow attachment defaults on and appears in its wire settings');
 new vm.Script(code);
 class Element {
   constructor() {
@@ -54,7 +55,8 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   getColorSession:()=>cmdColorSession,
   getRender:()=>render,setRender(fn){render=fn;},
   resumeAfterTabVisibility,getRenderQueued:()=>renderQueued,getSignalCacheSignature:()=>activeSignalCacheSignature,
-  objBox,recomputeActive,showInfo,saveState,loadState,placeDecorationAt,
+  objBox,recomputeActive,showInfo,saveState,loadState,placeDecorationAt,applyMove,setSegAttachToTarget,
+  setMoveSelectionForTest(x1,y1,x2,y2){selectCorner1=x1==null?null:{gx:x1,gy:y1};selectCorner2=x2==null?null:{gx:x2,gy:y2};},
   applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,
   originalShowDeleteFor:showDeleteFor,
   openContextMenu:(hit,cx=120,cy=120)=>showDeleteFor(hit,cx,cy),
@@ -599,6 +601,33 @@ a.undo();
 assert.equal(a.pointLinks(labeled).length, 1);
 assert.equal(a.getLabelOffset({ noDot: true, textDir: 'left' }).dx, 0);
 assert.equal(a.getLabelOffset({ noDot: true, textDir: 'up' }).dy, 0);
+// Входящая стрелка по умолчанию следует за своим блоком; выключенный параметр оставляет её конец на месте.
+const boardBeforeAttachTests = a.snapshotBoard();
+a.clearBoardForTest();
+const attachBlock = a.newDeco('memory', 300, 300); a.setDeco(attachBlock);
+const attachedArrow = { ax: 299, ay: 300, bx: 300, by: 300, isWire: true, arrowA: false, arrowB: true, groups: [] };
+a.setSegment(attachedArrow);
+assert.equal(attachedArrow.attachToTarget, undefined, 'legacy arrows default to attached');
+assert(a.moveFieldObject({ kind: 'decoration', deco: attachBlock }, 1, 0));
+assert.equal(attachedArrow.bx, 301, 'context-menu move carries the arrowhead endpoint with its target');
+a.undo(); assert.equal(attachedArrow.bx, 300);
+a.setSegAttachToTarget(attachedArrow, false);
+assert(a.moveFieldObject({ kind: 'decoration', deco: attachBlock }, 1, 0));
+assert.equal(attachedArrow.bx, 300, 'unchecked setting leaves the incoming arrow endpoint fixed');
+a.undo();
+a.setSegAttachToTarget(attachedArrow, true); assert.equal(attachedArrow.attachToTarget, true);
+a.undo(); assert.equal(attachedArrow.attachToTarget, false, 'attachment setting supports undo');
+
+a.clearBoardForTest();
+const selectionBlock = a.newDeco('memory', 310, 310); a.setDeco(selectionBlock);
+const selectedArrow = { ax: 309, ay: 310, bx: 310, by: 310, isWire: true, arrowA: false, arrowB: true, groups: [], attachToTarget: false };
+a.setSegment(selectedArrow); a.setMoveSelectionForTest(309.5, 309.5, 310.5, 310.5);
+a.applyMove(1, 0); assert.equal(selectionBlock.gx, 311); assert.equal(selectedArrow.bx, 310, 'selection move respects the per-arrow attachment setting');
+a.undo(); assert.equal(selectionBlock.gx, 310); assert.equal(selectedArrow.bx, 310);
+selectedArrow.attachToTarget = true; a.applyMove(1, 0);
+assert.equal(selectedArrow.bx, 311, 'selection move carries an attached arrow endpoint');
+a.undo(); assert.equal(selectedArrow.bx, 310);
+a.setMoveSelectionForTest(null,null,null,null); a.restoreBoardForTest(boardBeforeAttachTests);
 assert.equal(a.cmdFormatText('если пусто здесь {\nпоставить точка здесь\n}'), 'если пусто здесь {\n  поставить точка здесь\n}');
 
 const exported = a.makeConstructionCode();

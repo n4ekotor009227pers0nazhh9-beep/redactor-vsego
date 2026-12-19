@@ -222,6 +222,12 @@ function showDeleteFor(hit, cx, cy) {
     c4.input.style.flexShrink = '0';
     c4.input.onchange = function () { setSegAutoSplitWire(sg, c4.input.checked); };
     wireSettings.appendChild(c4.el);
+    var c5 = mkCheck('Стрелки прикрепляются к блокам, к которым направлены', sg.attachToTarget !== false);
+    c5.el.style.flexBasis = '100%';
+    c5.el.style.whiteSpace = 'normal';
+    c5.input.style.flexShrink = '0';
+    c5.input.onchange = function () { setSegAttachToTarget(sg, c5.input.checked); };
+    wireSettings.appendChild(c5.el);
   }
 
   if (target.kind === 'decoration' && (target.deco.type === 'wire' || target.deco.type === 'inverter' || target.deco.type === 'memory')) {
