@@ -29,6 +29,11 @@ function handleTap(cx, cy) {
   if (placeConstruction(cx, cy)) return;
   if (selectMode) { handleSelectionTap(cx, cy); return; }
 
+  if (placementMode === 'rotate') {
+    var hit = hitTestAll(cx, cy);
+    if (hit) openRotation([hit.deco || hit.point || hit.segment], false);
+    return;
+  }
   if (placementMode === 'arrow-diag') {
     var hit = hitTestAll(cx, cy), w = screenToWorld(cx, cy), wx = w.wx, wy = w.wy;
     if (activeArrowSeg) {

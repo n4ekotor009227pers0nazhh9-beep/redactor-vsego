@@ -969,6 +969,22 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #groupEntries.group-chip-list .sub { font-size:7px; font-weight:600; }
 #instGrpSummary { color:#4f287c; font-size:12px; font-weight:600; text-align:center; min-height:1em; margin:6px 0 4px; }
 #instGrpHelp { align-self:center; background:#8e24aa; color:#fff; }
+
+#rotationPanel { position:fixed; inset:auto auto max(12px, var(--bottom-bar-height)) 50%; transform:translateX(-50%); margin:0; width:min(240px,90vw); padding:0 12px 12px; border:1px solid #becbd6; border-radius:12px; box-shadow:0 5px 20px #0003; }
+#rotationPanel::backdrop { background:transparent; }
+#rotationTitle { margin:0 -12px 10px; padding:8px 12px; background:#ddd; font-weight:700; cursor:grab; touch-action:none; }
+.rotation-controls,.rotation-buttons { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#rotationAngle { width:5em; padding:5px; }
+#rotationDial { width:64px; height:64px; border:2px solid #4579aa; border-radius:50%; position:relative; touch-action:none; cursor:crosshair; background:repeating-conic-gradient(#93aac0 0deg 2deg,transparent 2deg 30deg); }
+#rotationDial::before { content:""; position:absolute; inset:5px; background:white; border-radius:50%; }
+#rotationDial i { position:absolute; bottom:50%; left:calc(50% - 2px); width:4px; height:43%; border-radius:2px; background:#1976d2; transform-origin:bottom center; }
+#rotationStatus:empty { display:none; }
+#rotationStatus { color:#a42626; font-size:13px; }
+.rotation-buttons { margin-top:10px; justify-content:flex-end; }
+.rotation-buttons button,#selectRotate { padding:6px 12px; border:0; border-radius:6px; cursor:pointer; }
+#rotationApply { background:#388e3c; color:white; }
+#rotationApply:disabled { opacity:.45; }
+#selectRotate { background:#2196f3; color:white; }
 </style>
 </head>
 <body>
@@ -1169,6 +1185,15 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   <button id="constructionInstall" hidden disabled>Установить</button><button id="fieldActionCancel">Отмена</button>
 </div>
 
+<dialog id="rotationPanel" aria-labelledby="rotationTitle">
+  <header id="rotationTitle">Вращение</header>
+  <div class="rotation-controls">
+    <div id="rotationDial" aria-hidden="true"><i></i></div>
+    <label>Угол, ° <input id="rotationAngle" type="number" step="any" value="0"></label>
+  </div>
+  <p id="rotationStatus" role="status"></p>
+  <div class="rotation-buttons"><button id="rotationCancel">Отмена</button><button id="rotationApply">ОК</button></div>
+</dialog>
 <div id="selectOverlay">
   <div id="selectActions">
     <div class="drag-handle side" id="selectDragHandle"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
@@ -1176,6 +1201,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       <div class="select-row">
         <button id="selectCancel">Отмена</button>
         <button id="selectCopy">Копировать</button>
+        <button id="selectRotate">Вращать</button>
         <button id="selectColor">Цвет</button>
       </div>
       <div class="select-row">
@@ -2868,6 +2894,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   opts = opts || {};
   var ccx = (dec.gx + dx) * CELL, ccy = (dec.gy + dy) * CELL;
   var g = mk('g', { transform: 'translate(' + ccx + ',' + ccy + ')' });
+  if (dec.rotation) g.setAttribute('transform', g.getAttribute('transform') + ' rotate(' + dec.rotation + ')');
   if (opts.opacity != null) g.setAttribute('opacity', opts.opacity);
   var col = decoColors(dec, selected, opts.forceColor), t = dec.type;
 
@@ -3058,6 +3085,7 @@ function drawPlaceMarker(gx, gy, txt) {
 function drawLabelAt(pt, gxc, gyc, opacity, forceColor) {
   var m = labelMetrics(pt);
   var g = mk('g', { transform: 'translate(' + (gxc * CELL + m.ox) + ',' + (gyc * CELL + m.oy) + ')' });
+  if (pt.rotation) g.setAttribute('transform','translate(' + gxc*CELL + ',' + gyc*CELL + ') rotate(' + pt.rotation + ') translate(' + m.ox + ',' + m.oy + ')');
   if (opacity != null) g.setAttribute('opacity', opacity);
   var sy = -m.totalH / 2 + m.lineH / 2, sw = Math.max(1.5, m.fs * 0.12);
   var t = mk('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': m.fs, 'font-weight': 700, 'font-family': 'inherit',
@@ -3101,7 +3129,7 @@ function drawTplGhost(tpl, cdx, cdy) {
     } else drawPlainSeg(s, ax2, ay2, bx2, by2, '#000', LINE_W, 0.5);
   });
   tpl.decorations.forEach(function (dec) {
-    drawDecoration({ gx: dec.gx + cdx, gy: dec.gy + cdy, type: dec.type, text: dec.text, fontSize: dec.fontSize, align: dec.align }, false, 0, 0, { opacity: 0.5, forceColor: '#000' });
+    drawDecoration({ ...dec, gx: dec.gx + cdx, gy: dec.gy + cdy }, false, 0, 0, { opacity: 0.5, forceColor: '#000' });
   });
   tpl.points.forEach(function (pt) {
     if (!pt.noDot) ptsG.appendChild(mk('circle', { cx: (pt.gx + cdx) * CELL, cy: (pt.gy + cdy) * CELL, r: PT_R, fill: '#000', opacity: 0.5 }));
@@ -3333,6 +3361,7 @@ function renderNow() {
 
   drawLabels(activeRect, off, hideSel);
   drawFieldObjectAction();
+  if (typeof rotationSession !== "undefined" && rotationSession) drawRotationPreview();
 
   if (pendingPaste) {
     var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy;
@@ -3391,6 +3420,10 @@ function distToSegment(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 function decoHitTestAt(dec, wx, wy) {
+  if (dec.rotation) {
+    var local = rotateOffset(wx - dec.gx * CELL, wy - dec.gy * CELL, -dec.rotation);
+    wx = dec.gx * CELL + local.x; wy = dec.gy * CELL + local.y;
+  }
   if (dec.type === 'text') { var b = decoTextBounds(dec); return wx >= b.x1 && wx <= b.x2 && wy >= b.y1 && wy <= b.y2; }
   var half = dec.type === 'wire' || dec.type === 'inverter' || dec.type === 'memory' ? 22 : CELL / 2;
   return Math.abs(wx - dec.gx * CELL) <= half && Math.abs(wy - dec.gy * CELL) <= half;
@@ -3400,7 +3433,8 @@ function labelHit(wx, wy) {
   points.forEach(function (pt) {
     if (lh || !pt.label) return;
     var m = labelMetrics(pt), ex = pt.gx * CELL + m.ox, ey = pt.gy * CELL + m.oy;
-    if (wx >= ex - m.hitW / 2 && wx <= ex + m.hitW / 2 && wy >= ey - m.hitH / 2 && wy <= ey + m.hitH / 2) lh = pt;
+    const delta = rotateOffset(wx - pt.gx*CELL, wy - pt.gy*CELL, -(pt.rotation || 0));
+    if (Math.abs(delta.x-m.ox)<=m.hitW/2 && Math.abs(delta.y-m.oy)<=m.hitH/2) lh = pt;
   });
   return lh;
 }
@@ -3485,6 +3519,7 @@ function snapDeco(d) {
     o.g2 = d.g2 ? { gx: d.g2.gx, gy: d.g2.gy } : null;
     o.gopt = safeClone(d.gopt || defaultGopt());
   }
+  if (d.rotation) o.rotation = d.rotation;
   if (d.name) o.name = d.name;
   if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
   if (d.type === 'inverter') {
@@ -3511,6 +3546,7 @@ function makeDeco(s, x, y, dx, dy) {
     nd.g2 = s.g2 ? { gx: snap05(s.g2.gx + dx), gy: snap05(s.g2.gy + dy) } : null;
     nd.gopt = safeClone(s.gopt || defaultGopt());
   }
+  if (s.rotation) nd.rotation = s.rotation;
   if (s.name) nd.name = s.name;
   if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
   if (s.type === 'inverter') {
@@ -3556,6 +3592,7 @@ function updateButtonStates() {
     var on = false;
     if (b.dataset.deco && typeof placementMode === 'string') on = b.dataset.deco === placementMode;
     if (b.dataset.action === 'select' && selectMode) on = true;
+    if (b.dataset.action === 'rotate' && placementMode === 'rotate') on = true;
     if (b.dataset.action === 'color' && placementMode === 'color') on = true;
     if (placementMode && typeof placementMode === 'object' && placementMode.type === 'custom' && b.dataset.customIndex == placementMode.index) on = true;
     b.classList.toggle('active', on);
@@ -3731,6 +3768,7 @@ function generateCustomIcon(tpl, opts) {
   tpl.decorations.forEach(function (d) {
     if (d.groups && d.groups.length) hasGroups = true;
     var c = decoColors(d, false, null), f = escapeXml(c.fill), s = escapeXml(c.stroke), t = d.type, x = d.gx, y = d.gy;
+    if (Number.isFinite(d.rotation) && d.rotation) svg += '<g transform="rotate(' + d.rotation + ' ' + x + ' ' + y + ')">';
     if (t === 'text') {
       svg += '<rect x="' + (x - 0.45) + '" y="' + (y - 0.33) + '" width="0.9" height="0.66" rx="0.08" fill="#4caf50"/>';
       svg += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="0.56" font-weight="600" fill="#111" font-family="Arial, sans-serif">txt</text>';
@@ -3771,6 +3809,7 @@ function generateCustomIcon(tpl, opts) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
       svg += '<g transform="translate(' + x + ',' + y + ') rotate(' + a + ')"><path d="M 0 0.3333 L 0 -0.2083 M -0.1875 -0.0833 L 0 -0.3125 L 0.1875 -0.0833" fill="none" stroke="' + f + '" stroke-width="' + ARROW_LW_ICON + '" stroke-linecap="round" stroke-linejoin="round"/></g>';
     }
+    if (Number.isFinite(d.rotation) && d.rotation) svg += '</g>';
   });
   tpl.decorations.filter(triggerIsConfigured).forEach(d => {
     var badgeY = (d.type === 'installer' || d.type === 'group' || d.type === 'command' || d.type === 'world') ? d.gy + 0.1458 : d.gy;
@@ -4483,7 +4522,7 @@ function selectedObjs() {
 function copySelected() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
-  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
+  points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ rotation: pt.rotation, gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
   segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (!cP.length && !cS.length && !cD.length) return;
@@ -5577,6 +5616,11 @@ function handleTap(cx, cy) {
   if (placeConstruction(cx, cy)) return;
   if (selectMode) { handleSelectionTap(cx, cy); return; }
 
+  if (placementMode === 'rotate') {
+    var hit = hitTestAll(cx, cy);
+    if (hit) openRotation([hit.deco || hit.point || hit.segment], false);
+    return;
+  }
   if (placementMode === 'arrow-diag') {
     var hit = hitTestAll(cx, cy), w = screenToWorld(cx, cy), wx = w.wx, wy = w.wy;
     if (activeArrowSeg) {
@@ -9198,6 +9242,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
     object.fontSize = raw.fontSize;
   }
   if (kind === 'points') {
+    if (Number.isFinite(raw.rotation)) object.rotation = raw.rotation % 360;
     object.label = buildString(raw.label) ?? '';
     object.noDot = raw.noDot === true;
     object.textDir = ['up', 'down', 'left', 'right'].includes(raw.textDir) ? raw.textDir : 'up';
@@ -9206,6 +9251,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
   }
   if (!Object.hasOwn(DECO_NAMES, raw.type)) throw Error('Неизвестный тип блока.');
   object.type = raw.type;
+  if (Number.isFinite(raw.rotation) && !TRIGGER_TYPES.includes(raw.type)) object.rotation = raw.rotation % 360;
   object.text = buildString(raw.text);
   object.align = raw.align === 'left' ? 'left' : 'center';
   if (object.type === 'inverter') {
@@ -9580,6 +9626,124 @@ for (const id of ['textColorChoice','colorPalette']) {
 makeDraggablePanel($('fieldActionBar'), $('fieldActionHint'));
 
 $('selectNewObjBtn').textContent = '+ Новый объект';
+let rotationSession = null;
+const rotationPanel = $('rotationPanel'), rotationAngle = $('rotationAngle'), rotationDial = $('rotationDial');
+function rotateOffset(x, y, degrees) {
+  const angle = degrees * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+  return { x: x * cos - y * sin, y: x * sin + y * cos };
+}
+function openRotation(objects, fromSelection) {
+  const items = objects.filter(o => o && !o.isLabel && !o.isWire && !TRIGGER_TYPES.includes(o.type));
+  if (!items.length) { showInfo('Вращение', 'Выберите фигуру, точку или обычный отрезок.'); return; }
+  const included = new Set(items);
+  for (const obj of items) {
+    if (obj.ax == null) continue;
+    for (const endpoint of [key(obj.ax,obj.ay),key(obj.bx,obj.by)]) {
+      const pt = points.get(endpoint);
+      if (pt && !included.has(pt)) { included.add(pt); items.push(pt); }
+    }
+  }
+  const bounds = cmdBoxForItems(items.map(obj => ({ obj, kind: obj.ax == null ? 'object' : 'segment' })));
+  rotationSession = { items, fromSelection, cx:(bounds.x1+bounds.x2)/2, cy:(bounds.y1+bounds.y2)/2, changes:[] };
+  if (fromSelection) hideSelectOverlay();
+  rotationAngle.value = '0';
+  resetFloatingPanel(rotationPanel);
+  rotationPanel.showModal();
+  refreshRotation();
+}
+function refreshRotation() {
+  const session = rotationSession;
+  if (!session) return;
+  const angle = rotationAngle.valueAsNumber % 360;
+  const selected = new Set(session.items), movedPoints = new Map(), changes = [];
+  let error = Number.isFinite(angle) ? '' : 'Введите число градусов.';
+  function position(x,y) {
+    const p = rotateOffset(x-session.cx,y-session.cy,angle);
+    return { gx:snap05(session.cx+p.x), gy:snap05(session.cy+p.y) };
+  }
+  const occupiedPoints = new Set(), occupiedDecos = new Set();
+  for (const obj of session.items) {
+    if (obj.ax != null || !Number.isFinite(angle)) continue;
+    const dest = position(obj.gx,obj.gy), cell = key(dest.gx,dest.gy);
+    const occupied = obj.type ? occupiedDecos : occupiedPoints;
+    const occupant = (obj.type ? decorations : points).get(cell);
+    if (occupied.has(cell) || occupant && !selected.has(occupant)) error = 'Клетка назначения занята.';
+    occupied.add(cell);
+    if (obj.type || obj.label) dest.rotation = ((obj.rotation || 0) + angle) % 360;
+    if (!obj.type) movedPoints.set(key(obj.gx,obj.gy),dest);
+    changes.push({obj, next:dest});
+  }
+  const lines = new Map();
+  for (const obj of segments) {
+    if (obj.isWire || !Number.isFinite(angle)) continue;
+    const a = selected.has(obj) ? position(obj.ax,obj.ay) : movedPoints.get(key(obj.ax,obj.ay));
+    const b = selected.has(obj) ? position(obj.bx,obj.by) : movedPoints.get(key(obj.bx,obj.by));
+    const next = {ax:a?.gx ?? obj.ax, ay:a?.gy ?? obj.ay, bx:b?.gx ?? obj.bx, by:b?.gy ?? obj.by};
+    const ends = [key(next.ax,next.ay),key(next.bx,next.by)].sort(), id = ends.join(':');
+    if ((a || b) && ends[0] === ends[1]) error = 'Концы отрезка совпадут.';
+    if (lines.has(id) && (a || b || lines.get(id))) error = 'Отрезки совпадут.';
+    lines.set(id, !!(a || b));
+    if (a || b) changes.push({obj,next});
+  }
+  session.changes = changes;
+  $('rotationStatus').textContent = error;
+  $('rotationApply').disabled = !!error;
+  rotationDial.firstElementChild.style.transform = 'rotate(' + (angle || 0) + 'deg)';
+  render();
+}
+function drawRotationPreview() {
+  for (const {obj,next} of rotationSession.changes) {
+    if (obj.type) drawDecoration({...obj,...next}, false, 0, 0, {forceColor:'#1976d2',opacity:.8});
+    else if (obj.ax != null) drawPlainSeg(obj,next.ax,next.ay,next.bx,next.by,'#1976d2',LINE_W,.8);
+    else {
+      if (!obj.noDot) markersG.appendChild(mk('circle',{cx:next.gx*CELL,cy:next.gy*CELL,r:PT_R,fill:'#1976d2'}));
+      if (obj.label) drawLabelAt({...obj,...next},next.gx,next.gy,.8,'#1976d2');
+    }
+  }
+}
+function finishRotation(apply) {
+  const session = rotationSession;
+  if (!session) return;
+  if (apply) {
+    refreshRotation();
+    if ($('rotationApply').disabled) return;
+    if (rotationAngle.valueAsNumber % 360) {
+      const changes = session.changes.map(({obj,next}) => ({obj,next,old:Object.fromEntries(Object.keys(next).map(k=>[k,obj[k]]))}));
+      function write(side) {
+        for (const {obj} of changes) if (obj.ax == null) (obj.type ? decorations : points).delete(key(obj.gx,obj.gy));
+        for (const change of changes) {
+          const obj = Object.assign(change.obj,change[side]);
+          if (obj.ax == null) (obj.type ? decorations : points).set(key(obj.gx,obj.gy),obj);
+        }
+      }
+      write('next');
+      pushHistory({type:'CMD',msg:'Вращение объектов',target:{gx:session.cx,gy:session.cy},ops:[{u:()=>write('old'),d:()=>write('next')}]});
+    }
+  }
+  rotationSession = null;
+  rotationPanel.close();
+  if (session.fromSelection) { if (apply) cancelSelection(); else showSelectOverlay(); }
+  render();
+}
+$('btnRotate').addEventListener('click',()=>setPlacementMode('rotate'));
+$('selectRotate').addEventListener('click',()=>{
+  const r=getSelectionRect();
+  if (r) openRotation([...points.values(),...decorations.values()].filter(o=>isInRect(o.gx,o.gy,r)).concat(segments.filter(s=>segSel(s,r))),true);
+});
+makeDraggablePanel(rotationPanel,$('rotationTitle'));
+rotationAngle.addEventListener('input',refreshRotation);
+rotationAngle.addEventListener('keydown',e=>{if(e.key==='Enter') finishRotation(true);});
+rotationPanel.addEventListener('cancel',e=>{e.preventDefault();finishRotation(false);});
+$('rotationCancel').addEventListener('click',()=>finishRotation(false));
+$('rotationApply').addEventListener('click',()=>finishRotation(true));
+function readDial(e) {
+  const r=rotationDial.getBoundingClientRect();
+  const x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+  rotationAngle.value=(Math.round(Math.atan2(x,-y)*180/Math.PI)+360)%360;
+  refreshRotation();
+}
+rotationDial.addEventListener('pointerdown',e=>{if(e.button===0){rotationDial.setPointerCapture(e.pointerId);readDial(e);}});
+rotationDial.addEventListener('pointermove',e=>{if(rotationDial.hasPointerCapture(e.pointerId)) readDial(e);});
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
 var segmentSignalRuntime = ['active', 'full', 'lit', 'pk', '_signalBornAt', '_signalRouteKey'];

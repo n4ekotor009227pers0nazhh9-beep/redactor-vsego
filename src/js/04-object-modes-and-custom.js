@@ -39,6 +39,7 @@ function snapDeco(d) {
     o.g2 = d.g2 ? { gx: d.g2.gx, gy: d.g2.gy } : null;
     o.gopt = safeClone(d.gopt || defaultGopt());
   }
+  if (d.rotation) o.rotation = d.rotation;
   if (d.name) o.name = d.name;
   if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
   if (d.type === 'inverter') {
@@ -65,6 +66,7 @@ function makeDeco(s, x, y, dx, dy) {
     nd.g2 = s.g2 ? { gx: snap05(s.g2.gx + dx), gy: snap05(s.g2.gy + dy) } : null;
     nd.gopt = safeClone(s.gopt || defaultGopt());
   }
+  if (s.rotation) nd.rotation = s.rotation;
   if (s.name) nd.name = s.name;
   if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
   if (s.type === 'inverter') {
@@ -110,6 +112,7 @@ function updateButtonStates() {
     var on = false;
     if (b.dataset.deco && typeof placementMode === 'string') on = b.dataset.deco === placementMode;
     if (b.dataset.action === 'select' && selectMode) on = true;
+    if (b.dataset.action === 'rotate' && placementMode === 'rotate') on = true;
     if (b.dataset.action === 'color' && placementMode === 'color') on = true;
     if (placementMode && typeof placementMode === 'object' && placementMode.type === 'custom' && b.dataset.customIndex == placementMode.index) on = true;
     b.classList.toggle('active', on);
@@ -285,6 +288,7 @@ function generateCustomIcon(tpl, opts) {
   tpl.decorations.forEach(function (d) {
     if (d.groups && d.groups.length) hasGroups = true;
     var c = decoColors(d, false, null), f = escapeXml(c.fill), s = escapeXml(c.stroke), t = d.type, x = d.gx, y = d.gy;
+    if (Number.isFinite(d.rotation) && d.rotation) svg += '<g transform="rotate(' + d.rotation + ' ' + x + ' ' + y + ')">';
     if (t === 'text') {
       svg += '<rect x="' + (x - 0.45) + '" y="' + (y - 0.33) + '" width="0.9" height="0.66" rx="0.08" fill="#4caf50"/>';
       svg += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="0.56" font-weight="600" fill="#111" font-family="Arial, sans-serif">txt</text>';
@@ -325,6 +329,7 @@ function generateCustomIcon(tpl, opts) {
       var a = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
       svg += '<g transform="translate(' + x + ',' + y + ') rotate(' + a + ')"><path d="M 0 0.3333 L 0 -0.2083 M -0.1875 -0.0833 L 0 -0.3125 L 0.1875 -0.0833" fill="none" stroke="' + f + '" stroke-width="' + ARROW_LW_ICON + '" stroke-linecap="round" stroke-linejoin="round"/></g>';
     }
+    if (Number.isFinite(d.rotation) && d.rotation) svg += '</g>';
   });
   tpl.decorations.filter(triggerIsConfigured).forEach(d => {
     var badgeY = (d.type === 'installer' || d.type === 'group' || d.type === 'command' || d.type === 'world') ? d.gy + 0.1458 : d.gy;

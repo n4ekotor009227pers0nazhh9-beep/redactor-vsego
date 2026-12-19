@@ -64,6 +64,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
     object.fontSize = raw.fontSize;
   }
   if (kind === 'points') {
+    if (Number.isFinite(raw.rotation)) object.rotation = raw.rotation % 360;
     object.label = buildString(raw.label) ?? '';
     object.noDot = raw.noDot === true;
     object.textDir = ['up', 'down', 'left', 'right'].includes(raw.textDir) ? raw.textDir : 'up';
@@ -72,6 +73,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
   }
   if (!Object.hasOwn(DECO_NAMES, raw.type)) throw Error('Неизвестный тип блока.');
   object.type = raw.type;
+  if (Number.isFinite(raw.rotation) && !TRIGGER_TYPES.includes(raw.type)) object.rotation = raw.rotation % 360;
   object.text = buildString(raw.text);
   object.align = raw.align === 'left' ? 'left' : 'center';
   if (object.type === 'inverter') {

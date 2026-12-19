@@ -198,6 +198,15 @@
   <button id="constructionInstall" hidden disabled>Установить</button><button id="fieldActionCancel">Отмена</button>
 </div>
 
+<dialog id="rotationPanel" aria-labelledby="rotationTitle">
+  <header id="rotationTitle">Вращение</header>
+  <div class="rotation-controls">
+    <div id="rotationDial" aria-hidden="true"><i></i></div>
+    <label>Угол, ° <input id="rotationAngle" type="number" step="any" value="0"></label>
+  </div>
+  <p id="rotationStatus" role="status"></p>
+  <div class="rotation-buttons"><button id="rotationCancel">Отмена</button><button id="rotationApply">ОК</button></div>
+</dialog>
 <div id="selectOverlay">
   <div id="selectActions">
     <div class="drag-handle side" id="selectDragHandle"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
@@ -205,6 +214,7 @@
       <div class="select-row">
         <button id="selectCancel">Отмена</button>
         <button id="selectCopy">Копировать</button>
+        <button id="selectRotate">Вращать</button>
         <button id="selectColor">Цвет</button>
       </div>
       <div class="select-row">

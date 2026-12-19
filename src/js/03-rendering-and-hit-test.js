@@ -107,6 +107,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   opts = opts || {};
   var ccx = (dec.gx + dx) * CELL, ccy = (dec.gy + dy) * CELL;
   var g = mk('g', { transform: 'translate(' + ccx + ',' + ccy + ')' });
+  if (dec.rotation) g.setAttribute('transform', g.getAttribute('transform') + ' rotate(' + dec.rotation + ')');
   if (opts.opacity != null) g.setAttribute('opacity', opts.opacity);
   var col = decoColors(dec, selected, opts.forceColor), t = dec.type;
 
@@ -297,6 +298,7 @@ function drawPlaceMarker(gx, gy, txt) {
 function drawLabelAt(pt, gxc, gyc, opacity, forceColor) {
   var m = labelMetrics(pt);
   var g = mk('g', { transform: 'translate(' + (gxc * CELL + m.ox) + ',' + (gyc * CELL + m.oy) + ')' });
+  if (pt.rotation) g.setAttribute('transform','translate(' + gxc*CELL + ',' + gyc*CELL + ') rotate(' + pt.rotation + ') translate(' + m.ox + ',' + m.oy + ')');
   if (opacity != null) g.setAttribute('opacity', opacity);
   var sy = -m.totalH / 2 + m.lineH / 2, sw = Math.max(1.5, m.fs * 0.12);
   var t = mk('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': m.fs, 'font-weight': 700, 'font-family': 'inherit',
@@ -340,7 +342,7 @@ function drawTplGhost(tpl, cdx, cdy) {
     } else drawPlainSeg(s, ax2, ay2, bx2, by2, '#000', LINE_W, 0.5);
   });
   tpl.decorations.forEach(function (dec) {
-    drawDecoration({ gx: dec.gx + cdx, gy: dec.gy + cdy, type: dec.type, text: dec.text, fontSize: dec.fontSize, align: dec.align }, false, 0, 0, { opacity: 0.5, forceColor: '#000' });
+    drawDecoration({ ...dec, gx: dec.gx + cdx, gy: dec.gy + cdy }, false, 0, 0, { opacity: 0.5, forceColor: '#000' });
   });
   tpl.points.forEach(function (pt) {
     if (!pt.noDot) ptsG.appendChild(mk('circle', { cx: (pt.gx + cdx) * CELL, cy: (pt.gy + cdy) * CELL, r: PT_R, fill: '#000', opacity: 0.5 }));
@@ -572,6 +574,7 @@ function renderNow() {
 
   drawLabels(activeRect, off, hideSel);
   drawFieldObjectAction();
+  if (typeof rotationSession !== "undefined" && rotationSession) drawRotationPreview();
 
   if (pendingPaste) {
     var pdx = pendingPaste.offsetGx, pdy = pendingPaste.offsetGy;
@@ -630,6 +633,10 @@ function distToSegment(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 function decoHitTestAt(dec, wx, wy) {
+  if (dec.rotation) {
+    var local = rotateOffset(wx - dec.gx * CELL, wy - dec.gy * CELL, -dec.rotation);
+    wx = dec.gx * CELL + local.x; wy = dec.gy * CELL + local.y;
+  }
   if (dec.type === 'text') { var b = decoTextBounds(dec); return wx >= b.x1 && wx <= b.x2 && wy >= b.y1 && wy <= b.y2; }
   var half = dec.type === 'wire' || dec.type === 'inverter' || dec.type === 'memory' ? 22 : CELL / 2;
   return Math.abs(wx - dec.gx * CELL) <= half && Math.abs(wy - dec.gy * CELL) <= half;
@@ -639,7 +646,8 @@ function labelHit(wx, wy) {
   points.forEach(function (pt) {
     if (lh || !pt.label) return;
     var m = labelMetrics(pt), ex = pt.gx * CELL + m.ox, ey = pt.gy * CELL + m.oy;
-    if (wx >= ex - m.hitW / 2 && wx <= ex + m.hitW / 2 && wy >= ey - m.hitH / 2 && wy <= ey + m.hitH / 2) lh = pt;
+    const delta = rotateOffset(wx - pt.gx*CELL, wy - pt.gy*CELL, -(pt.rotation || 0));
+    if (Math.abs(delta.x-m.ox)<=m.hitW/2 && Math.abs(delta.y-m.oy)<=m.hitH/2) lh = pt;
   });
   return lh;
 }
