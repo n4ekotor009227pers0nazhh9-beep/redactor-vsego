@@ -420,11 +420,11 @@ function recomputeActive() {
         if (d._memoryKey !== memoryPosition) {
           if (d._memoryKey != null || d._memoryBornAt == null) d._memoryBornAt = now;
           d._memoryKey = memoryPosition; d._memorySeen = new Map(); d._memoryCredits = [];
-          d._memoryRuns = []; d._memoryNextSendAt = null; d._memoryGlowUntil = 0;
+          d._memoryRuns = []; d._memoryPendingSends = 0; d._memoryNextSendAt = null; d._memoryGlowUntil = 0;
         }
         d.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
         memories.push(d);
-        signature.push('m:' + memoryPosition + ':' + d.memoryCharge + ':' + d._memoryNextSendAt);
+        signature.push('m:' + memoryPosition + ':' + d.memoryCharge + ':' + d._memoryPendingSends + ':' + d._memoryNextSendAt);
       } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy));
     }
   });
@@ -433,7 +433,7 @@ function recomputeActive() {
     return d.temporaryInversion && d._tempUntil != null && now >= d._tempUntil && !d._tempExpired;
   });
   var memoryDeadlineReached = memories.some(function (d) {
-    return d.memoryCharge > 0 && d._memoryNextSendAt != null && now >= d._memoryNextSendAt;
+    return d._memoryPendingSends > 0 && d._memoryNextSendAt != null && now >= d._memoryNextSendAt;
   });
   if (signalSignature === activeSignalCacheSignature && now >= activeSignalCacheUntil && !temporaryDeadlineReached && !memoryDeadlineReached) return false;
 
@@ -459,11 +459,16 @@ function recomputeActive() {
     if (previous == null || ev.a > previous + 1e-4) {
       seen.set(sourceToken, ev.a);
       if (seen.size > 8192) seen.delete(seen.keys().next().value);
+      var hadCharge = d.memoryCharge > 0;
       if (d.memoryCharge < Number.MAX_SAFE_INTEGER) d.memoryCharge++;
       d._memoryCredits.push(ev.from || null);
       if (d._memoryCredits.length > 4096) d._memoryCredits.shift();
       d._memoryGlowUntil = now + 1000;
-      if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
+      if (hadCharge && (proxNodes(d).some(function (n) { return key(n.gx, n.gy) !== ev.from; }) ||
+          (outMap.get(key(d.gx, d.gy)) || []).some(function (s) { return decorations.has(key(s.bx, s.by)) && key(s.bx, s.by) !== ev.from; }))) {
+        d._memoryPendingSends++;
+        if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
+      }
     }
     if (now >= ev.a && now < ev.b) d.isActive = true;
     if (ev.b !== INF && ev.b + 60 > animUntil) animUntil = ev.b + 60;
@@ -557,7 +562,7 @@ function recomputeActive() {
     (d._memoryRuns || []).forEach(function (run) { propagateSource(d, run.start, run.end, null, run); });
   });
   memories.forEach(function (d) {
-    if (d.memoryCharge > 0) {
+    if (d.memoryCharge > 0 && d._memoryPendingSends > 0) {
       var allRoutes = proxNodes(d).map(function (n) { return { kind: 'near', to: key(n.gx, n.gy) }; });
       (outMap.get(key(d.gx, d.gy)) || []).forEach(function (s) {
         if (decorations.has(key(s.bx, s.by))) allRoutes.push({ kind: 'wire', to: key(s.bx, s.by) });
@@ -569,20 +574,21 @@ function recomputeActive() {
       if (creditIndex < 0 && d.memoryCharge > d._memoryCredits.length && allRoutes.length) creditIndex = d._memoryCredits.length;
       var from = creditIndex < d._memoryCredits.length ? d._memoryCredits[creditIndex] : null;
       var routes = creditIndex < 0 ? [] : allRoutes.filter(function (route) { return route.to !== from; });
-      if (!routes.length) d._memoryNextSendAt = null;
+      if (!routes.length) { d._memoryPendingSends = 0; d._memoryNextSendAt = null; }
       else {
         if (d._memoryNextSendAt == null) d._memoryNextSendAt = now + 1000;
         if (now >= d._memoryNextSendAt) {
           var route = routes[(d._memoryRouteIndex || 0) % routes.length];
           d._memoryRouteIndex = ((d._memoryRouteIndex || 0) + 1) % routes.length;
           d.memoryCharge--;
+          d._memoryPendingSends--;
           if (creditIndex < d._memoryCredits.length) d._memoryCredits.splice(creditIndex, 1);
           d._memoryRunSerial = (d._memoryRunSerial || 0) + 1;
           var run = { start: now, end: now + 1000, kind: route.kind, to: route.to, id: d._memoryRunSerial };
           d._memoryRuns.push(run);
           if (d._memoryRuns.length > 256) d._memoryRuns.shift();
           propagateSource(d, run.start, run.end, null, run);
-          d._memoryNextSendAt = d.memoryCharge > 0 ? now + 1000 : null;
+          d._memoryNextSendAt = d._memoryPendingSends > 0 ? now + 1000 : null;
         }
       }
       if (d._memoryNextSendAt != null && d._memoryNextSendAt + 60 > animUntil && d._memoryNextSendAt > now) animUntil = d._memoryNextSendAt + 60;
