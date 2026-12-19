@@ -488,25 +488,30 @@ function recomputeActive() {
     return previous.overflow && !d.memoryNoOutput && d.memoryPassOverflow !== false;
   }
   function probeMemoryRoute(route, sourceKey) {
-    var queue = [{ k: route.to, distance: 1 }], seen = new Set(), fallback = { available: true, distance: 0, target: null };
-    while (queue.length) {
-      var step = queue.shift();
+    var queue = [{ k: route.to, distance: 1 }], head = 0, seen = new Set(), best = null, fallbackDistance = 0;
+    while (head < queue.length) {
+      var step = queue[head++];
       if (seen.has(step.k) || step.k === sourceKey) continue;
       seen.add(step.k);
       var node = decorations.get(step.k);
       if (!node) continue;
-      if (node.type === 'memory') {
-        if (node.memoryNoOutput) return { available: false, distance: step.distance, target: node };
-        if (node.memoryLimit == null || node.memoryCharge < node.memoryLimit) return { available: true, distance: step.distance, target: node };
-        if (node.memoryPassOverflow === false) return { available: false, distance: step.distance, target: node };
-      } else if (node.type !== 'wire' && node.type !== 'inverter') {
-        return { available: true, distance: step.distance, target: node };
+      fallbackDistance = Math.max(fallbackDistance, step.distance);
+      var adjacent = [];
+      if (node.type === 'memory' && node.memoryNoOutput) continue;
+      if (node.type === 'memory' && node.memoryLimit != null && node.memoryCharge >= node.memoryLimit && node.memoryPassOverflow === false) continue;
+      proxNodes(node).forEach(function (next) { adjacent.push(key(next.gx, next.gy)); });
+      (outMap.get(step.k) || []).forEach(function (segment) { adjacent.push(key(segment.bx, segment.by)); });
+      adjacent = adjacent.filter(function (nextKey, index, list) { return nextKey !== sourceKey && !seen.has(nextKey) && list.indexOf(nextKey) === index; });
+      // Свободная промежуточная память не делает ветку доступной, если дальше
+      // по ней нет свободного получателя: иначе заряд уходит в заполненный тупик.
+      if (node.type === 'memory' && (node.memoryLimit == null || node.memoryCharge < node.memoryLimit) && !adjacent.length) {
+        if (!best || step.distance > best.distance) best = { available: true, distance: step.distance, target: node };
+      } else if (node.type !== 'wire' && node.type !== 'inverter' && node.type !== 'memory') {
+        if (!best || step.distance > best.distance) best = { available: true, distance: step.distance, target: node };
       }
-      fallback.distance = Math.max(fallback.distance, step.distance);
-      proxNodes(node).forEach(function (next) { queue.push({ k: key(next.gx, next.gy), distance: step.distance + 1 }); });
-      (outMap.get(step.k) || []).forEach(function (segment) { queue.push({ k: key(segment.bx, segment.by), distance: step.distance + 1 }); });
+      adjacent.forEach(function (nextKey) { queue.push({ k: nextKey, distance: step.distance + 1 }); });
     }
-    return fallback;
+    return best || { available: false, distance: fallbackDistance, target: null };
   }
   function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
     if (tEnd <= start) return;

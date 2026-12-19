@@ -81,7 +81,7 @@ function decoColors(dec, selected, fc) {
   if (t === 'button') return { fill: dec.isActive ? BTN_ACTIVE : (dec.color || BTN_FILL), stroke: dec.strokeColor || BTN_BASE };
   if (t === 'wire') return dec.isActive ? { fill: WIRE_ON_FILL, stroke: WIRE_ON_STROKE } : { fill: dec.color || WIRE_FILL, stroke: dec.strokeColor || WIRE_STROKE };
   if (t === 'memory') {
-    var memoryBlocked = dec.memoryLimit != null && dec.memoryCharge >= dec.memoryLimit && dec.memoryPassOverflow === false;
+    var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
     if (dec.memoryNoOutput) return { fill: '#e53935', stroke: '#8e1b1b' };
     if (memoryBlocked) return { fill: dec.isActive ? MEMORY_ON_FILL : (dec.color || MEMORY_FILL), stroke: '#8e1b1b' };
     return dec.isActive ? { fill: MEMORY_ON_FILL, stroke: MEMORY_ON_STROKE } : { fill: dec.color || MEMORY_FILL, stroke: dec.strokeColor || MEMORY_STROKE };
@@ -132,10 +132,10 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
   } else if (t === 'memory') {
-    var memoryBlocked = dec.memoryLimit != null && dec.memoryCharge >= dec.memoryLimit && dec.memoryPassOverflow === false && !dec.memoryNoOutput;
+    var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
     if (memoryBlocked) {
       g.appendChild(mk('rect', { x: -20, y: -20, width: 40, height: 40, rx: 3, fill: col.fill, stroke: '#8e1b1b', 'stroke-width': 3 }));
-      g.appendChild(mk('rect', { x: -17, y: -17, width: 34, height: 34, rx: 2, fill: col.fill, stroke: MEMORY_STROKE, 'stroke-width': 3 }));
+      g.appendChild(mk('rect', { x: -15, y: -15, width: 30, height: 30, rx: 2, fill: col.fill, stroke: MEMORY_STROKE, 'stroke-width': 3 }));
     } else g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
     var memoryText = String(dec.memoryCharge || 0) + (dec.memoryLimit == null ? '' : '/' + dec.memoryLimit);
     var count = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': Math.max(10, 22 - (memoryText.length - 1) * 2), 'font-weight': 600,

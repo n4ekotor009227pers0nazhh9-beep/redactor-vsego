@@ -1481,6 +1481,12 @@ blockedVisual.memoryCharge = 10; blockedVisual.memoryLimit = 10; blockedVisual.m
 const blockedVisualParts = a.drawDecoration(blockedVisual, false, 0, 0).children;
 assert.equal(blockedVisualParts[0].getAttribute('stroke'), '#8e1b1b', 'full non-passing memory has dark red outer contour');
 assert.equal(blockedVisualParts[1].getAttribute('stroke'), '#1b5e20', 'full non-passing memory keeps dark green inner contour');
+blockedVisual.memoryCharge = 1; blockedVisual.memoryLimit = 5;
+const nonPassingVisualParts = a.drawDecoration(blockedVisual, false, 0, 0).children;
+assert.equal(nonPassingVisualParts[0].getAttribute('stroke'), '#8e1b1b', 'non-passing mode is visible before the block reaches its limit');
+assert.equal(nonPassingVisualParts[1].getAttribute('x'), '-15', 'inner green contour sits closer to center');
+const nonPassingIcon = a.generateCustomIcon({ points: [], segments: [], decorations: [{ type: 'memory', gx: 0, gy: 0, memoryCharge: 1, memoryLimit: 5, memoryPassOverflow: false }] });
+assert.match(nonPassingIcon, /stroke="#8e1b1b"[\s\S]*stroke="#1b5e20"/, 'custom thumbnails show the same non-passing memory contours');
 
 memoryBase = freshMemoryBoard();
 const routeSource = memoryNode('memory', 0, 0), routeShortWire = memoryNode('wire', 2, 0), routeLongWire = memoryNode('wire', 0, 2);
@@ -1500,6 +1506,19 @@ addWire(0, 0, 2, 0, true); addWire(2, 0, 4, 0, true); addWire(0, 0, 0, 2, true);
 a.recomputeActive(); farButton.toggleState = true; testNow++; a.recomputeActive();
 assert.equal(farTarget.memoryCharge, 1, 'the farther available branch is preferred');
 assert.equal(nearTarget.memoryCharge, 0, 'the nearer branch waits while the farther branch is available');
+
+memoryBase = freshMemoryBoard();
+const deadEndSource = memoryNode('memory', 0, 0), deadEndWire = memoryNode('wire', 2, 0);
+const deadEndRelay = memoryNode('memory', 4, 0), deadEndWire2 = memoryNode('wire', 6, 0);
+const deadEndFull = memoryNode('memory', 8, 0), liveWire = memoryNode('wire', 0, 2);
+const liveReceiver = memoryNode('memory', 0, 4), deadEndButton = memoryNode('button', -1, 0);
+deadEndSource.memoryCharge = 1; deadEndRelay.memoryCharge = 1; deadEndRelay.memoryLimit = 5;
+deadEndFull.memoryCharge = 10; deadEndFull.memoryLimit = 10; deadEndFull.memoryPassOverflow = false;
+addWire(0, 0, 2, 0, true); addWire(2, 0, 4, 0, true); addWire(4, 0, 6, 0, true); addWire(6, 0, 8, 0, true);
+addWire(0, 0, 0, 2, true); addWire(0, 2, 0, 4, true);
+a.recomputeActive(); deadEndButton.toggleState = true; testNow++; a.recomputeActive();
+assert.equal(deadEndRelay.memoryCharge, 1, 'a free relay leading only to a full sink is not selected');
+assert.equal(liveReceiver.memoryCharge, 1, 'an available branch is preferred over a full downstream dead end');
 
 memoryBase = freshMemoryBoard();
 const passSource = memoryNode('memory', 0, 0), passWire = memoryNode('wire', 2, 0), passThrough = memoryNode('memory', 4, 0), passEndWire = memoryNode('wire', 6, 0), passEnd = memoryNode('memory', 8, 0), passButton = memoryNode('button', -1, 0);

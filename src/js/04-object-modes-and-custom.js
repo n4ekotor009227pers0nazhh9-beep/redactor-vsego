@@ -299,8 +299,8 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'memory') {
       var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + d.memoryLimit);
       var memoryFontSize = Math.max(0.24, 0.46 - Math.max(0, memoryText.length - 3) * 0.025);
-      var memoryBlocked = d.memoryLimit != null && d.memoryCharge >= d.memoryLimit && d.memoryPassOverflow === false && !d.memoryNoOutput;
-      if (memoryBlocked) svg += '<rect x="' + (x - 0.4167) + '" y="' + (y - 0.4167) + '" width="0.8334" height="0.8334" rx="0.0625" fill="' + f + '" stroke="#8e1b1b" stroke-width="0.0625"/><rect x="' + (x - 0.3542) + '" y="' + (y - 0.3542) + '" width="0.7084" height="0.7084" rx="0.0417" fill="' + f + '" stroke="#1b5e20" stroke-width="0.0625"/>';
+      var memoryBlocked = d.memoryPassOverflow === false && !d.memoryNoOutput;
+      if (memoryBlocked) svg += '<rect x="' + (x - 0.4167) + '" y="' + (y - 0.4167) + '" width="0.8334" height="0.8334" rx="0.0625" fill="' + f + '" stroke="#8e1b1b" stroke-width="0.0625"/><rect x="' + (x - 0.3125) + '" y="' + (y - 0.3125) + '" width="0.625" height="0.625" rx="0.0417" fill="' + f + '" stroke="#1b5e20" stroke-width="0.0625"/>';
       else svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
       svg += '<text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + memoryFontSize + '" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif"' + (memoryText.length > 3 ? ' textLength="0.62" lengthAdjust="spacingAndGlyphs"' : '') + '>' + memoryText + '</text>';
     }
