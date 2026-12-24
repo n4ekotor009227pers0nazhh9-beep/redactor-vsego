@@ -35,9 +35,11 @@
   margin: 0 0 7px 10px; padding: 2px 0 2px 10px; border-left: 2px solid #cdddeb;
 }
 #deleteActions {
+  --ink: #222;
   position: fixed; flex-direction: column; width: min(320px, 96vw);
   white-space: normal; gap: 0; padding: 0; overscroll-behavior: contain;
 }
+#deleteActions small { color: #555; }
 #deleteActions .log-header { position: sticky; top: 0; gap: 6px; z-index: 1; }
 #deleteActions .log-title { padding: 0; }
 #deleteActions .log-title::first-letter, #instItemName::first-letter { text-transform: uppercase; }
