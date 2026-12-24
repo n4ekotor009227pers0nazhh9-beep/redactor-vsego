@@ -166,8 +166,8 @@ function moveFieldObject(target, dx, dy) {
     } else collection.delete(oldKey);
     for (const segment of segments) {
       if (!(tracksPoint && !segment.isWire || target.deco && isWireEndpointType(obj.type) && segment.isWire)) continue;
-      if (segment.ax === obj.gx && segment.ay === obj.gy && (!segment.isWire || segment.attachToTarget !== false && segment.arrowA)) { segment.ax = gx; segment.ay = gy; }
-      if (segment.bx === obj.gx && segment.by === obj.gy && (!segment.isWire || segment.attachToTarget !== false && segment.arrowB)) { segment.bx = gx; segment.by = gy; }
+      if (segment.ax === obj.gx && segment.ay === obj.gy && (!segment.isWire || segment.attachToTarget !== false)) { segment.ax = gx; segment.ay = gy; }
+      if (segment.bx === obj.gx && segment.by === obj.gy && (!segment.isWire || segment.attachToTarget !== false)) { segment.bx = gx; segment.by = gy; }
     }
     Object.assign(moved, { gx, gy });
     collection.set(newKey, moved);

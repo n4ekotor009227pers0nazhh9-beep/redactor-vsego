@@ -1628,7 +1628,7 @@ var defaultTextDir = 'up';
 var SHAPE_FILL = '#cfcfcf', SHAPE_STROKE = '#555555';
 var STICK_FILL = '#b0b0b0', STICK_STROKE = '#4a4a4a';
 var BTN_FILL = '#f44336', BTN_BASE = '#333333', BTN_ACTIVE = '#4caf50';
-var WIRE_FILL = '#2196f3', WIRE_STROKE = '#0d47a1', WIRE_ON_FILL = '#81d4fa', WIRE_ON_STROKE = '#2196f3';
+var WIRE_FILL = '#2196f3', WIRE_STROKE = '#0d47a1', WIRE_ON_FILL = '#81d4fa', WIRE_ON_STROKE = '#2196f3', WIRE_MAGNET_STROKE = '#8bc34a';
 var INVERTER_FILL = '#fb8c00', INVERTER_STROKE = '#a64b00';
 var INVERTER_TEMP_FILL = '#ce93d8', INVERTER_TEMP_STROKE = '#6a1b9a';
 var INVERTER_DISABLED_FILL = '#174a7a', INVERTER_DISABLED_STROKE = '#061d35';
@@ -2246,8 +2246,7 @@ function segMoveFlags(s, r) {
   var a = isInRect(s.ax, s.ay, r), b = isInRect(s.bx, s.by, r);
   if (s.isWire && !a && !b && isInRect((s.ax + s.bx) / 2, (s.ay + s.by) / 2, r)) return { a: true, b: true };
   if (s.isWire) {
-    if (a && !(s.attachToTarget !== false && s.arrowA)) a = false;
-    if (b && !(s.attachToTarget !== false && s.arrowB)) b = false;
+    if (s.attachToTarget === false) { a = false; b = false; }
   }
   return { a: a, b: b };
 }
@@ -3003,7 +3002,7 @@ function buildPairs(list) {
   list.forEach(function (s) {
     if (!s.isWire || m.has(s)) return;
     var r = idx.get(s.bx + ',' + s.by + '>' + s.ax + ',' + s.ay);
-    if (r && r !== s && !m.has(r) && wireLayerOf(r) === wireLayerOf(s) && !!r.speedInf === !!s.speedInf) {
+    if (r && r !== s && !m.has(r)) {
       m.set(s, { rv: r, skip: false }); m.set(r, { rv: s, skip: true });
     }
   });
@@ -3134,7 +3133,11 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 3, fill: col.stroke, stroke: '#222', 'stroke-width': 3 }));
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 15, fill: col.fill }));
   } else if (t === 'wire') {
-    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    var magnetMark = wireMagnetizePoints && !opts.forceColor;
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill,
+      stroke: magnetMark ? WIRE_MAGNET_STROKE : col.stroke, 'stroke-width': 3 }));
+    if (magnetMark) g.appendChild(mk('rect', { x: -16, y: -16, width: 32, height: 32, rx: 1, fill: 'none',
+      stroke: WIRE_STROKE, 'stroke-width': 2.5, 'pointer-events': 'none' }));
     if (dec.ignoreAdjacentSignals) g.appendChild(mk('path', { d: 'M -14 -5 H 4 V -12 L 17 0 L 4 12 V 5 H -14 Z', fill: '#fff', stroke: '#666', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   } else if (t === 'memory') {
     var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
@@ -4088,7 +4091,11 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'stick-vert') svg += '<rect x="' + (x - 0.1042) + '" y="' + (y - 0.4583) + '" width="0.2083" height="0.9167" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'stick-horiz') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.1042) + '" width="0.9167" height="0.2083" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
-    else if (t === 'wire') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
+    else if (t === 'wire') {
+      var magnetMark = wireMagnetizePoints;
+      svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + (magnetMark ? WIRE_MAGNET_STROKE : s) + '" stroke-width="0.0833"/>';
+      if (magnetMark) svg += '<rect x="' + (x - 0.30) + '" y="' + (y - 0.30) + '" width="0.60" height="0.60" rx="0.02" fill="none" stroke="' + WIRE_STROKE + '" stroke-width="0.05"/>';
+    }
     else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
     else if (t === 'memory') {
       var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + d.memoryLimit);
@@ -9601,8 +9608,8 @@ function moveFieldObject(target, dx, dy) {
     } else collection.delete(oldKey);
     for (const segment of segments) {
       if (!(tracksPoint && !segment.isWire || target.deco && isWireEndpointType(obj.type) && segment.isWire)) continue;
-      if (segment.ax === obj.gx && segment.ay === obj.gy && (!segment.isWire || segment.attachToTarget !== false && segment.arrowA)) { segment.ax = gx; segment.ay = gy; }
-      if (segment.bx === obj.gx && segment.by === obj.gy && (!segment.isWire || segment.attachToTarget !== false && segment.arrowB)) { segment.bx = gx; segment.by = gy; }
+      if (segment.ax === obj.gx && segment.ay === obj.gy && (!segment.isWire || segment.attachToTarget !== false)) { segment.ax = gx; segment.ay = gy; }
+      if (segment.bx === obj.gx && segment.by === obj.gy && (!segment.isWire || segment.attachToTarget !== false)) { segment.bx = gx; segment.by = gy; }
     }
     Object.assign(moved, { gx, gy });
     collection.set(newKey, moved);

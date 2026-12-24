@@ -314,7 +314,11 @@ function generateCustomIcon(tpl, opts) {
     else if (t === 'stick-vert') svg += '<rect x="' + (x - 0.1042) + '" y="' + (y - 0.4583) + '" width="0.2083" height="0.9167" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'stick-horiz') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.1042) + '" width="0.9167" height="0.2083" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.052"/>';
     else if (t === 'button') svg += '<rect x="' + (x - 0.4583) + '" y="' + (y - 0.4583) + '" width="0.9167" height="0.9167" rx="0.1042" fill="' + s + '"/><circle cx="' + x + '" cy="' + y + '" r="0.3125" fill="' + f + '"/>';
-    else if (t === 'wire') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.0833"/>';
+    else if (t === 'wire') {
+      var magnetMark = wireMagnetizePoints;
+      svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + (magnetMark ? WIRE_MAGNET_STROKE : s) + '" stroke-width="0.0833"/>';
+      if (magnetMark) svg += '<rect x="' + (x - 0.30) + '" y="' + (y - 0.30) + '" width="0.60" height="0.60" rx="0.02" fill="none" stroke="' + WIRE_STROKE + '" stroke-width="0.05"/>';
+    }
     else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
     else if (t === 'memory') {
       var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + d.memoryLimit);

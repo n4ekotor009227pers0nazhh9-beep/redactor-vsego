@@ -26,7 +26,7 @@ function buildPairs(list) {
   list.forEach(function (s) {
     if (!s.isWire || m.has(s)) return;
     var r = idx.get(s.bx + ',' + s.by + '>' + s.ax + ',' + s.ay);
-    if (r && r !== s && !m.has(r) && wireLayerOf(r) === wireLayerOf(s) && !!r.speedInf === !!s.speedInf) {
+    if (r && r !== s && !m.has(r)) {
       m.set(s, { rv: r, skip: false }); m.set(r, { rv: s, skip: true });
     }
   });
@@ -157,7 +157,11 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 3, fill: col.stroke, stroke: '#222', 'stroke-width': 3 }));
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 15, fill: col.fill }));
   } else if (t === 'wire') {
-    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    var magnetMark = wireMagnetizePoints && !opts.forceColor;
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill,
+      stroke: magnetMark ? WIRE_MAGNET_STROKE : col.stroke, 'stroke-width': 3 }));
+    if (magnetMark) g.appendChild(mk('rect', { x: -16, y: -16, width: 32, height: 32, rx: 1, fill: 'none',
+      stroke: WIRE_STROKE, 'stroke-width': 2.5, 'pointer-events': 'none' }));
     if (dec.ignoreAdjacentSignals) g.appendChild(mk('path', { d: 'M -14 -5 H 4 V -12 L 17 0 L 4 12 V 5 H -14 Z', fill: '#fff', stroke: '#666', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   } else if (t === 'memory') {
     var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;

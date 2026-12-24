@@ -243,8 +243,7 @@ function segMoveFlags(s, r) {
   var a = isInRect(s.ax, s.ay, r), b = isInRect(s.bx, s.by, r);
   if (s.isWire && !a && !b && isInRect((s.ax + s.bx) / 2, (s.ay + s.by) / 2, r)) return { a: true, b: true };
   if (s.isWire) {
-    if (a && !(s.attachToTarget !== false && s.arrowA)) a = false;
-    if (b && !(s.attachToTarget !== false && s.arrowB)) b = false;
+    if (s.attachToTarget === false) { a = false; b = false; }
   }
   return { a: a, b: b };
 }
