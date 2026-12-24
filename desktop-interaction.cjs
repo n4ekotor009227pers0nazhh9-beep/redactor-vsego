@@ -57,7 +57,7 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   resumeAfterTabVisibility,getRenderQueued:()=>renderQueued,getSignalCacheSignature:()=>activeSignalCacheSignature,
   objBox,recomputeActive,showInfo,saveState,loadState,placeDecorationAt,applyMove,setSegAttachToTarget,
   setMoveSelectionForTest(x1,y1,x2,y2){selectCorner1=x1==null?null:{gx:x1,gy:y1};selectCorner2=x2==null?null:{gx:x2,gy:y2};},
-  applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,normalizeMemoryLimit,formatMemoryLimit,
+  applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,normalizeMemoryLimit,formatMemoryLimit,firePiston,processInstallers,
   originalShowDeleteFor:showDeleteFor,
   openContextMenu:(hit,cx=120,cy=120)=>showDeleteFor(hit,cx,cy),
   snapshotBoard:()=>({p:new Map(points),s:segments.slice(),d:new Map(decorations)}),
@@ -1703,3 +1703,40 @@ console.log('PASS: syntax/DOM IDs, grid coverage and spacing, wheel zoom, right-
 console.log('PASS: command audit — ' + auditCases + ' scenarios across ' + auditCommands + ' executable command forms, ten per form; invalid syntax, aliases, selectors, coordinates, parameters, blocks and comments included.');
 console.log('PASS: runtime preview audit — ' + runtimeAuditCases + ' valid scenarios executed through the interpreter without leaving staged changes.');
 console.log('PASS: color hint audit — ' + colorHintTestCount + ' scenarios across 10 syntactic contexts, 10 color forms, automatic completion and context-menu activation.');
+
+// Поршень сдвигает до десяти блоков по каждой из четырёх осей.
+const pistonBoardSnapshot = a.snapshotBoard();
+for (const rotation of [0, 90, 180, 270]) {
+  a.clearBoardForTest(); testNow += 10000;
+  const piston = a.newDeco('piston', 0, 0); piston.rotation = rotation; a.setDeco(piston);
+  const [dx, dy] = [[1,0],[0,1],[-1,0],[0,-1]][rotation / 90];
+  for (let n = 1; n <= 10; n++) a.setDeco(a.newDeco(n === 5 ? 'piston' : 'wire', dx * n, dy * n));
+  const linked = addWire(dx, dy, 2 * dx, 2 * dy, true);
+  assert.equal(a.firePiston(piston), true);
+  assert.equal(piston.pistonExtended, true);
+  assert.equal(a.getDeco(dx * 11, dy * 11).type, 'wire');
+  assert.equal(a.getDeco(dx * 6, dy * 6).type, 'piston', 'a piston can push another piston');
+  assert.equal(linked.ax, 2 * dx); assert.equal(linked.bx, 3 * dx);
+  assert.equal(linked.ay, 2 * dy); assert.equal(linked.by, 3 * dy);
+  assert.equal(a.firePiston(piston), true); assert.equal(piston.pistonExtended, false);
+}
+a.clearBoardForTest(); testNow += 10000;
+const overfullPiston = a.newDeco('piston', 0, 0); a.setDeco(overfullPiston);
+for (let n = 1; n <= 11; n++) a.setDeco(a.newDeco('wire', n, 0));
+assert.equal(a.firePiston(overfullPiston), false);
+assert.equal(overfullPiston.pistonExtended, false); assert.equal(a.getDeco(1, 0).type, 'wire');
+a.clearBoardForTest(); testNow += 10000;
+const textBlockedPiston = a.newDeco('piston', 0, 0); a.setDeco(textBlockedPiston);
+a.setDeco(a.newDeco('text', 1, 0));
+assert.equal(a.firePiston(textBlockedPiston), false, 'a piston cannot move text');
+a.clearBoardForTest(); testNow += 10000;
+const signalPiston = a.newDeco('piston', 0, 0), signalButton = a.newDeco('button', -1, 0);
+a.setDeco(signalPiston); a.setDeco(signalButton);
+a.recomputeActive(); a.processInstallers();
+signalButton.toggleState = true; testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(signalPiston.pistonExtended, true, 'the first signal extends the piston');
+signalButton.toggleState = false; testNow++; a.recomputeActive(); a.processInstallers();
+signalButton.toggleState = true; testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(signalPiston.pistonExtended, false, 'the next signal retracts the piston');
+a.restoreBoardForTest(pistonBoardSnapshot);
+console.log('PASS: piston pushes ten blocks and linked wires in four directions, moves other pistons, blocks eleven and text, and retracts.');

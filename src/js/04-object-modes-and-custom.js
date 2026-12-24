@@ -44,6 +44,7 @@ function snapDeco(d) {
     o.g2 = d.g2 ? { gx: d.g2.gx, gy: d.g2.gy } : null;
     o.gopt = safeClone(d.gopt || defaultGopt());
   }
+  if (d.type === 'piston') o.pistonExtended = !!d.pistonExtended;
   if (d.rotation) o.rotation = d.rotation;
   if (d.name) o.name = d.name;
   if (d.type === 'command') { o.code = d.code || ''; o.commandSafe = !!d.commandSafe; }
@@ -76,6 +77,7 @@ function makeDeco(s, x, y, dx, dy) {
     nd.g2 = s.g2 ? { gx: snap05(s.g2.gx + dx), gy: snap05(s.g2.gy + dy) } : null;
     nd.gopt = safeClone(s.gopt || defaultGopt());
   }
+  if (s.type === 'piston') nd.pistonExtended = !!s.pistonExtended;
   if (s.rotation) nd.rotation = s.rotation;
   if (s.name) nd.name = s.name;
   if (s.type === 'command') { nd.code = s.code || ''; nd.commandSafe = !!s.commandSafe; }
@@ -109,6 +111,7 @@ function newDeco(type, gx, gy) {
   if (type === 'wire') { d.ignoreAdjacentSignals = false; d.showWireLayers = false; d.showWireSpeeds = false; }
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
+  if (type === 'piston') d.pistonExtended = false;
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
   if (type === 'memory') {
     d.memoryCharge = 0; d.memoryBaseCharge = 0; d.memoryNoOutput = false;

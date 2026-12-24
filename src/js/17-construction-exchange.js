@@ -98,6 +98,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
     object.memoryLimit = raw.memoryLimit == null ? null : normalizeMemoryLimit(raw.memoryLimit);
     object.memoryPassOverflow = raw.memoryPassOverflow !== false;
   }
+  if (object.type === 'piston') object.pistonExtended = raw.pistonExtended === true;
   if (object.type === 'command') {
     object.code = buildString(raw.code, 200000) ?? '';
     object.commandSafe = raw.commandSafe === true;

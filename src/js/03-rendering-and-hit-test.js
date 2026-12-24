@@ -235,21 +235,29 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(drillGraphic);
   } else if (t === 'piston') {
     const pistonOverride = !!(dec.color || selected || opts.forceColor);
+    var pistonProgress = dec._pistonAnimAt == null ? (dec.pistonExtended ? 1 : 0) :
+      dec._pistonAnimFrom + ((dec.pistonExtended ? 1 : 0) - dec._pistonAnimFrom) * clamp((performance.now() - dec._pistonAnimAt) / 1000, 0, 1);
     // Inner face: 29.25 units of stone and 9.75 units of wood (75/25).
     g.appendChild(mk('rect', {"x": -21, "y": -21, "width": 42, "height": 42, "rx": 2, "fill": col.fill, "stroke": col.stroke, "stroke-width": 3}));
-    g.appendChild(mk('path', {"d": "M-18-18H-6L-4-12 -7-8H-18Z", "fill": pistonOverride ? col.stroke : "#7c898d"}));
-    g.appendChild(mk('path', {"d": "M-3-18H8V-7H-3L-2-12Z", "fill": pistonOverride ? col.stroke : "#adb5b4"}));
-    g.appendChild(mk('path', {"d": "M-18-5H-11L-8-1 -10 6H-18Z", "fill": pistonOverride ? col.stroke : "#a5afae"}));
-    g.appendChild(mk('path', {"d": "M-8-5H8V5L2 7 -7 4 -5-1Z", "fill": pistonOverride ? col.stroke : "#738389"}));
-    g.appendChild(mk('path', {"d": "M-18 9H-9L-5 13 -7 18H-18Z", "fill": pistonOverride ? col.stroke : "#7d8c91"}));
-    g.appendChild(mk('path', {"d": "M-6 10 2 9 8 8V18H-4Z", "fill": pistonOverride ? col.stroke : "#aab3b2"}));
+    g.appendChild(mk('path', {"d": "M-18-18H-6L-4-12 -7-8H-18Z", "fill": pistonOverride ? col.stroke : "#7c898d", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    g.appendChild(mk('path', {"d": "M-3-18H8V-7H-3L-2-12Z", "fill": pistonOverride ? col.stroke : "#adb5b4", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    g.appendChild(mk('path', {"d": "M-18-5H-11L-8-1 -10 6H-18Z", "fill": pistonOverride ? col.stroke : "#a5afae", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    g.appendChild(mk('path', {"d": "M-8-5H8V5L2 7 -7 4 -5-1Z", "fill": pistonOverride ? col.stroke : "#738389", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    g.appendChild(mk('path', {"d": "M-18 9H-9L-5 13 -7 18H-18Z", "fill": pistonOverride ? col.stroke : "#7d8c91", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    g.appendChild(mk('path', {"d": "M-6 10 2 9 8 8V18H-4Z", "fill": pistonOverride ? col.stroke : "#aab3b2", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
     g.appendChild(mk('path', {"d": "M-16-16H-8 M0-16H6 M-16-3H-12 M-5-3H5 M-16 11H-11 M-2 12H5", "fill": "none", "stroke": pistonOverride ? col.fill : "#d2dad8", "stroke-width": 1, "stroke-linecap": "round"}));
-    g.appendChild(mk('rect', {"x": 9.75, "y": -19.5, "width": 9.75, "height": 39, "rx": 1, "fill": pistonOverride ? col.fill : "#bb874d"}));
-    g.appendChild(mk('path', {"d": "M9.75-19.5V19.5", "stroke": "#66503a", "stroke-width": 1.5}));
-    g.appendChild(mk('path', {"d": "M12-17V17", "stroke": "#d6a86a", "stroke-width": 1.2}));
-    g.appendChild(mk('path', {"d": "M17-17V17", "stroke": "#976735", "stroke-width": 1}));
-    g.appendChild(mk('path', {"d": "M11-15H18V-11H11Z M11-2H18V2H11Z M11 11H18V15H11Z", "fill": "#c7d0d3", "stroke": "#58656b", "stroke-width": 1, "stroke-linejoin": "round"}));
-    g.appendChild(mk('path', {"d": "M12-14H17 M12-1H17 M12 12H17", "stroke": "#edf1f1", "stroke-width": 0.7}));
+    if (pistonProgress > 0) {
+      g.appendChild(mk('rect', { x: 9, y: -7, width: 48 * pistonProgress, height: 14, rx: 1, fill: '#8f633b', stroke: '#5d442d', 'stroke-width': 2 }));
+      g.appendChild(mk('path', { d: 'M 10 -3 H ' + (10 + 48 * pistonProgress), stroke: '#c6955d', 'stroke-width': 2 }));
+    }
+    var pistonHead = mk('g', { transform: 'translate(' + (48 * pistonProgress) + ',0)' });
+    g.appendChild(pistonHead);
+    pistonHead.appendChild(mk('rect', {"x": 9.75, "y": -19.5, "width": 9.75, "height": 39, "rx": 1, "fill": pistonOverride ? col.fill : "#bb874d", "stroke": "#654529", "stroke-width": 1.5}));
+    pistonHead.appendChild(mk('path', {"d": "M9.75-19.5V19.5", "stroke": "#66503a", "stroke-width": 1.5}));
+    pistonHead.appendChild(mk('path', {"d": "M12-17V17", "stroke": "#d6a86a", "stroke-width": 1.2}));
+    pistonHead.appendChild(mk('path', {"d": "M17-17V17", "stroke": "#976735", "stroke-width": 1}));
+    pistonHead.appendChild(mk('path', {"d": "M11-15H18V-11H11Z M11-2H18V2H11Z M11 11H18V15H11Z", "fill": "#c7d0d3", "stroke": "#58656b", "stroke-width": 1, "stroke-linejoin": "round"}));
+    pistonHead.appendChild(mk('path', {"d": "M12-14H17 M12-1H17 M12 12H17", "stroke": "#edf1f1", "stroke-width": 0.7}));
   } else if (t === 'slime') {
     g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 2, fill: col.fill, 'fill-opacity': .86, stroke: col.stroke, 'stroke-width': 3 }));
     g.appendChild(mk('path', { d: 'M -18 -13 H -5 M -18 -8 H -10', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#e7ffc1', 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: .9 }));

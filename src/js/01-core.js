@@ -105,7 +105,7 @@ function safeClone(obj) {
   if (typeof structuredClone === 'function') { try { return structuredClone(obj); } catch (_) {} }
   return JSON.parse(JSON.stringify(obj));
 }
-function isNode(t) { return t === 'wire' || t === 'inverter' || t === 'memory' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
+function isNode(t) { return t === 'wire' || t === 'inverter' || t === 'memory' || t === 'installer' || t === 'group' || t === 'command' || t === 'world' || t === 'piston'; }
 function isWireSourceType(t) { return t === 'button' || t === 'wire' || t === 'inverter' || t === 'memory'; }
 function isWireEndpointType(t) { return t === 'button' || isNode(t); }
 
