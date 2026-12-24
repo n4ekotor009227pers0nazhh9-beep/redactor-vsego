@@ -321,7 +321,7 @@ function generateCustomIcon(tpl, opts) {
     }
     else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
     else if (t === 'memory') {
-      var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + d.memoryLimit);
+      var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + formatMemoryLimit(d.memoryLimit));
       var memoryFontSize = Math.max(0.24, 0.46 - Math.max(0, memoryText.length - 3) * 0.025);
       var memoryBlocked = d.memoryPassOverflow === false && !d.memoryNoOutput;
       if (memoryBlocked) svg += '<rect x="' + (x - 0.4167) + '" y="' + (y - 0.4167) + '" width="0.8334" height="0.8334" rx="0.0625" fill="#1b5e20" stroke="#8e1b1b" stroke-width="0.0625"/><rect x="' + (x - 0.3333) + '" y="' + (y - 0.3333) + '" width="0.6666" height="0.6666" rx="0.0417" fill="' + f + '" stroke="#1b5e20" stroke-width="0.0625"/>';

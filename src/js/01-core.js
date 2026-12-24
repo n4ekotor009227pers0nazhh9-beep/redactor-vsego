@@ -25,6 +25,7 @@ var CELL_TYPES = [];
 var COLOR_PROPS = ['color', 'strokeColor', 'labelColor', 'labelStrokeColor'];
 var TRIGGER_TYPES = ['button', 'wire', 'inverter', 'memory', 'installer', 'group', 'command', 'world'];
 var MEMORY_FILL = '#4caf50', MEMORY_STROKE = '#1b5e20', MEMORY_ON_FILL = '#a5d6a7', MEMORY_ON_STROKE = '#66bb6a';
+var MEMORY_LIMIT_MAX_TEXT = '18446744073709551616';
 var CMD_FILL = '#d9692f', CMD_STROKE = '#b8561a';
 var WORLD_TRIGGER_FILL = '#ec407a', WORLD_TRIGGER_STROKE = '#ad1457';
 var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b','#039be5','#1e88e5',
@@ -38,6 +39,26 @@ var DECO_NAMES = {
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
 var LW_ICON = LINE_W / CELL, R_ICON = PT_R / CELL, ARROW_LW_ICON = 3.5 / CELL, DOTS_R_ICON = 4.5 / CELL;
+
+function normalizeMemoryLimit(value) {
+  if (value == null) return null;
+  if (typeof value === 'number') return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  var text = String(value).trim();
+  if (/^2\s*\^\s*64$/.test(text)) return MEMORY_LIMIT_MAX_TEXT;
+  if (!/^(0|[1-9]\d*)$/.test(text)) return null;
+  if (text.length > MEMORY_LIMIT_MAX_TEXT.length ||
+      (text.length === MEMORY_LIMIT_MAX_TEXT.length && text > MEMORY_LIMIT_MAX_TEXT)) return null;
+  var safeMaxText = String(Number.MAX_SAFE_INTEGER);
+  if (text.length < safeMaxText.length || (text.length === safeMaxText.length && text <= safeMaxText)) return Number(text);
+  return text;
+}
+
+function formatMemoryLimit(value) {
+  if (value == null) return 'нету';
+  var normalized = normalizeMemoryLimit(value);
+  if (normalized == null) return String(value);
+  return normalized === MEMORY_LIMIT_MAX_TEXT ? '2^64' : String(normalized);
+}
 
 function escapeXml(v) {
   return String(v == null ? '' : v).replace(/[<>&"']/g, function (c) {

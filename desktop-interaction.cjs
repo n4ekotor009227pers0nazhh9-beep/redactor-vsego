@@ -57,7 +57,7 @@ code=code.replace(/\}\)\(\);\s*$/,`globalThis.api={view,applyView,zoomAt,screenT
   resumeAfterTabVisibility,getRenderQueued:()=>renderQueued,getSignalCacheSignature:()=>activeSignalCacheSignature,
   objBox,recomputeActive,showInfo,saveState,loadState,placeDecorationAt,applyMove,setSegAttachToTarget,
   setMoveSelectionForTest(x1,y1,x2,y2){selectCorner1=x1==null?null:{gx:x1,gy:y1};selectCorner2=x2==null?null:{gx:x2,gy:y2};},
-  applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,
+  applyAction,setInverterTemporaryMode,setInverterLinkMode,decoColors,drawDecoration,snapDeco,makeDeco,normalizeMemoryLimit,formatMemoryLimit,
   originalShowDeleteFor:showDeleteFor,
   openContextMenu:(hit,cx=120,cy=120)=>showDeleteFor(hit,cx,cy),
   snapshotBoard:()=>({p:new Map(points),s:segments.slice(),d:new Map(decorations)}),
@@ -1479,6 +1479,20 @@ memoryChecks[1].checked = false; memoryChecks[1].onchange();
 assert.equal(configuredMemory.memoryPassOverflow, false);
 assert.equal(a.makeDeco(a.snapDeco(configuredMemory), 4, 0, 4, 0).memoryLimit, 2);
 assert.equal(a.readConstruction(a.makeConstructionCode()).decorations.find(d => d.type === 'memory').memoryPassOverflow, false);
+assert.equal(a.normalizeMemoryLimit('2^64'), '18446744073709551616', 'the 2^64 shortcut is stored exactly');
+assert.equal(a.normalizeMemoryLimit('18446744073709551616'), '18446744073709551616', 'the exact decimal form is accepted');
+assert.equal(a.normalizeMemoryLimit('18446744073709551617'), null, 'limits above 2^64 are rejected');
+memoryInputs[1].value = '2^64'; memoryOk[1].onclick({ stopPropagation() {} });
+assert.equal(configuredMemory.memoryLimit, '18446744073709551616'); assert.equal(memoryInputs[1].value, '2^64');
+assert.equal(a.drawDecoration(configuredMemory, false, 0, 0).children.at(-1).textContent, '7/2^64', 'the field view displays the large limit without rounding');
+assert.match(a.generateCustomIcon({ points: [], segments: [], decorations: [configuredMemory] }), />7\/2\^64<\/text>/, 'custom inventory icons show the same limit');
+assert.equal(a.readConstruction(a.makeConstructionCode()).decorations.find(d => d.type === 'memory').memoryLimit,
+  '18446744073709551616', 'construction exchange preserves the exact large limit');
+a.saveState();
+assert.equal(JSON.parse(storedValues.get('setka5_2_v1')).d.find(d => d.type === 'memory').memoryLimit,
+  '18446744073709551616', 'autosave preserves the exact large limit');
+a.loadState();
+assert.equal(a.getDeco(0, 0).memoryLimit, '18446744073709551616', 'reload preserves the exact large limit');
 
 memoryBase = freshMemoryBoard();
 const limitedMemory = memoryNode('memory', 0, 0), limitedTarget = memoryNode('wire', 4, 0), limitedButton = memoryNode('button', -1, 0);
@@ -1608,8 +1622,63 @@ Object.assign(a.view, { x: 0, y: 0, k: 1 }); a.applyView();
 a.placeDecorationAt(384, 384, 'wire');
 assert.equal(a.getDeco(8, 8).type, 'wire', 'blocks can be placed after loading an old memory save');
 testNow = beforeReloadClock;
+
+// Замкнутый контур из четырёх синих стрелок должен возвращать импульс
+// в память-источник и запускать следующую передачу. Перебираем 25 геометрий
+// и восемь разных промежуточных узлов в боковой ветке.
+let memoryCycleReturnCases = 0;
+const memoryCycleBranchTypes = [
+  { type: 'wire' }, { type: 'wire', ignoreAdjacentSignals: true }, { type: 'button' }, { type: 'installer' },
+  { type: 'group' }, { type: 'command' }, { type: 'world' }, { type: 'memory' }
+];
+function rotateMemoryCyclePoint(x, y, turns) {
+  if (turns === 1) return [-y, x];
+  if (turns === 2) return [-x, -y];
+  if (turns === 3) return [y, -x];
+  return [x, y];
+}
+for (let cycleCase = 0; cycleCase < 200; cycleCase++) {
+  const shape = Math.floor(cycleCase / memoryCycleBranchTypes.length);
+  const width = 2 + shape % 5, height = 2 + Math.floor(shape / 5) % 5;
+  const turns = 0, speedInf = true;
+  const branchConfig = memoryCycleBranchTypes[cycleCase % memoryCycleBranchTypes.length];
+  const pos = (x, y) => rotateMemoryCyclePoint(x, y, turns);
+  const [ax, ay] = pos(width, 0), [bx, by] = pos(width, height), [cx, cy] = pos(0, height);
+  const [rx, ry] = pos(width + 2, height), [tx, ty] = pos(width + 4, height);
+  const memoryBase = freshMemoryBoard();
+  const cycleSource = memoryNode('memory', 0, 0), cycleButtonInput = memoryNode('button', -1, 0);
+  const cycleA = memoryNode('wire', ax, ay), cycleB = memoryNode('wire', bx, by), cycleC = memoryNode('wire', cx, cy);
+  const branchRelay = memoryNode(branchConfig.type, rx, ry), branchSink = memoryNode('memory', tx, ty);
+  branchRelay.ignoreAdjacentSignals = branchConfig.ignoreAdjacentSignals === true;
+  cycleSource.memoryCharge = 1;
+  if (branchRelay.type === 'memory') { branchRelay.memoryLimit = 0; branchRelay.memoryPassOverflow = true; }
+  addWire(0, 0, ax, ay, speedInf); addWire(ax, ay, bx, by, speedInf);
+  addWire(bx, by, cx, cy, speedInf); addWire(cx, cy, 0, 0, speedInf);
+  addWire(bx, by, rx, ry, speedInf); addWire(rx, ry, tx, ty, speedInf);
+  cycleButtonInput.toggleState = true;
+  testNow = memoryBase; a.recomputeActive();
+  assert.equal(cycleSource._memoryRunSerial, 1, 'source memory starts the first cycle route, case ' + cycleCase);
+  testNow = memoryBase + 1100;
+  a.recomputeActive();
+  assert(cycleSource._memoryRunSerial >= 2,
+    'a four-arrow return starts another source-memory send, case ' + cycleCase + ', branch=' + branchConfig.type + ', speedInf=' + speedInf);
+  assert(branchSink.memoryCharge >= 1, 'the branch receiver gets the signal, case ' + cycleCase);
+  memoryCycleReturnCases++;
+}
+assert.equal(memoryCycleReturnCases, 200);
+
+memoryBase = freshMemoryBoard();
+const delayedCycleSource = memoryNode('memory', 0, 0), delayedCycleButton = memoryNode('button', -1, 0);
+memoryNode('wire', 2, 0); memoryNode('wire', 2, 2); memoryNode('wire', 0, 2); memoryNode('memory', 4, 2);
+delayedCycleSource.memoryCharge = 1;
+addWire(0, 0, 2, 0); addWire(2, 0, 2, 2); addWire(2, 2, 0, 2); addWire(0, 2, 0, 0); addWire(2, 2, 4, 2);
+delayedCycleButton.toggleState = true; testNow = memoryBase; a.recomputeActive();
+delayedCycleButton.toggleState = false;
+for (let frame = 1; frame <= 60; frame++) { testNow = memoryBase + frame * 50; a.recomputeActive(); }
+assert(delayedCycleSource._memoryRunSerial >= 2, 'a finite-speed four-arrow cycle returns the pulse to memory');
+
 a.restoreBoardForTest(memoryBoardSnapshot);
-console.log('PASS: memory block audit — 100 source/receiver/timing interactions, 100 topology regressions, and focused storage, pulse, UI and persistence checks.');
+console.log('PASS: memory block audit — 100 source/receiver/timing interactions, 100 topology regressions, 200 closed-loop return circuits plus finite-speed cycle timing, and focused storage, pulse, UI and persistence checks.');
 
 // Те же положительные строки исполняются интерпретатором в предпросмотре.
 // Это проверяет не только грамматику, но и маршрутизацию каждой формы до

@@ -669,7 +669,7 @@ function recomputeActive() {
         s.pk.push([wireStart, end, T]); if (end + T > endT) endT = end + T;
         if (tw && isWireEndpointType(tw.type)) {
           if (tw.type === 'wire' && clusters.has(tk) && clusters.get(tk) === clusters.get(k)) return;
-          heapPush(heap, { k: tk, a: wireStart + T, b: end + T, from: k });
+          heapPush(heap, { k: tk, a: wireStart + T, b: end + T, from: k, viaArrow: true });
         }
       });
     }
@@ -687,7 +687,7 @@ function recomputeActive() {
     while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
-      if (eventNode === b && memoryRoute) continue;
+      if (eventNode === b && memoryRoute && !ev.viaArrow) continue;
       if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
@@ -708,7 +708,7 @@ function recomputeActive() {
       // через него дальше. Обычный сигнал выключенный инвертор проводит как блок провода.
       if (cur && cur.type === 'inverter' && cur._disabledByInverter && inverterSource && inverterSource.invertOtherInverters) continue;
       if (cur && (cur.type === 'wire' || cur.type === 'inverter' || cur.type === 'memory')) {
-        signalProxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k }); });
+        signalProxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k, viaArrow: !!ev.viaArrow }); });
       }
       send(ev.k, ev.a, ev.b);
     }

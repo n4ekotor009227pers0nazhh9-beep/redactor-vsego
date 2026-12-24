@@ -489,10 +489,11 @@ function showDeleteFor(hit, cx, cy) {
     noOutput.el.style.flexBasis = '100%';
     noOutput.input.onchange = function () { changeMemory({ memoryNoOutput: noOutput.input.checked }); };
     memorySettings.appendChild(noOutput.el);
-    memoryNumberRow('Лимит на число / энергию:', mem.memoryLimit == null ? 'нету' : String(mem.memoryLimit), function (value, input) {
-      var limit = value.toLowerCase() === 'нету' ? null : readMemoryNumber(value);
-      if (limit == null && value.toLowerCase() !== 'нету') { showInfo('Недопустимый лимит', 'Введите целое число от 0 до 9007199254740991 либо «нету».'); return; }
-      input.value = limit == null ? 'нету' : String(limit);
+    memoryNumberRow('Лимит на число / энергию:', formatMemoryLimit(mem.memoryLimit), function (value, input) {
+      var noLimit = value.toLowerCase() === 'нету';
+      var limit = noLimit ? null : normalizeMemoryLimit(value);
+      if (limit == null && !noLimit) { showInfo('Недопустимый лимит', 'Введите целое число от 0 до 2^64 либо «нету».'); return; }
+      input.value = formatMemoryLimit(limit);
       changeMemory({ memoryLimit: limit });
     });
     var passOverflow = mkCheck('Пропускать энергию выше лимита блока', mem.memoryPassOverflow !== false);

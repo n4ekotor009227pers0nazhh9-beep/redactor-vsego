@@ -1643,6 +1643,7 @@ var CELL_TYPES = [];
 var COLOR_PROPS = ['color', 'strokeColor', 'labelColor', 'labelStrokeColor'];
 var TRIGGER_TYPES = ['button', 'wire', 'inverter', 'memory', 'installer', 'group', 'command', 'world'];
 var MEMORY_FILL = '#4caf50', MEMORY_STROKE = '#1b5e20', MEMORY_ON_FILL = '#a5d6a7', MEMORY_ON_STROKE = '#66bb6a';
+var MEMORY_LIMIT_MAX_TEXT = '18446744073709551616';
 var CMD_FILL = '#d9692f', CMD_STROKE = '#b8561a';
 var WORLD_TRIGGER_FILL = '#ec407a', WORLD_TRIGGER_STROKE = '#ad1457';
 var BRIGHT_COLORS = ['#e53935','#fb8c00','#fdd835','#43a047','#2e7d32','#00897b','#039be5','#1e88e5',
@@ -1656,6 +1657,26 @@ var DECO_NAMES = {
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
 var LW_ICON = LINE_W / CELL, R_ICON = PT_R / CELL, ARROW_LW_ICON = 3.5 / CELL, DOTS_R_ICON = 4.5 / CELL;
+
+function normalizeMemoryLimit(value) {
+  if (value == null) return null;
+  if (typeof value === 'number') return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  var text = String(value).trim();
+  if (/^2\s*\^\s*64$/.test(text)) return MEMORY_LIMIT_MAX_TEXT;
+  if (!/^(0|[1-9]\d*)$/.test(text)) return null;
+  if (text.length > MEMORY_LIMIT_MAX_TEXT.length ||
+      (text.length === MEMORY_LIMIT_MAX_TEXT.length && text > MEMORY_LIMIT_MAX_TEXT)) return null;
+  var safeMaxText = String(Number.MAX_SAFE_INTEGER);
+  if (text.length < safeMaxText.length || (text.length === safeMaxText.length && text <= safeMaxText)) return Number(text);
+  return text;
+}
+
+function formatMemoryLimit(value) {
+  if (value == null) return 'нету';
+  var normalized = normalizeMemoryLimit(value);
+  if (normalized == null) return String(value);
+  return normalized === MEMORY_LIMIT_MAX_TEXT ? '2^64' : String(normalized);
+}
 
 function escapeXml(v) {
   return String(v == null ? '' : v).replace(/[<>&"']/g, function (c) {
@@ -2672,7 +2693,7 @@ function recomputeActive() {
         s.pk.push([wireStart, end, T]); if (end + T > endT) endT = end + T;
         if (tw && isWireEndpointType(tw.type)) {
           if (tw.type === 'wire' && clusters.has(tk) && clusters.get(tk) === clusters.get(k)) return;
-          heapPush(heap, { k: tk, a: wireStart + T, b: end + T, from: k });
+          heapPush(heap, { k: tk, a: wireStart + T, b: end + T, from: k, viaArrow: true });
         }
       });
     }
@@ -2690,7 +2711,7 @@ function recomputeActive() {
     while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
-      if (eventNode === b && memoryRoute) continue;
+      if (eventNode === b && memoryRoute && !ev.viaArrow) continue;
       if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
@@ -2711,7 +2732,7 @@ function recomputeActive() {
       // через него дальше. Обычный сигнал выключенный инвертор проводит как блок провода.
       if (cur && cur.type === 'inverter' && cur._disabledByInverter && inverterSource && inverterSource.invertOtherInverters) continue;
       if (cur && (cur.type === 'wire' || cur.type === 'inverter' || cur.type === 'memory')) {
-        signalProxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k }); });
+        signalProxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k, viaArrow: !!ev.viaArrow }); });
       }
       send(ev.k, ev.a, ev.b);
     }
@@ -3145,7 +3166,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
       g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 2, fill: MEMORY_STROKE, stroke: '#8e1b1b', 'stroke-width': 3 }));
       g.appendChild(mk('rect', { x: -16, y: -16, width: 32, height: 32, rx: 2, fill: col.fill, stroke: MEMORY_STROKE, 'stroke-width': 3 }));
     } else g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    var memoryText = String(dec.memoryCharge || 0) + (dec.memoryLimit == null ? '' : '/' + dec.memoryLimit);
+    var memoryText = String(dec.memoryCharge || 0) + (dec.memoryLimit == null ? '' : '/' + formatMemoryLimit(dec.memoryLimit));
     var count = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': Math.max(10, 22 - (memoryText.length - 1) * 2), 'font-weight': 600,
       'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
     if (memoryText.length > 3) { count.setAttribute('textLength', '30'); count.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
@@ -4098,7 +4119,7 @@ function generateCustomIcon(tpl, opts) {
     }
     else if (t === 'inverter') svg += '<rect x="' + (x - 0.375) + '" y="' + (y - 0.375) + '" width="0.75" height="0.75" rx="0.0417" fill="' + f + '" stroke="' + s + '" stroke-width="0.1042"/><text x="' + x + '" y="' + (y + 0.0208) + '" text-anchor="middle" dominant-baseline="middle" font-size="0.46" font-weight="600" fill="#fff" stroke="#000" stroke-width="0.0313" paint-order="stroke" font-family="Arial, sans-serif">!</text>';
     else if (t === 'memory') {
-      var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + d.memoryLimit);
+      var memoryText = String(d.memoryCharge || 0) + (d.memoryLimit == null ? '' : '/' + formatMemoryLimit(d.memoryLimit));
       var memoryFontSize = Math.max(0.24, 0.46 - Math.max(0, memoryText.length - 3) * 0.025);
       var memoryBlocked = d.memoryPassOverflow === false && !d.memoryNoOutput;
       if (memoryBlocked) svg += '<rect x="' + (x - 0.4167) + '" y="' + (y - 0.4167) + '" width="0.8334" height="0.8334" rx="0.0625" fill="#1b5e20" stroke="#8e1b1b" stroke-width="0.0625"/><rect x="' + (x - 0.3333) + '" y="' + (y - 0.3333) + '" width="0.6666" height="0.6666" rx="0.0417" fill="' + f + '" stroke="#1b5e20" stroke-width="0.0625"/>';
@@ -6463,10 +6484,11 @@ function showDeleteFor(hit, cx, cy) {
     noOutput.el.style.flexBasis = '100%';
     noOutput.input.onchange = function () { changeMemory({ memoryNoOutput: noOutput.input.checked }); };
     memorySettings.appendChild(noOutput.el);
-    memoryNumberRow('Лимит на число / энергию:', mem.memoryLimit == null ? 'нету' : String(mem.memoryLimit), function (value, input) {
-      var limit = value.toLowerCase() === 'нету' ? null : readMemoryNumber(value);
-      if (limit == null && value.toLowerCase() !== 'нету') { showInfo('Недопустимый лимит', 'Введите целое число от 0 до 9007199254740991 либо «нету».'); return; }
-      input.value = limit == null ? 'нету' : String(limit);
+    memoryNumberRow('Лимит на число / энергию:', formatMemoryLimit(mem.memoryLimit), function (value, input) {
+      var noLimit = value.toLowerCase() === 'нету';
+      var limit = noLimit ? null : normalizeMemoryLimit(value);
+      if (limit == null && !noLimit) { showInfo('Недопустимый лимит', 'Введите целое число от 0 до 2^64 либо «нету».'); return; }
+      input.value = formatMemoryLimit(limit);
       changeMemory({ memoryLimit: limit });
     });
     var passOverflow = mkCheck('Пропускать энергию выше лимита блока', mem.memoryPassOverflow !== false);
@@ -9747,7 +9769,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
     object.memoryCharge = Number.isSafeInteger(raw.memoryCharge) && raw.memoryCharge >= 0 ? raw.memoryCharge : 0;
     object.memoryBaseCharge = Number.isSafeInteger(raw.memoryBaseCharge) && raw.memoryBaseCharge >= 0 ? raw.memoryBaseCharge : 0;
     object.memoryNoOutput = raw.memoryNoOutput === true;
-    object.memoryLimit = Number.isSafeInteger(raw.memoryLimit) && raw.memoryLimit >= 0 ? raw.memoryLimit : null;
+    object.memoryLimit = raw.memoryLimit == null ? null : normalizeMemoryLimit(raw.memoryLimit);
     object.memoryPassOverflow = raw.memoryPassOverflow !== false;
   }
   if (object.type === 'command') {

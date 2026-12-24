@@ -95,7 +95,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
     object.memoryCharge = Number.isSafeInteger(raw.memoryCharge) && raw.memoryCharge >= 0 ? raw.memoryCharge : 0;
     object.memoryBaseCharge = Number.isSafeInteger(raw.memoryBaseCharge) && raw.memoryBaseCharge >= 0 ? raw.memoryBaseCharge : 0;
     object.memoryNoOutput = raw.memoryNoOutput === true;
-    object.memoryLimit = Number.isSafeInteger(raw.memoryLimit) && raw.memoryLimit >= 0 ? raw.memoryLimit : null;
+    object.memoryLimit = raw.memoryLimit == null ? null : normalizeMemoryLimit(raw.memoryLimit);
     object.memoryPassOverflow = raw.memoryPassOverflow !== false;
   }
   if (object.type === 'command') {
