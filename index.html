@@ -657,6 +657,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 #deleteActions .editor-copy { background: #fdd835; color: #111; }
 #deleteActions .editor-new { background: #fb8c00; color: #fff; }
 #deleteActions .editor-color { background: #8e24aa; color: #fff; }
+#deleteActions .editor-rotate { background: #173f70; color: #fff; }
 #board, #board *,.custom-obj-btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #exportModal .export-box { max-width: 860px; }
 .construction-actions { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -1075,10 +1076,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
   <div id="decoPanel" class="panel-content active">
     <button class="deco-btn info-btn" data-info="tools" aria-label="Об инструментах">i</button>
-    <button class="deco-btn" data-deco="arrow-up" aria-label="Стрелка вверх"><svg viewBox="0 0 24 24"><path d="M12 20 V5 M6 11 L12 4 L18 11" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="deco-btn" data-deco="arrow-down" aria-label="Стрелка вниз"><svg viewBox="0 0 24 24"><path d="M12 4 V19 M6 13 L12 20 L18 13" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="deco-btn" data-deco="arrow-left" aria-label="Стрелка влево"><svg viewBox="0 0 24 24"><path d="M20 12 H5 M11 6 L4 12 L11 18" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="deco-btn" data-deco="arrow-right" aria-label="Стрелка вправо"><svg viewBox="0 0 24 24"><path d="M4 12 H19 M13 6 L20 12 L13 18" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="deco-btn" data-deco="arrow-up" aria-label="Стрелка вверх"><svg viewBox="0 0 24 24"><path d="M12 20 V4 M6 11 L12 4 L18 11" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="deco-btn" data-deco="arrow-down" aria-label="Стрелка вниз"><svg viewBox="0 0 24 24"><path d="M12 4 V20 M6 13 L12 20 L18 13" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="deco-btn" data-deco="arrow-left" aria-label="Стрелка влево"><svg viewBox="0 0 24 24"><path d="M20 12 H4 M11 6 L4 12 L11 18" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="deco-btn" data-deco="arrow-right" aria-label="Стрелка вправо"><svg viewBox="0 0 24 24"><path d="M4 12 H20 M13 6 L20 12 L13 18" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="arrow-diag" aria-label="Стрелка для отрезка"><svg viewBox="0 0 24 24" style="width:92%;height:92%"><path d="M5 19 L19 5 M5 19 V12 M5 19 H12 M19 5 V12 M19 5 H12" fill="none" stroke="#222" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="deco-btn" data-deco="point" aria-label="Точка"><span class="point-mark" aria-hidden="true"></span></button>
     <button class="deco-btn" data-deco="dots" aria-label="Троеточие"><svg class="dots-mark" viewBox="0 0 36 12" aria-hidden="true"><circle cx="6" cy="6" r="3.5"/><circle cx="18" cy="6" r="3.5"/><circle cx="30" cy="6" r="3.5"/></svg></button>
@@ -2945,8 +2946,9 @@ function drawDecoration(dec, selected, dx, dy, opts) {
 
   if (t.indexOf('arrow-') === 0) {
     var angle = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
-    g.appendChild(mk('path', { d: 'M 0 16 L 0 -10 M -9 -4 L 0 -15 L 9 -4', transform: 'rotate(' + angle + ')',
+    g.appendChild(mk('path', { d: 'M 0 16 L 0 -15 M -9 -4 L 0 -15 L 9 -4', transform: 'rotate(' + angle + ')',
       fill: 'none', stroke: col.fill, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('circle', { cx: 0, cy: -15, r: 2.2, transform: 'rotate(' + angle + ')', fill: col.fill }));
   } else if (t === 'dots') {
     for (var i = -1; i <= 1; i++) g.appendChild(mk('circle', { cx: i * 13, cy: 0, r: 4.5, fill: col.fill, stroke: col.stroke, 'stroke-width': 2 }));
   } else if (t === 'dots-9') {
@@ -3012,7 +3014,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
       g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: 'none', stroke: '#d81b60', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }));
     }
     g.appendChild(mk('polygon', { points: '0,-7 14,7 0,21 -14,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
-    var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
+    var wt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
       'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'paint-order': 'stroke', 'pointer-events': 'none' });
     wt.textContent = 'Мировой триггер'; g.appendChild(wt);
   } else if (t === 'magnet') {
@@ -6027,6 +6029,10 @@ function showDeleteFor(hit, cx, cy) {
   const colorButton = editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); });
   colorButton.disabled = isColorLocked(colorItem);
   objectRow.appendChild(colorButton);
+  const rotationObject = fieldTargetObject(target);
+  if (target.kind !== 'label' && !rotationObject.isWire && !TRIGGER_TYPES.includes(rotationObject.type)) {
+    objectRow.appendChild(editorActionButton('rotate', 'Вращать', () => { hideDeleteLayer(); openRotation([rotationObject], false); }));
+  }
   row1.after(objectRow);
 
   if (target.kind === 'decoration' && target.deco.type === 'inverter') {

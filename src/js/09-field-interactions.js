@@ -346,6 +346,10 @@ function showDeleteFor(hit, cx, cy) {
   const colorButton = editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); });
   colorButton.disabled = isColorLocked(colorItem);
   objectRow.appendChild(colorButton);
+  const rotationObject = fieldTargetObject(target);
+  if (target.kind !== 'label' && !rotationObject.isWire && !TRIGGER_TYPES.includes(rotationObject.type)) {
+    objectRow.appendChild(editorActionButton('rotate', 'Вращать', () => { hideDeleteLayer(); openRotation([rotationObject], false); }));
+  }
   row1.after(objectRow);
 
   if (target.kind === 'decoration' && target.deco.type === 'inverter') {

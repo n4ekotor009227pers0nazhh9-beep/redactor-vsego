@@ -117,8 +117,9 @@ function drawDecoration(dec, selected, dx, dy, opts) {
 
   if (t.indexOf('arrow-') === 0) {
     var angle = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
-    g.appendChild(mk('path', { d: 'M 0 16 L 0 -10 M -9 -4 L 0 -15 L 9 -4', transform: 'rotate(' + angle + ')',
+    g.appendChild(mk('path', { d: 'M 0 16 L 0 -15 M -9 -4 L 0 -15 L 9 -4', transform: 'rotate(' + angle + ')',
       fill: 'none', stroke: col.fill, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('circle', { cx: 0, cy: -15, r: 2.2, transform: 'rotate(' + angle + ')', fill: col.fill }));
   } else if (t === 'dots') {
     for (var i = -1; i <= 1; i++) g.appendChild(mk('circle', { cx: i * 13, cy: 0, r: 4.5, fill: col.fill, stroke: col.stroke, 'stroke-width': 2 }));
   } else if (t === 'dots-9') {
@@ -184,7 +185,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
       g.appendChild(mk('polygon', { points: '0,-12 19,7 0,26 -19,7', fill: 'none', stroke: '#d81b60', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }));
     }
     g.appendChild(mk('polygon', { points: '0,-7 14,7 0,21 -14,7', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
-    var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
+    var wt = mk('text', { x: 0, y: -15.5, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
       'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'paint-order': 'stroke', 'pointer-events': 'none' });
     wt.textContent = 'Мировой триггер'; g.appendChild(wt);
   } else if (t === 'magnet') {

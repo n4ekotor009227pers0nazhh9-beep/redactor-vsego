@@ -98,6 +98,7 @@
 #deleteActions .editor-copy { background: #fdd835; color: #111; }
 #deleteActions .editor-new { background: #fb8c00; color: #fff; }
 #deleteActions .editor-color { background: #8e24aa; color: #fff; }
+#deleteActions .editor-rotate { background: #173f70; color: #fff; }
 #board, #board *,.custom-obj-btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #exportModal .export-box { max-width: 860px; }
 .construction-actions { display: flex; flex-wrap: wrap; gap: 5px; }
