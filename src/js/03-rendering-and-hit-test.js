@@ -99,7 +99,7 @@ function decoColors(dec, selected, fc) {
   if (t === 'magnet') return { fill: dec.color || '#4054c8', stroke: dec.strokeColor || '#30384b' };
   if (t === 'drill') return { fill: dec.color || '#aeb7bd', stroke: dec.strokeColor || '#454f57' };
   if (t === 'piston') return { fill: dec.color || '#92979a', stroke: dec.strokeColor || '#454c50' };
-  if (t === 'slime') return { fill: dec.color || '#72d66b', stroke: dec.strokeColor || '#287a35' };
+  if (t === 'slime') return { fill: dec.color || '#b8f34e', stroke: dec.strokeColor || '#568d16' };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
   if (t === 'stick-vert' || t === 'stick-horiz') return { fill: dec.color || STICK_FILL, stroke: dec.strokeColor || STICK_STROKE };
   if (t === 'square' || t === 'circle' || t === 'triangle' || t === 'star' || t === 'diamond' || t === 'plus' || t === 'right-triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
@@ -219,29 +219,23 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'piston') {
     const pistonOverride = !!(dec.color || selected || opts.forceColor), pistonWood = pistonOverride ? col.fill : '#b9824b';
     g.appendChild(mk('rect', { x: -22.5, y: -22.5, width: 33.75, height: 45, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    // Fixed irregular masonry: stable during redraw, with warm and cool gray facets.
-    g.appendChild(mk('path', { d: "M-19-19 -12-20 -8-16 -10-10 -18-11 -20-15Z", fill: pistonOverride ? col.stroke : '#73828b' }));
-    g.appendChild(mk('path', { d: "M-7-19 1-20 4-16 0-11 -7-12 -9-15Z", fill: pistonOverride ? col.stroke : '#a6aaa5' }));
-    g.appendChild(mk('path', { d: "M5-19 8-18 8-9 4-7 1-11 5-15Z", fill: pistonOverride ? col.stroke : '#626f78' }));
-    g.appendChild(mk('path', { d: "M-18-9 -11-8 -8-3 -12 2 -19 0 -20-5Z", fill: pistonOverride ? col.stroke : '#949b9c' }));
-    g.appendChild(mk('path', { d: "M-7-10 0-9 3-5 1 1 -4 5 -10 1 -7-3Z", fill: pistonOverride ? col.stroke : '#667780' }));
-    g.appendChild(mk('path', { d: "M5-6 8-7 8 3 4 7 0 5 3 0Z", fill: pistonOverride ? col.stroke : '#b0ada3' }));
-    g.appendChild(mk('path', { d: "M-19 3 -13 4 -11 9 -15 12 -20 9Z", fill: pistonOverride ? col.stroke : '#66737a' }));
-    g.appendChild(mk('path', { d: "M-9 4 -4 7 2 7 4 12 -1 16 -9 13 -12 8Z", fill: pistonOverride ? col.stroke : '#858f88' }));
-    g.appendChild(mk('path', { d: "M-19 13 -14 14 -11 18 -13 20 -20 19Z", fill: pistonOverride ? col.stroke : '#a5aaa9' }));
-    g.appendChild(mk('path', { d: "M-10 15 -2 18 2 16 7 17 8 20 -9 20Z", fill: pistonOverride ? col.stroke : '#6e7b85' }));
-    g.appendChild(mk('path', { d: "M6 9 8 7 8 15 4 15 3 13Z", fill: pistonOverride ? col.stroke : '#90999f' }));
-    g.appendChild(mk('path', { d: 'M-19-19 -12-20 -8-16 -12-17 -18-16Z M-7-19 1-20 4-16 0-17 -6-16Z M-18-9 -11-8 -8-3 -13-5 -18-5Z M-7-10 0-9 3-5 -1-6 -6-6Z M-9 4 -4 7 2 7 4 12 0 10 -5 10Z M-19 13 -14 14 -11 18 -15 17 -19 17Z', fill: pistonOverride ? col.fill : '#d1d6d3', opacity: .65 }));
-    g.appendChild(mk('path', { d: 'M-10-10 -18-11 -20-15 -17-13 -11-13Z M1 1 -4 5 -10 1 -5 2Z M8 3 4 7 0 5 4 4Z M-11 9 -15 12 -20 9 -16 10Z M4 12 -1 16 -9 13 -2 13Z M-9 20 8 20 7 17 4 19Z', fill: pistonOverride ? col.stroke : '#485960', opacity: .55 }));
+    // A few uneven stone slabs keep the texture legible at palette size.
+    g.appendChild(mk('path', { d: 'M-19-18 -9-20 -5-15 -8-8 -18-9 -20-13Z', fill: pistonOverride ? col.stroke : '#74858b' }));
+    g.appendChild(mk('path', { d: 'M-3-19 6-17 8-11 3-7 -5-10Z', fill: pistonOverride ? col.stroke : '#b0b4ad' }));
+    g.appendChild(mk('path', { d: 'M-18-5 -9-6 -5 1 -11 8 -20 3Z', fill: pistonOverride ? col.stroke : '#66777f' }));
+    g.appendChild(mk('path', { d: 'M-2-4 7-5 8 4 2 9 -6 5Z', fill: pistonOverride ? col.stroke : '#969f9e' }));
+    g.appendChild(mk('path', { d: 'M-19 11 -10 8 -5 15 -10 20 -20 18Z', fill: pistonOverride ? col.stroke : '#9da6a5' }));
+    g.appendChild(mk('path', { d: 'M-3 12 6 10 8 19 -2 20 -8 17Z', fill: pistonOverride ? col.stroke : '#6d7f87' }));
+    g.appendChild(mk('path', { d: 'M-18-17 -10-18 -7-15 M-2-17 5-15 M-17-3 -10-4 M-1-2 5-3 M-17 13 -10 10 M-2 14 5 12', fill: 'none', stroke: pistonOverride ? col.fill : '#d3d9d6', 'stroke-width': 1.2, 'stroke-linecap': 'round' }));
     g.appendChild(mk('rect', { x: 11.25, y: -22.5, width: 11.25, height: 45, rx: 2, fill: pistonWood, stroke: '#59432c', 'stroke-width': 3 }));
     g.appendChild(mk('path', { d: 'M 14 -18 V 18 M 20 -18 V 18', fill: 'none', stroke: '#d3a36e', 'stroke-width': 1.2 }));
     g.appendChild(mk('path', { d: 'M 14 -15 H 20 V -12 H 14 Z M 14 -1 H 20 V 2 H 14 Z M 14 12 H 20 V 15 H 14 Z', fill: '#c5ccd0', stroke: '#59636a', 'stroke-width': 1 }));
   } else if (t === 'slime') {
     g.appendChild(mk('rect', { x: -22, y: -22, width: 44, height: 44, rx: 3, fill: col.fill, 'fill-opacity': .86, stroke: col.stroke, 'stroke-width': 4 }));
-    g.appendChild(mk('path', { d: 'M -18 -13 H -5 M -18 -8 H -10', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#c5f6b7', 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: .9 }));
-    g.appendChild(mk('circle', { cx: 9, cy: -13, r: 3, fill: '#a1e99a', opacity: .8 }));
-    g.appendChild(mk('circle', { cx: -10, cy: 9, r: 4, fill: '#55bd51', opacity: .7 }));
-    g.appendChild(mk('circle', { cx: 10, cy: 13, r: 5, fill: '#8be284', opacity: .8 }));
+    g.appendChild(mk('path', { d: 'M -18 -13 H -5 M -18 -8 H -10', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#e7ffc1', 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: .9 }));
+    g.appendChild(mk('circle', { cx: 9, cy: -13, r: 3, fill: '#d7fa84', opacity: .8 }));
+    g.appendChild(mk('circle', { cx: -10, cy: 9, r: 4, fill: '#97db3c', opacity: .7 }));
+    g.appendChild(mk('circle', { cx: 10, cy: 13, r: 5, fill: '#c9f376', opacity: .8 }));
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
     if (isEdited && !opts.forceColor) {
