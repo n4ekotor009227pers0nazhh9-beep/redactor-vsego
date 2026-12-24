@@ -97,7 +97,7 @@ function decoColors(dec, selected, fc) {
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
   if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
   if (t === 'magnet') return { fill: dec.color || '#4054c8', stroke: dec.strokeColor || '#30384b' };
-  if (t === 'drill') return { fill: dec.color || '#aeb7bd', stroke: dec.strokeColor || '#4c565d' };
+  if (t === 'drill') return { fill: dec.color || '#aeb7bd', stroke: dec.strokeColor || '#454f57' };
   if (t === 'piston') return { fill: dec.color || '#92979a', stroke: dec.strokeColor || '#454c50' };
   if (t === 'slime') return { fill: dec.color || '#72d66b', stroke: dec.strokeColor || '#287a35' };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
@@ -206,11 +206,14 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     drillGraphic.appendChild(mk("path", {"d": "M24 2L41 36Q24 41 7 36Z", "fill": col.fill, "stroke": col.stroke, "stroke-width": 2, "stroke-linejoin": "round"}));
     drillGraphic.appendChild(mk("path", {"d": "M24 3L24 38Q14 38 8 36Z", "fill": "#dce1e4"}));
     drillGraphic.appendChild(mk("path", {"d": "M24 3L40 36Q34 38 28 38Z", "fill": "#89949c"}));
-    drillGraphic.appendChild(mk("path", {"d": "M20 10Q25 10 27.5 8.5L29 12Q25 15 18 15Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
-    drillGraphic.appendChild(mk("path", {"d": "M16.5 18Q25 18 31 15L33 19Q27 23 14 23Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
-    drillGraphic.appendChild(mk("path", {"d": "M12.5 26Q25 26 35 21.5L37 26Q27 32 10 31Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
-    drillGraphic.appendChild(mk("path", {"d": "M8.5 33Q24 34 39 28.5L41.5 34Q28 40 6.5 37Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
-    drillGraphic.appendChild(mk("path", {"d": "M19.5 11Q24 11 27 9.5M16 19Q24 20 30.5 16.5M12 27Q25 28 34.5 23M8 34.5Q24 36 38 30.5", "fill": "none", "stroke": "#f1f3f4", "stroke-width": 1.2, "stroke-linecap": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M18.5 12 Q24 14 28.0 9 L29.0 11 Q24 16 17.5 14 Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M19.5 12.5 Q24 14 27.5 9.7", "fill": "none", "stroke": "#f1f3f4", "stroke-width": 0.7, "stroke-linecap": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M15.0 19 Q24 21 31.5 16 L32.5 18 Q24 23 14.0 21 Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M16.0 19.5 Q24 21 31.0 16.7", "fill": "none", "stroke": "#f1f3f4", "stroke-width": 0.7, "stroke-linecap": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M11.5 26 Q24 28 35.0 23 L36.0 25 Q24 30 10.5 28 Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M12.5 26.5 Q24 28 34.5 23.7", "fill": "none", "stroke": "#f1f3f4", "stroke-width": 0.7, "stroke-linecap": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M8.0 33 Q24 35 38.5 30 L39.5 32 Q24 37 7.0 35 Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M9.0 33.5 Q24 35 38.0 30.7", "fill": "none", "stroke": "#f1f3f4", "stroke-width": 0.7, "stroke-linecap": "round"}));
     drillGraphic.appendChild(mk("rect", {"x": 6, "y": 37, "width": 36, "height": 5, "rx": 1.3, "fill": "#a0a9af", "stroke": "#454f57", "stroke-width": 2}));
     drillGraphic.appendChild(mk("path", {"d": "M9 38.5H39", "stroke": "#e4e8eb", "stroke-width": 1}));
     g.appendChild(drillGraphic);
