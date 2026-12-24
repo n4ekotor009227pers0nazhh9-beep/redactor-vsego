@@ -3052,6 +3052,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 15, fill: col.fill }));
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    if (dec.ignoreAdjacentSignals) g.appendChild(mk('path', { d: 'M -14 -5 H 4 V -12 L 17 0 L 4 12 V 5 H -14 Z', fill: '#fff', stroke: '#666', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   } else if (t === 'memory') {
     var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
     if (memoryBlocked) {
@@ -3717,6 +3718,7 @@ function snapDeco(d) {
   var o = { groups: (d.groups || []).slice(), gx: d.gx, gy: d.gy, type: d.type, text: d.text, fontSize: d.fontSize, align: d.align, color: d.color, strokeColor: d.strokeColor };
   if (d.type === 'wire') {
     o.ignoreAdjacentSignals = !!d.ignoreAdjacentSignals;
+    o.magnetizeWirePoints = !!d.magnetizeWirePoints;
     o.showWireLayers = !!d.showWireLayers;
     o.showWireSpeeds = !!d.showWireSpeeds;
   }
@@ -3746,6 +3748,7 @@ function makeDeco(s, x, y, dx, dy) {
   var nd = { gx: x, gy: y, type: s.type, text: s.text, fontSize: s.fontSize, align: s.align, color: s.color, strokeColor: s.strokeColor, isActive: false, toggleState: false, groups: knownGroups(s.groups) };
   if (s.type === 'wire') {
     nd.ignoreAdjacentSignals = !!s.ignoreAdjacentSignals;
+    nd.magnetizeWirePoints = !!s.magnetizeWirePoints;
     nd.showWireLayers = !!s.showWireLayers;
     nd.showWireSpeeds = !!s.showWireSpeeds;
   }
@@ -3788,7 +3791,7 @@ function newDeco(type, gx, gy) {
   var d = { gx: gx, gy: gy, type: type, text: type === 'text' ? 'txt' : null, fontSize: type === 'text' ? textBaseFont : null,
             align: type === 'text' ? 'center' : null, color: null, strokeColor: null, isActive: false, toggleState: false, groups: [] };
   if (type === 'installer') { d.tg = null; d.item = null; }
-  if (type === 'wire') { d.ignoreAdjacentSignals = false; d.showWireLayers = false; d.showWireSpeeds = false; }
+  if (type === 'wire') { d.ignoreAdjacentSignals = false; d.magnetizeWirePoints = false; d.showWireLayers = false; d.showWireSpeeds = false; }
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
@@ -5865,6 +5868,18 @@ function activateInstallerDraft() {
 $('instActivate').addEventListener('click', activateInstallerDraft);
 $('groupActivate').addEventListener('click', activateInstallerDraft);
 /* ===== КЛИК ПО ПОЛЮ ===== */
+function wireMagnetTargetForPoint(point) {
+  var nearest = null;
+  decorations.forEach(function (deco) {
+    if (deco.type !== 'wire') return;
+    var distance = Math.hypot(point.gx - deco.gx, point.gy - deco.gy);
+    if (distance > 1 + 1e-9) return;
+    var exact = distance <= 1e-9;
+    if (!exact && !deco.magnetizeWirePoints) return;
+    if (!nearest || distance < nearest.distance) nearest = { deco: deco, distance: distance, magnetized: !!deco.magnetizeWirePoints };
+  });
+  return nearest;
+}
 function handleTap(cx, cy) {
   if (editorTarget) { closeEditor(true); return; }
   if (uiBlocked()) return;
@@ -5962,8 +5977,23 @@ function handleTap(cx, cy) {
   if (selectedLabelKey || selectedDecoKey) { selectedLabelKey = null; selectedDecoKey = null; render(); }
 
   var w2 = screenToWorld(cx, cy), p = worldToGrid(w2.wx, w2.wy);
-  if (!firstPoint) { firstPoint = p; secondPoint = null; render(); return; }
-  if (!secondPoint) { if (samePoint(p, firstPoint)) return; secondPoint = p; render(); return; }
+  if (!firstPoint) {
+    firstPoint = p;
+    var firstWireSnap = wireMagnetTargetForPoint(p);
+    if (firstWireSnap) firstPoint.wireSnap = firstWireSnap;
+    secondPoint = null; render(); return;
+  }
+  if (!secondPoint) {
+    if (samePoint(p, firstPoint)) return;
+    var firstSnap = firstPoint.wireSnap, secondSnap = wireMagnetTargetForPoint(p);
+    if (firstSnap && secondSnap && firstSnap.deco !== secondSnap.deco && (firstSnap.magnetized || secondSnap.magnetized)) {
+      var firstWire = firstSnap.deco, secondWire = secondSnap.deco;
+      firstPoint = null; secondPoint = null;
+      startArrowSession({ gx: firstWire.gx, gy: firstWire.gy }, { gx: secondWire.gx, gy: secondWire.gy }, firstWire, secondWire);
+      return;
+    }
+    secondPoint = p; render(); return;
+  }
   if (samePoint(p, firstPoint) || samePoint(p, secondPoint)) {
     if (!segmentExists(firstPoint, secondPoint)) {
       // отрезок поставлен точками НА два узла провода (блок/установщик/группа): считаем это попыткой создать стрелку МЕЖДУ ними
@@ -6348,6 +6378,11 @@ function showDeleteFor(hit, cx, cy) {
     ignoreNeighbors.input.style.flexShrink = '0';
     ignoreNeighbors.input.onchange = function () { setWireObjectProperty(wireBlock, 'ignoreAdjacentSignals', ignoreNeighbors.input.checked); };
     wireBlockSettings.appendChild(ignoreNeighbors.el);
+    var magnetizeWirePoints = mkCheck('Примагничивать точки для создания синих стрелок', !!wireBlock.magnetizeWirePoints);
+    magnetizeWirePoints.el.style.flexBasis = '100%'; magnetizeWirePoints.el.style.whiteSpace = 'normal';
+    magnetizeWirePoints.input.style.flexShrink = '0';
+    magnetizeWirePoints.input.onchange = function () { setWireObjectProperty(wireBlock, 'magnetizeWirePoints', magnetizeWirePoints.input.checked); };
+    wireBlockSettings.appendChild(magnetizeWirePoints.el);
     addWireDisplaySettings(wrapper, wireBlock);
   } else if (target.kind === 'segment' && target.segment.isWire) addWireDisplaySettings(wrapper, target.segment);
 
@@ -6638,7 +6673,7 @@ const INFO_TEXTS = {
     t: 'Триггеры и действия',
     x: [
       'Кнопка отправляет сигнал при нажатии и удержании. Сигнал идёт к соседним узлам и по синим стрелкам, которые можно начать из меню кнопки или нарисовать между узлами.',
-      'Синий блок провода соединяется с другими узлами синими стрелками. Начните протягивание из меню блока, затем выберите второй узел. Кнопка тоже может быть источником сигнала по стрелке. У стрелки можно менять скорость и слой, а параметры отображения показывают номер слоя или скорость.',
+      'Синий блок провода соединяется с другими узлами синими стрелками. Начните протягивание из меню блока, затем выберите второй узел. Кнопка тоже может быть источником сигнала по стрелке. В параметрах блока можно включить примагничивание точек к центрам проводов. У стрелки можно менять скорость и слой, а параметры отображения показывают номер слоя или скорость.',
       'Установщик при сигнале ставит предмет в заданную клетку. В «Настройках» выберите клетку и предмет. «Предварительное действие» показывает результат на поле.',
       'Группы блоков управляют группами и родительскими связями. Номер группы начинается с #. В настройках можно выбрать родительскую и подчинённые группы.',
       'Командный блок выполняет сохранённый код при сигнале. Откройте «Настройки», чтобы проверить черновик, посмотреть результат или выполнить код вручную. Инструкция с примерами находится под полем кода.'
@@ -9593,6 +9628,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
   object.type = raw.type;
   if (object.type === 'wire') {
     object.ignoreAdjacentSignals = raw.ignoreAdjacentSignals === true;
+    object.magnetizeWirePoints = raw.magnetizeWirePoints === true;
     object.showWireLayers = raw.showWireLayers === true;
     object.showWireSpeeds = raw.showWireSpeeds === true;
   }
