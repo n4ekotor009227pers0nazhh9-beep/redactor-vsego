@@ -65,7 +65,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="inverter"] { background: #bbdefb; }
 .deco-btn[data-deco="memory"] { background: #bbdefb; }
-.deco-btn[data-deco="magnet"], .deco-btn[data-deco="drill"], .deco-btn[data-deco="piston"], .deco-btn[data-deco="slime"] { background: #ffe0b2; }
+.deco-btn[data-deco="magnet"], .deco-btn[data-deco="drill"], .deco-btn[data-deco="piston"], .deco-btn[data-deco="slime"] { background: #ffcc80; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-deco="world"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }

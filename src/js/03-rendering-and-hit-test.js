@@ -97,8 +97,8 @@ function decoColors(dec, selected, fc) {
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
   if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
   if (t === 'magnet') return { fill: dec.color || '#4054c8', stroke: dec.strokeColor || '#30384b' };
-  if (t === 'drill') return { fill: dec.color || '#a86536', stroke: dec.strokeColor || '#603b27' };
-  if (t === 'piston') return { fill: dec.color || '#a87343', stroke: dec.strokeColor || '#56391f' };
+  if (t === 'drill') return { fill: dec.color || '#939ba1', stroke: dec.strokeColor || '#4c565d' };
+  if (t === 'piston') return { fill: dec.color || '#92979a', stroke: dec.strokeColor || '#454c50' };
   if (t === 'slime') return { fill: dec.color || '#72d66b', stroke: dec.strokeColor || '#287a35' };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
   if (t === 'stick-vert' || t === 'stick-horiz') return { fill: dec.color || STICK_FILL, stroke: dec.strokeColor || STICK_STROKE };
@@ -189,26 +189,45 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     wt.textContent = 'Мировой триггер'; g.appendChild(wt);
   } else if (t === 'magnet') {
     const unifiedColor = !!(dec.color || selected || opts.forceColor);
-    const outer = 'M -14 -15 V 2 C -14 11 -8 16 0 16 C 8 16 14 11 14 2 V -15';
-    g.appendChild(mk('path', { d: outer, fill: 'none', stroke: col.stroke, 'stroke-width': 18, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
-    g.appendChild(mk('path', { d: 'M -14 -15 V 2 C -14 11 -8 16 0 16', fill: 'none', stroke: unifiedColor ? col.fill : '#4054c8', 'stroke-width': 12, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
-    g.appendChild(mk('path', { d: 'M 0 16 C 8 16 14 11 14 2 V -15', fill: 'none', stroke: unifiedColor ? col.fill : '#e62635', 'stroke-width': 12, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
-    g.appendChild(mk('rect', { x: -21, y: -21, width: 14, height: 9, rx: 1, fill: '#e6e6e6', stroke: col.stroke, 'stroke-width': 2 }));
-    g.appendChild(mk('rect', { x: 7, y: -21, width: 14, height: 9, rx: 1, fill: '#e6e6e6', stroke: col.stroke, 'stroke-width': 2 }));
+    const magnetOuter = 'M -22 -21 H -11 V 0 C -11 6 -6 11 0 11 C 6 11 11 6 11 0 V -21 H 22 V 0 C 22 13 13 22 0 22 C -13 22 -22 13 -22 0 Z';
+    const magnetLeft = 'M -22 -21 H -11 V 0 C -11 6 -6 11 0 11 V 22 C -13 22 -22 13 -22 0 Z';
+    const magnetRight = 'M 11 -21 H 22 V 0 C 22 13 13 22 0 22 V 11 C 6 11 11 6 11 0 Z';
+    g.appendChild(mk('path', { d: magnetLeft, fill: unifiedColor ? col.fill : '#4054c8' }));
+    g.appendChild(mk('path', { d: magnetRight, fill: unifiedColor ? col.fill : '#e62635' }));
+    g.appendChild(mk('path', { d: magnetOuter, fill: 'none', stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('path', { d: 'M 0 11 V 22', fill: 'none', stroke: col.stroke, 'stroke-width': 1.5 }));
+    g.appendChild(mk('rect', { x: -23, y: -25, width: 13, height: 8, rx: 1, fill: '#e6e9eb', stroke: col.stroke, 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: 10, y: -25, width: 13, height: 8, rx: 1, fill: '#e6e9eb', stroke: col.stroke, 'stroke-width': 2 }));
   } else if (t === 'drill') {
-    g.appendChild(mk('polygon', { points: '0,-22 20,19 -20,19', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
-    g.appendChild(mk('path', { d: 'M -10 14 L 9 -7 M -4 19 L 16 -3 M 6 19 L 13 11', fill: 'none', stroke: dec.color && !selected && !opts.forceColor ? col.stroke : '#ed873a', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
+    const drillClipId = 'drill-clip-' + key(dec.gx, dec.gy).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const drillDefs = mk('defs', {}), drillClip = mk('clipPath', { id: drillClipId, clipPathUnits: 'userSpaceOnUse' });
+    drillClip.appendChild(mk('polygon', { points: '0,-24 23,23 -23,23' })); drillDefs.appendChild(drillClip); g.appendChild(drillDefs);
+    g.appendChild(mk('polygon', { points: '0,-24 23,23 -23,23', fill: col.fill }));
+    g.appendChild(mk('polygon', { points: '0,-21 -2,20 -20,20', fill: dec.color || selected || opts.forceColor ? col.stroke : '#737d84', opacity: .48 }));
+    g.appendChild(mk('polygon', { points: '0,-21 20,20 2,20', fill: '#c4c9cd', opacity: .5 }));
+    const drillDetails = mk('g', { 'clip-path': 'url(#' + drillClipId + ')' });
+    drillDetails.appendChild(mk('path', { d: 'M -24 17 C -11 14 -3 8 2 -2 C 7 -14 15 -20 25 -23', fill: 'none', stroke: '#d9dde0', 'stroke-width': 2.3, 'stroke-linecap': 'round' }));
+    drillDetails.appendChild(mk('path', { d: 'M -23 8 C -12 6 -7 0 -3 -9 C 2 -18 10 -23 20 -25', fill: 'none', stroke: '#59636a', 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+    drillDetails.appendChild(mk('path', { d: 'M -20 24 C -9 19 -3 13 1 5 C 5 -4 12 -10 23 -13', fill: 'none', stroke: '#737d84', 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+    drillDetails.appendChild(mk('polygon', { points: '-16,8 -9,7 -13,14', fill: '#d5dade', stroke: '#59636a', 'stroke-width': 1 }));
+    drillDetails.appendChild(mk('polygon', { points: '-8,-2 -2,-5 -4,2', fill: '#d5dade', stroke: '#59636a', 'stroke-width': 1 }));
+    drillDetails.appendChild(mk('polygon', { points: '1,-12 7,-15 5,-8', fill: '#d5dade', stroke: '#59636a', 'stroke-width': 1 }));
+    g.appendChild(drillDetails);
+    g.appendChild(mk('polygon', { points: '0,-24 23,23 -23,23', fill: 'none', stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
   } else if (t === 'piston') {
-    g.appendChild(mk('rect', { x: -21, y: -18, width: 25, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    g.appendChild(mk('path', { d: 'M -18 -11 H 1 M -18 -5 H 1 M -18 12 H 1', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#d7a268', 'stroke-width': 2 }));
-    g.appendChild(mk('rect', { x: 4, y: -5, width: 12, height: 10, fill: '#aeb8bf', stroke: '#46535c', 'stroke-width': 2 }));
-    g.appendChild(mk('rect', { x: 16, y: -10, width: 7, height: 20, rx: 1, fill: '#d5dadd', stroke: '#46535c', 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: -25, y: -22, width: 20, height: 44, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    g.appendChild(mk('path', { d: 'M -22 -15 h6 v6 h-6 z M -13 -17 h5 v4 h-5 z M -22 -4 h7 v5 h-7 z M -13 -3 h5 v5 h-5 z M -22 9 h5 v5 h-5 z M -14 13 h6 v5 h-6 z', fill: dec.color || selected || opts.forceColor ? col.stroke : '#687176' }));
+    g.appendChild(mk('path', { d: 'M -22 -18 h5 M -13 -8 h5 M -21 5 h5 M -14 8 h5', fill: 'none', stroke: '#c0c4c6', 'stroke-width': 1.5 }));
+    g.appendChild(mk('rect', { x: -5, y: -9, width: 10, height: 18, fill: '#b9c0c4', stroke: '#535d63', 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: 5, y: -22, width: 20, height: 44, rx: 2, fill: '#b9824b', stroke: '#59432c', 'stroke-width': 3 }));
+    g.appendChild(mk('path', { d: 'M 8 -18 V 18 M 22 -18 V 18', fill: 'none', stroke: '#d3a36e', 'stroke-width': 1.5 }));
+    g.appendChild(mk('path', { d: 'M 8 -15 H 22 V -12 H 8 Z M 8 -1 H 22 V 2 H 8 Z M 8 12 H 22 V 15 H 8 Z', fill: '#c5ccd0', stroke: '#59636a', 'stroke-width': 1 }));
   } else if (t === 'slime') {
-    g.appendChild(mk('rect', { x: -20, y: -20, width: 40, height: 40, rx: 3, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
-    g.appendChild(mk('path', { d: 'M -13 -13 H -3 M -13 -9 H -7', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#b6f2a7', 'stroke-width': 3, 'stroke-linecap': 'round' }));
-    g.appendChild(mk('circle', { cx: 9, cy: -8, r: 3, fill: dec.color || selected || opts.forceColor ? col.stroke : '#a1e99a' }));
-    g.appendChild(mk('circle', { cx: -7, cy: 8, r: 4, fill: dec.color || selected || opts.forceColor ? col.stroke : '#5ac856' }));
-    g.appendChild(mk('circle', { cx: 10, cy: 12, r: 4, fill: dec.color || selected || opts.forceColor ? col.stroke : '#8be284' }));
+    g.appendChild(mk('rect', { x: -23, y: -23, width: 46, height: 46, rx: 3, fill: col.fill, 'fill-opacity': .86, stroke: col.stroke, 'stroke-width': 4 }));
+    g.appendChild(mk('path', { d: 'M -18 -13 H -5 M -18 -8 H -10', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#c5f6b7', 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: .9 }));
+    g.appendChild(mk('circle', { cx: 9, cy: -13, r: 3, fill: '#a1e99a', opacity: .8 }));
+    g.appendChild(mk('circle', { cx: -10, cy: 9, r: 4, fill: '#55bd51', opacity: .7 }));
+    g.appendChild(mk('circle', { cx: 10, cy: 13, r: 5, fill: '#8be284', opacity: .8 }));
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
     if (isEdited && !opts.forceColor) {
