@@ -4,7 +4,7 @@ function rotateOffset(x, y, degrees) {
   const angle = degrees * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
   return { x: x * cos - y * sin, y: x * sin + y * cos };
 }
-function openRotation(objects, fromSelection) {
+function openRotation(objects, fromSelection, centered = false) {
   if (rotationSession) finishRotation(false);
   const items = objects.filter(o => o && !o.isLabel && !o.isWire && !TRIGGER_TYPES.includes(o.type));
   if (!items.length) { showInfo('Вращение', 'Выберите фигуру, точку или обычный отрезок.'); return; }
@@ -18,10 +18,17 @@ function openRotation(objects, fromSelection) {
   setRotationMinimized(false);
   resetFloatingPanel(rotationPanel);
   rotationPanel.show();
-  const screenX = rotationSession.cx * CELL * view.k + view.x;
-  const preferredLeft = screenX > window.innerWidth / 2 ? 16 : window.innerWidth - rotationPanel.offsetWidth - 64;
-  rotationPanel.style.left = Math.max(8, Math.min(preferredLeft, window.innerWidth - rotationPanel.offsetWidth - 8)) + 'px';
-  rotationPanel.style.transform = 'none';
+  if (centered) {
+    rotationPanel.style.left = '50%';
+    rotationPanel.style.top = '50%';
+    rotationPanel.style.bottom = 'auto';
+    rotationPanel.style.transform = 'translate(-50%, -50%)';
+  } else {
+    const screenX = rotationSession.cx * CELL * view.k + view.x;
+    const preferredLeft = screenX > window.innerWidth / 2 ? 16 : window.innerWidth - rotationPanel.offsetWidth - 64;
+    rotationPanel.style.left = Math.max(8, Math.min(preferredLeft, window.innerWidth - rotationPanel.offsetWidth - 8)) + 'px';
+    rotationPanel.style.transform = 'none';
+  }
   refreshRotation();
 }
 function refreshRotation() {

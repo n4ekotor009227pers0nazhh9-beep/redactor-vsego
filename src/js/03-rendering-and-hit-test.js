@@ -119,7 +119,6 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     var angle = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
     g.appendChild(mk('path', { d: 'M 0 16 L 0 -15 M -9 -4 L 0 -15 L 9 -4', transform: 'rotate(' + angle + ')',
       fill: 'none', stroke: col.fill, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-    g.appendChild(mk('circle', { cx: 0, cy: -15, r: 2.2, transform: 'rotate(' + angle + ')', fill: col.fill }));
   } else if (t === 'dots') {
     for (var i = -1; i <= 1; i++) g.appendChild(mk('circle', { cx: i * 13, cy: 0, r: 4.5, fill: col.fill, stroke: col.stroke, 'stroke-width': 2 }));
   } else if (t === 'dots-9') {

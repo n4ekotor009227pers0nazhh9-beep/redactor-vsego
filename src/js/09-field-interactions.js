@@ -348,7 +348,7 @@ function showDeleteFor(hit, cx, cy) {
   objectRow.appendChild(colorButton);
   const rotationObject = fieldTargetObject(target);
   if (target.kind !== 'label' && !rotationObject.isWire && !TRIGGER_TYPES.includes(rotationObject.type)) {
-    objectRow.appendChild(editorActionButton('rotate', 'Вращать', () => { hideDeleteLayer(); openRotation([rotationObject], false); }));
+    objectRow.appendChild(editorActionButton('rotate', 'Вращать', () => { hideDeleteLayer(); openRotation([rotationObject], false, true); }));
   }
   row1.after(objectRow);
 

@@ -2948,7 +2948,6 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     var angle = { 'arrow-up': 0, 'arrow-right': 90, 'arrow-down': 180, 'arrow-left': 270 }[t];
     g.appendChild(mk('path', { d: 'M 0 16 L 0 -15 M -9 -4 L 0 -15 L 9 -4', transform: 'rotate(' + angle + ')',
       fill: 'none', stroke: col.fill, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-    g.appendChild(mk('circle', { cx: 0, cy: -15, r: 2.2, transform: 'rotate(' + angle + ')', fill: col.fill }));
   } else if (t === 'dots') {
     for (var i = -1; i <= 1; i++) g.appendChild(mk('circle', { cx: i * 13, cy: 0, r: 4.5, fill: col.fill, stroke: col.stroke, 'stroke-width': 2 }));
   } else if (t === 'dots-9') {
@@ -6031,7 +6030,7 @@ function showDeleteFor(hit, cx, cy) {
   objectRow.appendChild(colorButton);
   const rotationObject = fieldTargetObject(target);
   if (target.kind !== 'label' && !rotationObject.isWire && !TRIGGER_TYPES.includes(rotationObject.type)) {
-    objectRow.appendChild(editorActionButton('rotate', 'Вращать', () => { hideDeleteLayer(); openRotation([rotationObject], false); }));
+    objectRow.appendChild(editorActionButton('rotate', 'Вращать', () => { hideDeleteLayer(); openRotation([rotationObject], false, true); }));
   }
   row1.after(objectRow);
 
@@ -9732,7 +9731,7 @@ function rotateOffset(x, y, degrees) {
   const angle = degrees * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
   return { x: x * cos - y * sin, y: x * sin + y * cos };
 }
-function openRotation(objects, fromSelection) {
+function openRotation(objects, fromSelection, centered = false) {
   if (rotationSession) finishRotation(false);
   const items = objects.filter(o => o && !o.isLabel && !o.isWire && !TRIGGER_TYPES.includes(o.type));
   if (!items.length) { showInfo('Вращение', 'Выберите фигуру, точку или обычный отрезок.'); return; }
@@ -9746,10 +9745,17 @@ function openRotation(objects, fromSelection) {
   setRotationMinimized(false);
   resetFloatingPanel(rotationPanel);
   rotationPanel.show();
-  const screenX = rotationSession.cx * CELL * view.k + view.x;
-  const preferredLeft = screenX > window.innerWidth / 2 ? 16 : window.innerWidth - rotationPanel.offsetWidth - 64;
-  rotationPanel.style.left = Math.max(8, Math.min(preferredLeft, window.innerWidth - rotationPanel.offsetWidth - 8)) + 'px';
-  rotationPanel.style.transform = 'none';
+  if (centered) {
+    rotationPanel.style.left = '50%';
+    rotationPanel.style.top = '50%';
+    rotationPanel.style.bottom = 'auto';
+    rotationPanel.style.transform = 'translate(-50%, -50%)';
+  } else {
+    const screenX = rotationSession.cx * CELL * view.k + view.x;
+    const preferredLeft = screenX > window.innerWidth / 2 ? 16 : window.innerWidth - rotationPanel.offsetWidth - 64;
+    rotationPanel.style.left = Math.max(8, Math.min(preferredLeft, window.innerWidth - rotationPanel.offsetWidth - 8)) + 'px';
+    rotationPanel.style.transform = 'none';
+  }
   refreshRotation();
 }
 function refreshRotation() {
