@@ -1,4 +1,16 @@
 /* ===== КЛИК ПО ПОЛЮ ===== */
+function wireMagnetTargetForPoint(point) {
+  var nearest = null;
+  decorations.forEach(function (deco) {
+    if (deco.type !== 'wire') return;
+    var distance = Math.hypot(point.gx - deco.gx, point.gy - deco.gy);
+    if (distance > 1 + 1e-9) return;
+    var exact = distance <= 1e-9;
+    if (!exact && !deco.magnetizeWirePoints) return;
+    if (!nearest || distance < nearest.distance) nearest = { deco: deco, distance: distance, magnetized: !!deco.magnetizeWirePoints };
+  });
+  return nearest;
+}
 function handleTap(cx, cy) {
   if (editorTarget) { closeEditor(true); return; }
   if (uiBlocked()) return;
@@ -96,8 +108,23 @@ function handleTap(cx, cy) {
   if (selectedLabelKey || selectedDecoKey) { selectedLabelKey = null; selectedDecoKey = null; render(); }
 
   var w2 = screenToWorld(cx, cy), p = worldToGrid(w2.wx, w2.wy);
-  if (!firstPoint) { firstPoint = p; secondPoint = null; render(); return; }
-  if (!secondPoint) { if (samePoint(p, firstPoint)) return; secondPoint = p; render(); return; }
+  if (!firstPoint) {
+    firstPoint = p;
+    var firstWireSnap = wireMagnetTargetForPoint(p);
+    if (firstWireSnap) firstPoint.wireSnap = firstWireSnap;
+    secondPoint = null; render(); return;
+  }
+  if (!secondPoint) {
+    if (samePoint(p, firstPoint)) return;
+    var firstSnap = firstPoint.wireSnap, secondSnap = wireMagnetTargetForPoint(p);
+    if (firstSnap && secondSnap && firstSnap.deco !== secondSnap.deco && (firstSnap.magnetized || secondSnap.magnetized)) {
+      var firstWire = firstSnap.deco, secondWire = secondSnap.deco;
+      firstPoint = null; secondPoint = null;
+      startArrowSession({ gx: firstWire.gx, gy: firstWire.gy }, { gx: secondWire.gx, gy: secondWire.gy }, firstWire, secondWire);
+      return;
+    }
+    secondPoint = p; render(); return;
+  }
   if (samePoint(p, firstPoint) || samePoint(p, secondPoint)) {
     if (!segmentExists(firstPoint, secondPoint)) {
       // отрезок поставлен точками НА два узла провода (блок/установщик/группа): считаем это попыткой создать стрелку МЕЖДУ ними
@@ -482,6 +509,11 @@ function showDeleteFor(hit, cx, cy) {
     ignoreNeighbors.input.style.flexShrink = '0';
     ignoreNeighbors.input.onchange = function () { setWireObjectProperty(wireBlock, 'ignoreAdjacentSignals', ignoreNeighbors.input.checked); };
     wireBlockSettings.appendChild(ignoreNeighbors.el);
+    var magnetizeWirePoints = mkCheck('Примагничивать точки для создания синих стрелок', !!wireBlock.magnetizeWirePoints);
+    magnetizeWirePoints.el.style.flexBasis = '100%'; magnetizeWirePoints.el.style.whiteSpace = 'normal';
+    magnetizeWirePoints.input.style.flexShrink = '0';
+    magnetizeWirePoints.input.onchange = function () { setWireObjectProperty(wireBlock, 'magnetizeWirePoints', magnetizeWirePoints.input.checked); };
+    wireBlockSettings.appendChild(magnetizeWirePoints.el);
     addWireDisplaySettings(wrapper, wireBlock);
   } else if (target.kind === 'segment' && target.segment.isWire) addWireDisplaySettings(wrapper, target.segment);
 

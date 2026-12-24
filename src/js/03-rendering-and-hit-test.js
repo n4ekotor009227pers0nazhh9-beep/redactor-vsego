@@ -157,6 +157,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 15, fill: col.fill }));
   } else if (t === 'wire') {
     g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    if (dec.ignoreAdjacentSignals) g.appendChild(mk('path', { d: 'M -14 -5 H 4 V -12 L 17 0 L 4 12 V 5 H -14 Z', fill: '#fff', stroke: '#666', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   } else if (t === 'memory') {
     var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
     if (memoryBlocked) {

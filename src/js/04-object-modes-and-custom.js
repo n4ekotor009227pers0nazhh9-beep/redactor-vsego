@@ -35,6 +35,7 @@ function snapDeco(d) {
   var o = { groups: (d.groups || []).slice(), gx: d.gx, gy: d.gy, type: d.type, text: d.text, fontSize: d.fontSize, align: d.align, color: d.color, strokeColor: d.strokeColor };
   if (d.type === 'wire') {
     o.ignoreAdjacentSignals = !!d.ignoreAdjacentSignals;
+    o.magnetizeWirePoints = !!d.magnetizeWirePoints;
     o.showWireLayers = !!d.showWireLayers;
     o.showWireSpeeds = !!d.showWireSpeeds;
   }
@@ -64,6 +65,7 @@ function makeDeco(s, x, y, dx, dy) {
   var nd = { gx: x, gy: y, type: s.type, text: s.text, fontSize: s.fontSize, align: s.align, color: s.color, strokeColor: s.strokeColor, isActive: false, toggleState: false, groups: knownGroups(s.groups) };
   if (s.type === 'wire') {
     nd.ignoreAdjacentSignals = !!s.ignoreAdjacentSignals;
+    nd.magnetizeWirePoints = !!s.magnetizeWirePoints;
     nd.showWireLayers = !!s.showWireLayers;
     nd.showWireSpeeds = !!s.showWireSpeeds;
   }
@@ -106,7 +108,7 @@ function newDeco(type, gx, gy) {
   var d = { gx: gx, gy: gy, type: type, text: type === 'text' ? 'txt' : null, fontSize: type === 'text' ? textBaseFont : null,
             align: type === 'text' ? 'center' : null, color: null, strokeColor: null, isActive: false, toggleState: false, groups: [] };
   if (type === 'installer') { d.tg = null; d.item = null; }
-  if (type === 'wire') { d.ignoreAdjacentSignals = false; d.showWireLayers = false; d.showWireSpeeds = false; }
+  if (type === 'wire') { d.ignoreAdjacentSignals = false; d.magnetizeWirePoints = false; d.showWireLayers = false; d.showWireSpeeds = false; }
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }

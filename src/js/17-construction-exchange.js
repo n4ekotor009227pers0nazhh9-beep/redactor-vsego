@@ -81,6 +81,7 @@ function readBuildObject(value, kind, budget, depth = 0) {
   object.type = raw.type;
   if (object.type === 'wire') {
     object.ignoreAdjacentSignals = raw.ignoreAdjacentSignals === true;
+    object.magnetizeWirePoints = raw.magnetizeWirePoints === true;
     object.showWireLayers = raw.showWireLayers === true;
     object.showWireSpeeds = raw.showWireSpeeds === true;
   }
