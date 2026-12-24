@@ -1732,6 +1732,7 @@ var instFirst = true;       // при первом кадре установщи
 var showGrpBadges = true;   // значки членства в группах на поле
 var wireCreateTopLayer = true;
 var wireShowLayers = false, wireShowSpeeds = false;
+var wireMagnetizePoints = false;
 
 /* ===== РЕЕСТР ГРУПП ОБЪЕКТОВ =====
    groupReg: номер группы -> { parent }. У любого объекта есть obj.groups - номера его групп.
@@ -1886,6 +1887,7 @@ function describeAction(a) {
   else if (T === 'SET_WIRE_LAYER') { m = 'Изменён слой синей стрелки провода: ' + a.newVal; c = '#8e24aa'; }
   else if (T === 'SET_WIRE_PROPERTY') { m = 'Изменены параметры синего провода'; c = '#173f70'; }
   else if (T === 'SET_WIRE_DISPLAY') { m = (a.newVal ? 'Включено' : 'Выключено') + ' отображение ' + (a.property === 'showWireLayers' ? 'слоёв синих стрелок' : 'скорости синих стрелок'); c = '#173f70'; }
+  else if (T === 'SET_WIRE_MAGNETIZE') { m = (a.newVal ? 'Включено' : 'Выключено') + ' примагничивание точек для синих стрелок'; c = '#173f70'; }
   else if (T === 'RESET_WIRE_DISPLAYS') { m = 'Отключены отображения синих проводов'; c = '#555'; }
   else if (T === 'CREATE_TEMPLATE') { m = 'Создан свой объект'; c = '#fb8c00'; }
   else if (T === 'COPY_TEMPLATE') { m = 'Скопирован свой объект'; c = '#2196f3'; }
@@ -2118,6 +2120,8 @@ function applyAction(a, mode) {
   } else if (a.type === 'SET_WIRE_DISPLAY') {
     if (a.property === 'showWireLayers') wireShowLayers = u ? a.oldVal : a.newVal;
     else if (a.property === 'showWireSpeeds') wireShowSpeeds = u ? a.oldVal : a.newVal;
+  } else if (a.type === 'SET_WIRE_MAGNETIZE') {
+    wireMagnetizePoints = u ? a.oldVal : a.newVal;
   } else if (a.type === 'RESET_WIRE_DISPLAYS') {
     a.changes.forEach(function (c) { c.object[c.property] = u ? c.oldVal : false; });
     wireShowLayers = u ? a.oldShowWireLayers : false;
@@ -3718,7 +3722,6 @@ function snapDeco(d) {
   var o = { groups: (d.groups || []).slice(), gx: d.gx, gy: d.gy, type: d.type, text: d.text, fontSize: d.fontSize, align: d.align, color: d.color, strokeColor: d.strokeColor };
   if (d.type === 'wire') {
     o.ignoreAdjacentSignals = !!d.ignoreAdjacentSignals;
-    o.magnetizeWirePoints = !!d.magnetizeWirePoints;
     o.showWireLayers = !!d.showWireLayers;
     o.showWireSpeeds = !!d.showWireSpeeds;
   }
@@ -3748,7 +3751,6 @@ function makeDeco(s, x, y, dx, dy) {
   var nd = { gx: x, gy: y, type: s.type, text: s.text, fontSize: s.fontSize, align: s.align, color: s.color, strokeColor: s.strokeColor, isActive: false, toggleState: false, groups: knownGroups(s.groups) };
   if (s.type === 'wire') {
     nd.ignoreAdjacentSignals = !!s.ignoreAdjacentSignals;
-    nd.magnetizeWirePoints = !!s.magnetizeWirePoints;
     nd.showWireLayers = !!s.showWireLayers;
     nd.showWireSpeeds = !!s.showWireSpeeds;
   }
@@ -3791,7 +3793,7 @@ function newDeco(type, gx, gy) {
   var d = { gx: gx, gy: gy, type: type, text: type === 'text' ? 'txt' : null, fontSize: type === 'text' ? textBaseFont : null,
             align: type === 'text' ? 'center' : null, color: null, strokeColor: null, isActive: false, toggleState: false, groups: [] };
   if (type === 'installer') { d.tg = null; d.item = null; }
-  if (type === 'wire') { d.ignoreAdjacentSignals = false; d.magnetizeWirePoints = false; d.showWireLayers = false; d.showWireSpeeds = false; }
+  if (type === 'wire') { d.ignoreAdjacentSignals = false; d.showWireLayers = false; d.showWireSpeeds = false; }
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
@@ -5043,6 +5045,15 @@ arrowDone.addEventListener('click', finishArrowSession);
 
 function setWireObjectProperty(object, property, value) {
   var newVal = !!value;
+  if (property === 'magnetizeWirePoints') {
+    var oldMagnetize = !!wireMagnetizePoints;
+    if (oldMagnetize === newVal) return;
+    wireMagnetizePoints = newVal;
+    pushHistory({ type: 'SET_WIRE_MAGNETIZE', oldVal: oldMagnetize, newVal: newVal,
+      target: object.ax == null ? { gx: object.gx, gy: object.gy } : objCenter(object) });
+    render();
+    return;
+  }
   if (property === 'showWireLayers' || property === 'showWireSpeeds') {
     var displayOldVal = wireDisplayPropertyEnabled(property);
     if (displayOldVal === newVal) return;
@@ -5875,8 +5886,8 @@ function wireMagnetTargetForPoint(point) {
     var distance = Math.hypot(point.gx - deco.gx, point.gy - deco.gy);
     if (distance > 1 + 1e-9) return;
     var exact = distance <= 1e-9;
-    if (!exact && !deco.magnetizeWirePoints) return;
-    if (!nearest || distance < nearest.distance) nearest = { deco: deco, distance: distance, magnetized: !!deco.magnetizeWirePoints };
+    if (!exact && !wireMagnetizePoints) return;
+    if (!nearest || distance < nearest.distance) nearest = { deco: deco, distance: distance, magnetized: !!wireMagnetizePoints };
   });
   return nearest;
 }
@@ -6378,7 +6389,7 @@ function showDeleteFor(hit, cx, cy) {
     ignoreNeighbors.input.style.flexShrink = '0';
     ignoreNeighbors.input.onchange = function () { setWireObjectProperty(wireBlock, 'ignoreAdjacentSignals', ignoreNeighbors.input.checked); };
     wireBlockSettings.appendChild(ignoreNeighbors.el);
-    var magnetizeWirePoints = mkCheck('Примагничивать точки для создания синих стрелок', !!wireBlock.magnetizeWirePoints);
+    var magnetizeWirePoints = mkCheck('Примагничивать точки для создания синих стрелок у всех синих блоков', !!wireMagnetizePoints);
     magnetizeWirePoints.el.style.flexBasis = '100%'; magnetizeWirePoints.el.style.whiteSpace = 'normal';
     magnetizeWirePoints.input.style.flexShrink = '0';
     magnetizeWirePoints.input.onchange = function () { setWireObjectProperty(wireBlock, 'magnetizeWirePoints', magnetizeWirePoints.input.checked); };
@@ -6673,7 +6684,7 @@ const INFO_TEXTS = {
     t: 'Триггеры и действия',
     x: [
       'Кнопка отправляет сигнал при нажатии и удержании. Сигнал идёт к соседним узлам и по синим стрелкам, которые можно начать из меню кнопки или нарисовать между узлами.',
-      'Синий блок провода соединяется с другими узлами синими стрелками. Начните протягивание из меню блока, затем выберите второй узел. Кнопка тоже может быть источником сигнала по стрелке. В параметрах блока можно включить примагничивание точек к центрам проводов. У стрелки можно менять скорость и слой, а параметры отображения показывают номер слоя или скорость.',
+      'Синий блок провода соединяется с другими узлами синими стрелками. Начните протягивание из меню блока, затем выберите второй узел. Кнопка тоже может быть источником сигнала по стрелке. Общая привязка точек к центрам синих блоков включается в параметрах любого такого блока. У стрелки можно менять скорость и слой, а параметры отображения показывают номер слоя или скорость.',
       'Установщик при сигнале ставит предмет в заданную клетку. В «Настройках» выберите клетку и предмет. «Предварительное действие» показывает результат на поле.',
       'Группы блоков управляют группами и родительскими связями. Номер группы начинается с #. В настройках можно выбрать родительскую и подчинённые группы.',
       'Командный блок выполняет сохранённый код при сигнале. Откройте «Настройки», чтобы проверить черновик, посмотреть результат или выполнить код вручную. Инструкция с примерами находится под полем кода.'
@@ -9628,7 +9639,6 @@ function readBuildObject(value, kind, budget, depth = 0) {
   object.type = raw.type;
   if (object.type === 'wire') {
     object.ignoreAdjacentSignals = raw.ignoreAdjacentSignals === true;
-    object.magnetizeWirePoints = raw.magnetizeWirePoints === true;
     object.showWireLayers = raw.showWireLayers === true;
     object.showWireSpeeds = raw.showWireSpeeds === true;
   }
@@ -10209,7 +10219,7 @@ function saveState() {
   if (!saveReady) return;
   try {
     var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont, j: journalEntries,
-      wt: wireCreateTopLayer, wl: wireShowLayers, ws: wireShowSpeeds };
+      wt: wireCreateTopLayer, wl: wireShowLayers, ws: wireShowSpeeds, wm: wireMagnetizePoints };
     points.forEach(function (v) { o.p.push(v); });
     segments.forEach(function (s) {
       var c = Object.assign({}, s);
@@ -10248,6 +10258,8 @@ function loadState() {
       if (typeof o.wt === 'boolean') wireCreateTopLayer = o.wt;
       wireShowLayers = typeof o.wl === 'boolean' ? o.wl : ns.some(function (s) { return s.isWire && s.showWireLayers; }) || Array.from(nd.values()).some(function (d) { return d.type === 'wire' && d.showWireLayers; });
       wireShowSpeeds = typeof o.ws === 'boolean' ? o.ws : ns.some(function (s) { return s.isWire && s.showWireSpeeds; }) || Array.from(nd.values()).some(function (d) { return d.type === 'wire' && d.showWireSpeeds; });
+      wireMagnetizePoints = typeof o.wm === 'boolean' ? o.wm : Array.from(nd.values()).some(function (d) { return d.type === 'wire' && d.magnetizeWirePoints; });
+      nd.forEach(function (d) { if (d.type === 'wire') delete d.magnetizeWirePoints; });
       if (Array.isArray(o.j)) journalEntries = o.j.filter(line => typeof line === 'string').slice(-1000);
       sanitizeGroups();
     }
