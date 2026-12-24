@@ -32,12 +32,13 @@ function buildPairs(list) {
   });
   return m;
 }
-function drawWireOutline(s, color) {
+function drawWireOutline(s, color, targetLayer, strokeWidth) {
   var gm = wireGeom(s.ax, s.ay, s.bx, s.by);
   if (gm.wlen < 3) return;
   var g = mk('g', { transform: 'translate(' + gm.x1 + ',' + gm.y1 + ') rotate(' + gm.ang + ')', 'pointer-events': 'none' });
-  g.appendChild(mk('rect', { x: -5, y: -20, width: gm.wlen + 10, height: 40, rx: 6, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-dasharray': '6 4' }));
-  selectionG.appendChild(g);
+  g.appendChild(mk('rect', { x: -5, y: -20, width: gm.wlen + 10, height: 40, rx: 6, fill: 'none', stroke: color,
+    'stroke-width': strokeWidth || 2, 'stroke-dasharray': '6 4' }));
+  (targetLayer || selectionG).appendChild(g);
 }
 
 function drawOrangeOutline(target) {
@@ -517,7 +518,8 @@ function drawGroupMarks(activeRect, off, hideSel) {
         if (fl.b) { bdx = off.dx; bdy = off.dy; }
       } else if (isInRect(o.gx, o.gy, activeRect)) { adx = bdx = off.dx; ady = bdy = off.dy; }
     }
-    var it = { box: objBox(o, adx, ady, bdx, bdy), a: anchorBox(o, adx, ady, bdx, bdy), isWire: !!o.isWire };
+    var it = { box: objBox(o, adx, ady, bdx, bdy), a: anchorBox(o, adx, ady, bdx, bdy), isWire: !!o.isWire,
+      wire: o.isWire ? { isWire: true, ax: o.ax + adx, ay: o.ay + ady, bx: o.bx + bdx, by: o.by + bdy } : null };
     var k = g.kind + ':' + g.n;
     if (!buckets.has(k)) buckets.set(k, { kind: g.kind, items: [] });
     buckets.get(k).items.push(it);
@@ -527,8 +529,8 @@ function drawGroupMarks(activeRect, off, hideSel) {
   });
   buckets.forEach(function (bk) {
     var left = bk.items.slice().sort(function (p, q) { return p.a.x1 - q.a.x1; });
-    // Wire-to-wire comparisons cannot join group outlines. Keep only the
-    // eligible candidates for wires instead of scanning the entire group.
+    // Wire arrows keep their own tilted outline and never merge into a
+    // rectangular group outline around neighboring objects.
     var nonWireIndices = [];
     left.forEach(function (item, index) { if (!item.isWire) nonWireIndices.push(index); });
     var used = new Array(left.length);
@@ -538,10 +540,10 @@ function drawGroupMarks(activeRect, off, hideSel) {
       var queue = [left[i]], r = Object.assign({}, left[i].box);
       while (queue.length) {
         var c = queue.pop();
-        var candidates = c.isWire ? nonWireIndices : null;
-        var candidateCount = candidates ? candidates.length : left.length;
+        var candidates = c.isWire ? [] : nonWireIndices;
+        var candidateCount = candidates.length;
         for (var ci = 0; ci < candidateCount; ci++) {
-          var j = candidates ? candidates[ci] : ci;
+          var j = candidates[ci];
           var n = left[j];
           if (n.a.x1 > c.a.x2 + 1) break;
           if (used[j]) continue;
@@ -551,6 +553,13 @@ function drawGroupMarks(activeRect, off, hideSel) {
             r.x2 = Math.max(r.x2, n.box.x2); r.y2 = Math.max(r.y2, n.box.y2);
           }
         }
+      }
+      if (left[i].isWire && left[i].wire) {
+        if (bk.kind === 'child') {
+          drawWireOutline(left[i].wire, '#777', labelsG, 4.5);
+          drawWireOutline(left[i].wire, '#fff', labelsG, 2.5);
+        } else drawWireOutline(left[i].wire, GRP_STYLE[bk.kind].line, labelsG, 2.5);
+        continue;
       }
       var attr = { x: r.x1 - 3, y: r.y1 - 3, width: r.x2 - r.x1 + 6, height: r.y2 - r.y1 + 6, rx: 14, ry: 14, fill: 'none', 'stroke-dasharray': '7 5', 'pointer-events': 'none' };
       // белый пунктир на белом поле виден только с серой подложкой

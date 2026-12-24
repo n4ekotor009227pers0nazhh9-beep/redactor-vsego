@@ -295,6 +295,7 @@ function makeTimeStamp() {
 }
 
 function pushHistory(action) {
+  if (action.type === 'DEL' && typeof detachDeletedButtonSignals === 'function') detachDeletedButtonSignals(action);
   undoStack.push(action);
   if (undoStack.length > 100) undoStack.shift();
   redoStack = []; redoLogs = [];

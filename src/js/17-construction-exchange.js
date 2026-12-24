@@ -183,7 +183,7 @@ function readConstruction(source) {
 function makeConstructionCode(area = null) {
   const snapshot = [
     ['точка', [...points.values()].filter(p => !area || isInRect(p.gx, p.gy, area))],
-    ['отрезок', segments.filter(s => !area || segSel(s, area))],
+    ['отрезок', segments.filter(s => !s._detachedSignalRuntime && (!area || segSel(s, area)))],
     ['объект', [...decorations.values()].filter(d => !area || isInRect(d.gx, d.gy, area))]
   ];
   if (!snapshot.some(([, objects]) => objects.length)) throw Error('Нет объектов для экспорта.');

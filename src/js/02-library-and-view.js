@@ -40,6 +40,7 @@ function applyAction(a, mode) {
     a.pt.label = u ? a.label : ''; a.pt.labelGroups = u ? a.groups.slice() : [];
   } else if (a.type === 'DEL') {
     if (u) {
+      clearDetachedButtonSignals(a);
       a.points.forEach(function (pt) { points.set(key(pt.gx, pt.gy), pt); });
       a.segments.forEach(function (s) { segments.push(s); });
       a.decos.forEach(function (d) { decorations.set(key(d.gx, d.gy), d); });
@@ -47,6 +48,7 @@ function applyAction(a, mode) {
       a.points.forEach(function (pt) { points.delete(key(pt.gx, pt.gy)); });
       a.segments.forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
       a.decos.forEach(function (d) { decorations.delete(key(d.gx, d.gy)); });
+      detachDeletedButtonSignals(a);
     }
   } else if (a.type === 'MOVE') {
     var mult = u ? -1 : 1;
@@ -441,6 +443,66 @@ function mergeRanges(r) {
 }
 
 var activeSignalCacheSignature = null, activeSignalCacheUntil = 0;
+var detachedButtonSignals = [];
+function detachDeletedButtonSignals(action) {
+  if (!action || action.type !== 'DEL') return;
+  action.detachedButtonSignals = [];
+  var now = performance.now(), removedSegments = action.segments || [];
+  (action.decos || []).forEach(function (button) {
+    if (!button || button.type !== 'button') return;
+    var on = !!(button.toggleState || button.pulse);
+    if (on) {
+      if (button._on == null || button._off != null) button._on = now;
+      button._off = null;
+    } else if (button._on != null && button._off == null) button._off = now;
+    if (button._on == null) return;
+    var source = Object.assign({}, button);
+    source.oid = ensureOid(button);
+    source.toggleState = false;
+    source._pt = null;
+    source._detachedSignalOrigin = button;
+    var outgoing = removedSegments.filter(function (segment) {
+      return segment && segment.isWire && segment.ax === button.gx && segment.ay === button.gy;
+    });
+    var record = { source: source, segments: outgoing.slice(), finished: false };
+    source._detachedSignalRecord = record;
+    action.detachedButtonSignals.push(record);
+    detachedButtonSignals.push(record);
+    outgoing.forEach(function (segment) {
+      segment._detachedSignalRuntime = true;
+      if (!segments.includes(segment)) segments.push(segment);
+    });
+  });
+  if (action.detachedButtonSignals.length) activeSignalCacheSignature = null;
+}
+function clearDetachedButtonSignals(action) {
+  var records = action && Array.isArray(action.detachedButtonSignals) ? action.detachedButtonSignals : [];
+  if (!records.length) { if (action) action.detachedButtonSignals = []; return; }
+  var removed = new Set(records), ownedSegments = new Set(), retainedSegments = new Set();
+  records.forEach(function (record) { record.finished = true; record.segments.forEach(function (segment) { ownedSegments.add(segment); }); });
+  detachedButtonSignals.forEach(function (record) {
+    if (removed.has(record)) return;
+    record.segments.forEach(function (segment) { retainedSegments.add(segment); });
+  });
+  detachedButtonSignals = detachedButtonSignals.filter(function (record) { return !removed.has(record); });
+  ownedSegments.forEach(function (segment) { if (!retainedSegments.has(segment)) delete segment._detachedSignalRuntime; });
+  segments = segments.filter(function (segment) { return !ownedSegments.has(segment) || retainedSegments.has(segment); });
+  action.detachedButtonSignals = [];
+  activeSignalCacheSignature = null;
+}
+function finishDetachedButtonSignal(record) {
+  if (!record || record.finished) return;
+  record.finished = true;
+  detachedButtonSignals = detachedButtonSignals.filter(function (item) { return item !== record; });
+  var retainedSegments = new Set();
+  detachedButtonSignals.forEach(function (item) { item.segments.forEach(function (segment) { retainedSegments.add(segment); }); });
+  record.segments.forEach(function (segment) { if (!retainedSegments.has(segment)) delete segment._detachedSignalRuntime; });
+  segments = segments.filter(function (segment) { return !record.segments.includes(segment) || retainedSegments.has(segment); });
+  if (record.source && record.source._detachedSignalOrigin) {
+    record.source._detachedSignalOrigin._on = null;
+    record.source._detachedSignalOrigin._off = null;
+  }
+}
 function setInverterTemporaryMode(dec, enabled) {
   if (!dec || dec.type !== 'inverter') return;
   dec.temporaryInversion = !!enabled;
@@ -460,7 +522,7 @@ function setInverterLinkMode(dec, enabled) {
 }
 
 function recomputeActive() {
-  var now = performance.now(), inverters = [], memories = [], signature = [];
+  var now = performance.now(), inverters = [], memories = [], buttonSources = [], signature = [];
   // Состояние кнопок и краткий ключ сети проверяются перед тяжёлым поиском.
   // Когда сигнал уже установился, обычный перерендер интерфейса не должен
   // повторно обходить все маршруты и циклы от постоянно включённых инверторов.
@@ -477,6 +539,7 @@ function recomputeActive() {
       if (on) { if (d._on == null || d._off != null) { d._on = now; d._off = null; } }
       else if (d._on != null && d._off == null) d._off = now;
       d.isActive = on;
+      buttonSources.push(d);
       signature.push('b:' + key(d.gx, d.gy) + ':' + on + ':' + d._on + ':' + d._off);
     } else if (isNode(d.type)) {
       if (d.type === 'inverter') {
@@ -500,6 +563,17 @@ function recomputeActive() {
         signature.push('m:' + memoryPosition + ':' + d.memoryCharge + ':' + d._memoryPendingSends + ':' + d._memoryNextSendAt);
       } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy) + (d.type === 'wire' ? ':' + !!d.ignoreAdjacentSignals : ''));
     }
+  });
+  detachedButtonSignals.forEach(function (record) {
+    if (!record || record.finished || !record.source) return;
+    var d = record.source;
+    if (d._detachedSignalOrigin) d.pulse = !!d._detachedSignalOrigin.pulse;
+    var on = !!d.pulse;
+    if (on) { if (d._on == null || d._off != null) { d._on = now; d._off = null; } }
+    else if (d._on != null && d._off == null) d._off = now;
+    d.isActive = on;
+    buttonSources.push(d);
+    signature.push('bd:' + ensureOid(d) + ':' + key(d.gx, d.gy) + ':' + on + ':' + d._on + ':' + d._off);
   });
   var signalSignature = signature.join('|');
   var temporaryDeadlineReached = inverters.some(function (d) {
@@ -659,9 +733,12 @@ function recomputeActive() {
     });
     if (heap.length && now + 100 > animUntil) animUntil = now + 100;
     iv.forEach(function (list) { list.forEach(function (x) { if (x[1] > endT) endT = x[1]; }); });
-    if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) { b._on = null; b._off = null; }
+    if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) {
+      b._on = null; b._off = null;
+      if (b._detachedSignalRecord) finishDetachedButtonSignal(b._detachedSignalRecord);
+    }
   }
-  decorations.forEach(function (b) {
+  buttonSources.forEach(function (b) {
     if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, null);
   });
   inverters.forEach(function (d) {

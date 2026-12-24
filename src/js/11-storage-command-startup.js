@@ -10,6 +10,7 @@ function saveState() {
       wt: wireCreateTopLayer, wl: wireShowLayers, ws: wireShowSpeeds, wm: wireMagnetizePoints };
     points.forEach(function (v) { o.p.push(v); });
     segments.forEach(function (s) {
+      if (s._detachedSignalRuntime) return;
       var c = Object.assign({}, s);
       clearSignalRuntime(c, segmentSignalRuntime);
       o.s.push(c);
