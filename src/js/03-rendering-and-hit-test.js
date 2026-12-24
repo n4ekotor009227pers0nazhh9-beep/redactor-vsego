@@ -201,7 +201,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     magnetGraphic.appendChild(mk('rect', { x: 10, y: -25, width: 13, height: 8, rx: 1, fill: '#e6e9eb', stroke: col.stroke, 'stroke-width': 2 }));
     g.appendChild(magnetGraphic);
   } else if (t === 'drill') {
-    const drillGraphic = mk('g', { transform: 'translate(-24,-22)' });
+    const drillGraphic = mk('g', { transform: 'scale(1.13) translate(-24,-22)' });
     drillGraphic.appendChild(mk("path", {"d": "M24 2L41 36Q24 41 7 36Z", "fill": col.fill, "stroke": col.stroke, "stroke-width": 2, "stroke-linejoin": "round"}));
     drillGraphic.appendChild(mk("path", {"d": "M24 3L24 38Q14 38 8 36Z", "fill": "#dce1e4"}));
     drillGraphic.appendChild(mk("path", {"d": "M24 3L40 36Q34 38 28 38Z", "fill": "#89949c"}));
