@@ -3020,7 +3020,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     const magnetOuter = 'M -22 -21 H -11 V 0 C -11 6 -6 11 0 11 C 6 11 11 6 11 0 V -21 H 22 V 0 C 22 13 13 22 0 22 C -13 22 -22 13 -22 0 Z';
     const magnetLeft = 'M -22 -21 H -11 V 0 C -11 6 -6 11 0 11 V 22 C -13 22 -22 13 -22 0 Z';
     const magnetRight = 'M 11 -21 H 22 V 0 C 22 13 13 22 0 22 V 11 C 6 11 11 6 11 0 Z';
-    const magnetGraphic = mk('g', { transform: 'translate(0,1.125) scale(.9)' });
+    const magnetGraphic = mk('g', { transform: 'translate(0,.1125) scale(.9)' });
     magnetGraphic.appendChild(mk('path', { d: magnetLeft, fill: unifiedColor ? col.fill : '#4054c8' }));
     magnetGraphic.appendChild(mk('path', { d: magnetRight, fill: unifiedColor ? col.fill : '#e62635' }));
     magnetGraphic.appendChild(mk('path', { d: magnetOuter, fill: 'none', stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
