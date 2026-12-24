@@ -7,7 +7,7 @@ function saveState() {
   if (!saveReady) return;
   try {
     var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont, j: journalEntries,
-      wt: wireCreateTopLayer, wl: wireShowLayers, ws: wireShowSpeeds };
+      wt: wireCreateTopLayer, wl: wireShowLayers, ws: wireShowSpeeds, wm: wireMagnetizePoints };
     points.forEach(function (v) { o.p.push(v); });
     segments.forEach(function (s) {
       var c = Object.assign({}, s);
@@ -46,6 +46,8 @@ function loadState() {
       if (typeof o.wt === 'boolean') wireCreateTopLayer = o.wt;
       wireShowLayers = typeof o.wl === 'boolean' ? o.wl : ns.some(function (s) { return s.isWire && s.showWireLayers; }) || Array.from(nd.values()).some(function (d) { return d.type === 'wire' && d.showWireLayers; });
       wireShowSpeeds = typeof o.ws === 'boolean' ? o.ws : ns.some(function (s) { return s.isWire && s.showWireSpeeds; }) || Array.from(nd.values()).some(function (d) { return d.type === 'wire' && d.showWireSpeeds; });
+      wireMagnetizePoints = typeof o.wm === 'boolean' ? o.wm : Array.from(nd.values()).some(function (d) { return d.type === 'wire' && d.magnetizeWirePoints; });
+      nd.forEach(function (d) { if (d.type === 'wire') delete d.magnetizeWirePoints; });
       if (Array.isArray(o.j)) journalEntries = o.j.filter(line => typeof line === 'string').slice(-1000);
       sanitizeGroups();
     }

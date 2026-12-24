@@ -118,6 +118,8 @@ function applyAction(a, mode) {
   } else if (a.type === 'SET_WIRE_DISPLAY') {
     if (a.property === 'showWireLayers') wireShowLayers = u ? a.oldVal : a.newVal;
     else if (a.property === 'showWireSpeeds') wireShowSpeeds = u ? a.oldVal : a.newVal;
+  } else if (a.type === 'SET_WIRE_MAGNETIZE') {
+    wireMagnetizePoints = u ? a.oldVal : a.newVal;
   } else if (a.type === 'RESET_WIRE_DISPLAYS') {
     a.changes.forEach(function (c) { c.object[c.property] = u ? c.oldVal : false; });
     wireShowLayers = u ? a.oldShowWireLayers : false;

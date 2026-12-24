@@ -114,6 +114,7 @@ var instFirst = true;       // при первом кадре установщи
 var showGrpBadges = true;   // значки членства в группах на поле
 var wireCreateTopLayer = true;
 var wireShowLayers = false, wireShowSpeeds = false;
+var wireMagnetizePoints = false;
 
 /* ===== РЕЕСТР ГРУПП ОБЪЕКТОВ =====
    groupReg: номер группы -> { parent }. У любого объекта есть obj.groups - номера его групп.
@@ -268,6 +269,7 @@ function describeAction(a) {
   else if (T === 'SET_WIRE_LAYER') { m = 'Изменён слой синей стрелки провода: ' + a.newVal; c = '#8e24aa'; }
   else if (T === 'SET_WIRE_PROPERTY') { m = 'Изменены параметры синего провода'; c = '#173f70'; }
   else if (T === 'SET_WIRE_DISPLAY') { m = (a.newVal ? 'Включено' : 'Выключено') + ' отображение ' + (a.property === 'showWireLayers' ? 'слоёв синих стрелок' : 'скорости синих стрелок'); c = '#173f70'; }
+  else if (T === 'SET_WIRE_MAGNETIZE') { m = (a.newVal ? 'Включено' : 'Выключено') + ' примагничивание точек для синих стрелок'; c = '#173f70'; }
   else if (T === 'RESET_WIRE_DISPLAYS') { m = 'Отключены отображения синих проводов'; c = '#555'; }
   else if (T === 'CREATE_TEMPLATE') { m = 'Создан свой объект'; c = '#fb8c00'; }
   else if (T === 'COPY_TEMPLATE') { m = 'Скопирован свой объект'; c = '#2196f3'; }

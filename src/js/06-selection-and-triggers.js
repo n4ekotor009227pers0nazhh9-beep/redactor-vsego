@@ -328,6 +328,15 @@ arrowDone.addEventListener('click', finishArrowSession);
 
 function setWireObjectProperty(object, property, value) {
   var newVal = !!value;
+  if (property === 'magnetizeWirePoints') {
+    var oldMagnetize = !!wireMagnetizePoints;
+    if (oldMagnetize === newVal) return;
+    wireMagnetizePoints = newVal;
+    pushHistory({ type: 'SET_WIRE_MAGNETIZE', oldVal: oldMagnetize, newVal: newVal,
+      target: object.ax == null ? { gx: object.gx, gy: object.gy } : objCenter(object) });
+    render();
+    return;
+  }
   if (property === 'showWireLayers' || property === 'showWireSpeeds') {
     var displayOldVal = wireDisplayPropertyEnabled(property);
     if (displayOldVal === newVal) return;

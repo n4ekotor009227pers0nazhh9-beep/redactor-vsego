@@ -6,8 +6,8 @@ function wireMagnetTargetForPoint(point) {
     var distance = Math.hypot(point.gx - deco.gx, point.gy - deco.gy);
     if (distance > 1 + 1e-9) return;
     var exact = distance <= 1e-9;
-    if (!exact && !deco.magnetizeWirePoints) return;
-    if (!nearest || distance < nearest.distance) nearest = { deco: deco, distance: distance, magnetized: !!deco.magnetizeWirePoints };
+    if (!exact && !wireMagnetizePoints) return;
+    if (!nearest || distance < nearest.distance) nearest = { deco: deco, distance: distance, magnetized: !!wireMagnetizePoints };
   });
   return nearest;
 }
@@ -509,7 +509,7 @@ function showDeleteFor(hit, cx, cy) {
     ignoreNeighbors.input.style.flexShrink = '0';
     ignoreNeighbors.input.onchange = function () { setWireObjectProperty(wireBlock, 'ignoreAdjacentSignals', ignoreNeighbors.input.checked); };
     wireBlockSettings.appendChild(ignoreNeighbors.el);
-    var magnetizeWirePoints = mkCheck('Примагничивать точки для создания синих стрелок', !!wireBlock.magnetizeWirePoints);
+    var magnetizeWirePoints = mkCheck('Примагничивать точки для создания синих стрелок у всех синих блоков', !!wireMagnetizePoints);
     magnetizeWirePoints.el.style.flexBasis = '100%'; magnetizeWirePoints.el.style.whiteSpace = 'normal';
     magnetizeWirePoints.input.style.flexShrink = '0';
     magnetizeWirePoints.input.onchange = function () { setWireObjectProperty(wireBlock, 'magnetizeWirePoints', magnetizeWirePoints.input.checked); };
