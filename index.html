@@ -1913,6 +1913,7 @@ function makeTimeStamp() {
 }
 
 function pushHistory(action) {
+  if (action.type === 'DEL' && typeof detachDeletedButtonSignals === 'function') detachDeletedButtonSignals(action);
   undoStack.push(action);
   if (undoStack.length > 100) undoStack.shift();
   redoStack = []; redoLogs = [];
@@ -2042,6 +2043,7 @@ function applyAction(a, mode) {
     a.pt.label = u ? a.label : ''; a.pt.labelGroups = u ? a.groups.slice() : [];
   } else if (a.type === 'DEL') {
     if (u) {
+      clearDetachedButtonSignals(a);
       a.points.forEach(function (pt) { points.set(key(pt.gx, pt.gy), pt); });
       a.segments.forEach(function (s) { segments.push(s); });
       a.decos.forEach(function (d) { decorations.set(key(d.gx, d.gy), d); });
@@ -2049,6 +2051,7 @@ function applyAction(a, mode) {
       a.points.forEach(function (pt) { points.delete(key(pt.gx, pt.gy)); });
       a.segments.forEach(function (s) { segments = segments.filter(function (x) { return x !== s; }); });
       a.decos.forEach(function (d) { decorations.delete(key(d.gx, d.gy)); });
+      detachDeletedButtonSignals(a);
     }
   } else if (a.type === 'MOVE') {
     var mult = u ? -1 : 1;
@@ -2443,6 +2446,66 @@ function mergeRanges(r) {
 }
 
 var activeSignalCacheSignature = null, activeSignalCacheUntil = 0;
+var detachedButtonSignals = [];
+function detachDeletedButtonSignals(action) {
+  if (!action || action.type !== 'DEL') return;
+  action.detachedButtonSignals = [];
+  var now = performance.now(), removedSegments = action.segments || [];
+  (action.decos || []).forEach(function (button) {
+    if (!button || button.type !== 'button') return;
+    var on = !!(button.toggleState || button.pulse);
+    if (on) {
+      if (button._on == null || button._off != null) button._on = now;
+      button._off = null;
+    } else if (button._on != null && button._off == null) button._off = now;
+    if (button._on == null) return;
+    var source = Object.assign({}, button);
+    source.oid = ensureOid(button);
+    source.toggleState = false;
+    source._pt = null;
+    source._detachedSignalOrigin = button;
+    var outgoing = removedSegments.filter(function (segment) {
+      return segment && segment.isWire && segment.ax === button.gx && segment.ay === button.gy;
+    });
+    var record = { source: source, segments: outgoing.slice(), finished: false };
+    source._detachedSignalRecord = record;
+    action.detachedButtonSignals.push(record);
+    detachedButtonSignals.push(record);
+    outgoing.forEach(function (segment) {
+      segment._detachedSignalRuntime = true;
+      if (!segments.includes(segment)) segments.push(segment);
+    });
+  });
+  if (action.detachedButtonSignals.length) activeSignalCacheSignature = null;
+}
+function clearDetachedButtonSignals(action) {
+  var records = action && Array.isArray(action.detachedButtonSignals) ? action.detachedButtonSignals : [];
+  if (!records.length) { if (action) action.detachedButtonSignals = []; return; }
+  var removed = new Set(records), ownedSegments = new Set(), retainedSegments = new Set();
+  records.forEach(function (record) { record.finished = true; record.segments.forEach(function (segment) { ownedSegments.add(segment); }); });
+  detachedButtonSignals.forEach(function (record) {
+    if (removed.has(record)) return;
+    record.segments.forEach(function (segment) { retainedSegments.add(segment); });
+  });
+  detachedButtonSignals = detachedButtonSignals.filter(function (record) { return !removed.has(record); });
+  ownedSegments.forEach(function (segment) { if (!retainedSegments.has(segment)) delete segment._detachedSignalRuntime; });
+  segments = segments.filter(function (segment) { return !ownedSegments.has(segment) || retainedSegments.has(segment); });
+  action.detachedButtonSignals = [];
+  activeSignalCacheSignature = null;
+}
+function finishDetachedButtonSignal(record) {
+  if (!record || record.finished) return;
+  record.finished = true;
+  detachedButtonSignals = detachedButtonSignals.filter(function (item) { return item !== record; });
+  var retainedSegments = new Set();
+  detachedButtonSignals.forEach(function (item) { item.segments.forEach(function (segment) { retainedSegments.add(segment); }); });
+  record.segments.forEach(function (segment) { if (!retainedSegments.has(segment)) delete segment._detachedSignalRuntime; });
+  segments = segments.filter(function (segment) { return !record.segments.includes(segment) || retainedSegments.has(segment); });
+  if (record.source && record.source._detachedSignalOrigin) {
+    record.source._detachedSignalOrigin._on = null;
+    record.source._detachedSignalOrigin._off = null;
+  }
+}
 function setInverterTemporaryMode(dec, enabled) {
   if (!dec || dec.type !== 'inverter') return;
   dec.temporaryInversion = !!enabled;
@@ -2462,7 +2525,7 @@ function setInverterLinkMode(dec, enabled) {
 }
 
 function recomputeActive() {
-  var now = performance.now(), inverters = [], memories = [], signature = [];
+  var now = performance.now(), inverters = [], memories = [], buttonSources = [], signature = [];
   // Состояние кнопок и краткий ключ сети проверяются перед тяжёлым поиском.
   // Когда сигнал уже установился, обычный перерендер интерфейса не должен
   // повторно обходить все маршруты и циклы от постоянно включённых инверторов.
@@ -2479,6 +2542,7 @@ function recomputeActive() {
       if (on) { if (d._on == null || d._off != null) { d._on = now; d._off = null; } }
       else if (d._on != null && d._off == null) d._off = now;
       d.isActive = on;
+      buttonSources.push(d);
       signature.push('b:' + key(d.gx, d.gy) + ':' + on + ':' + d._on + ':' + d._off);
     } else if (isNode(d.type)) {
       if (d.type === 'inverter') {
@@ -2502,6 +2566,17 @@ function recomputeActive() {
         signature.push('m:' + memoryPosition + ':' + d.memoryCharge + ':' + d._memoryPendingSends + ':' + d._memoryNextSendAt);
       } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy) + (d.type === 'wire' ? ':' + !!d.ignoreAdjacentSignals : ''));
     }
+  });
+  detachedButtonSignals.forEach(function (record) {
+    if (!record || record.finished || !record.source) return;
+    var d = record.source;
+    if (d._detachedSignalOrigin) d.pulse = !!d._detachedSignalOrigin.pulse;
+    var on = !!d.pulse;
+    if (on) { if (d._on == null || d._off != null) { d._on = now; d._off = null; } }
+    else if (d._on != null && d._off == null) d._off = now;
+    d.isActive = on;
+    buttonSources.push(d);
+    signature.push('bd:' + ensureOid(d) + ':' + key(d.gx, d.gy) + ':' + on + ':' + d._on + ':' + d._off);
   });
   var signalSignature = signature.join('|');
   var temporaryDeadlineReached = inverters.some(function (d) {
@@ -2661,9 +2736,12 @@ function recomputeActive() {
     });
     if (heap.length && now + 100 > animUntil) animUntil = now + 100;
     iv.forEach(function (list) { list.forEach(function (x) { if (x[1] > endT) endT = x[1]; }); });
-    if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) { b._on = null; b._off = null; }
+    if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) {
+      b._on = null; b._off = null;
+      if (b._detachedSignalRecord) finishDetachedButtonSignal(b._detachedSignalRecord);
+    }
   }
-  decorations.forEach(function (b) {
+  buttonSources.forEach(function (b) {
     if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, null);
   });
   inverters.forEach(function (d) {
@@ -2931,12 +3009,13 @@ function buildPairs(list) {
   });
   return m;
 }
-function drawWireOutline(s, color) {
+function drawWireOutline(s, color, targetLayer, strokeWidth) {
   var gm = wireGeom(s.ax, s.ay, s.bx, s.by);
   if (gm.wlen < 3) return;
   var g = mk('g', { transform: 'translate(' + gm.x1 + ',' + gm.y1 + ') rotate(' + gm.ang + ')', 'pointer-events': 'none' });
-  g.appendChild(mk('rect', { x: -5, y: -20, width: gm.wlen + 10, height: 40, rx: 6, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-dasharray': '6 4' }));
-  selectionG.appendChild(g);
+  g.appendChild(mk('rect', { x: -5, y: -20, width: gm.wlen + 10, height: 40, rx: 6, fill: 'none', stroke: color,
+    'stroke-width': strokeWidth || 2, 'stroke-dasharray': '6 4' }));
+  (targetLayer || selectionG).appendChild(g);
 }
 
 function drawOrangeOutline(target) {
@@ -3416,7 +3495,8 @@ function drawGroupMarks(activeRect, off, hideSel) {
         if (fl.b) { bdx = off.dx; bdy = off.dy; }
       } else if (isInRect(o.gx, o.gy, activeRect)) { adx = bdx = off.dx; ady = bdy = off.dy; }
     }
-    var it = { box: objBox(o, adx, ady, bdx, bdy), a: anchorBox(o, adx, ady, bdx, bdy), isWire: !!o.isWire };
+    var it = { box: objBox(o, adx, ady, bdx, bdy), a: anchorBox(o, adx, ady, bdx, bdy), isWire: !!o.isWire,
+      wire: o.isWire ? { isWire: true, ax: o.ax + adx, ay: o.ay + ady, bx: o.bx + bdx, by: o.by + bdy } : null };
     var k = g.kind + ':' + g.n;
     if (!buckets.has(k)) buckets.set(k, { kind: g.kind, items: [] });
     buckets.get(k).items.push(it);
@@ -3426,8 +3506,8 @@ function drawGroupMarks(activeRect, off, hideSel) {
   });
   buckets.forEach(function (bk) {
     var left = bk.items.slice().sort(function (p, q) { return p.a.x1 - q.a.x1; });
-    // Wire-to-wire comparisons cannot join group outlines. Keep only the
-    // eligible candidates for wires instead of scanning the entire group.
+    // Wire arrows keep their own tilted outline and never merge into a
+    // rectangular group outline around neighboring objects.
     var nonWireIndices = [];
     left.forEach(function (item, index) { if (!item.isWire) nonWireIndices.push(index); });
     var used = new Array(left.length);
@@ -3437,10 +3517,10 @@ function drawGroupMarks(activeRect, off, hideSel) {
       var queue = [left[i]], r = Object.assign({}, left[i].box);
       while (queue.length) {
         var c = queue.pop();
-        var candidates = c.isWire ? nonWireIndices : null;
-        var candidateCount = candidates ? candidates.length : left.length;
+        var candidates = c.isWire ? [] : nonWireIndices;
+        var candidateCount = candidates.length;
         for (var ci = 0; ci < candidateCount; ci++) {
-          var j = candidates ? candidates[ci] : ci;
+          var j = candidates[ci];
           var n = left[j];
           if (n.a.x1 > c.a.x2 + 1) break;
           if (used[j]) continue;
@@ -3450,6 +3530,13 @@ function drawGroupMarks(activeRect, off, hideSel) {
             r.x2 = Math.max(r.x2, n.box.x2); r.y2 = Math.max(r.y2, n.box.y2);
           }
         }
+      }
+      if (left[i].isWire && left[i].wire) {
+        if (bk.kind === 'child') {
+          drawWireOutline(left[i].wire, '#777', labelsG, 4.5);
+          drawWireOutline(left[i].wire, '#fff', labelsG, 2.5);
+        } else drawWireOutline(left[i].wire, GRP_STYLE[bk.kind].line, labelsG, 2.5);
+        continue;
       }
       var attr = { x: r.x1 - 3, y: r.y1 - 3, width: r.x2 - r.x1 + 6, height: r.y2 - r.y1 + 6, rx: 14, ry: 14, fill: 'none', 'stroke-dasharray': '7 5', 'pointer-events': 'none' };
       // белый пунктир на белом поле виден только с серой подложкой
@@ -4746,7 +4833,7 @@ function copySelected() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
   points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ rotation: pt.rotation, gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, layer: s.isWire ? wireLayerOf(s) : undefined, showWireLayers: !!s.showWireLayers, showWireSpeeds: !!s.showWireSpeeds, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, groups: (s.groups || []).slice() }); });
+  segments.forEach(function (s) { if (s._detachedSignalRuntime || !segSel(s, sel)) return; cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, layer: s.isWire ? wireLayerOf(s) : undefined, showWireLayers: !!s.showWireLayers, showWireSpeeds: !!s.showWireSpeeds, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (!cP.length && !cS.length && !cD.length) return;
   var step = cD.some(function (d) { return CELL_TYPES.indexOf(d.type) !== -1; }) ? 1 : 0.5;
@@ -9741,7 +9828,7 @@ function readConstruction(source) {
 function makeConstructionCode(area = null) {
   const snapshot = [
     ['точка', [...points.values()].filter(p => !area || isInRect(p.gx, p.gy, area))],
-    ['отрезок', segments.filter(s => !area || segSel(s, area))],
+    ['отрезок', segments.filter(s => !s._detachedSignalRuntime && (!area || segSel(s, area)))],
     ['объект', [...decorations.values()].filter(d => !area || isInRect(d.gx, d.gy, area))]
   ];
   if (!snapshot.some(([, objects]) => objects.length)) throw Error('Нет объектов для экспорта.');
@@ -10222,6 +10309,7 @@ function saveState() {
       wt: wireCreateTopLayer, wl: wireShowLayers, ws: wireShowSpeeds, wm: wireMagnetizePoints };
     points.forEach(function (v) { o.p.push(v); });
     segments.forEach(function (s) {
+      if (s._detachedSignalRuntime) return;
       var c = Object.assign({}, s);
       clearSignalRuntime(c, segmentSignalRuntime);
       o.s.push(c);
