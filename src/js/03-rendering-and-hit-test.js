@@ -219,8 +219,20 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'piston') {
     const pistonOverride = !!(dec.color || selected || opts.forceColor), pistonWood = pistonOverride ? col.fill : '#b9824b';
     g.appendChild(mk('rect', { x: -22.5, y: -22.5, width: 33.75, height: 45, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    g.appendChild(mk('path', { d: 'M-19-18 -9-19 -5-14 -8-8 -18-9 -20-13Z M-3-19 6-18 8-11 3-7 -4-10Z M-18-6 -9-5 -7 2 -13 7 -20 3Z M-5-5 5-6 8 1 4 7 -5 5 -8 0Z M-19 9 -12 8 -7 14 -10 19 -19 18Z M-5 9 5 10 8 17 2 20 -6 18 -8 14Z', fill: pistonOverride ? col.stroke : '#687176' }));
-    g.appendChild(mk('path', { d: 'M-18-16 -10-17 -7-14 M-2-16 4-15 5-12 M-17-3 -11-2 M-3-2 3-3 5 1 M-17 12 -13 11 -10 14 M-3 12 3 13 5 17', fill: 'none', stroke: '#c0c4c6', 'stroke-width': 1.5 }));
+    // Fixed irregular masonry: stable during redraw, with warm and cool gray facets.
+    g.appendChild(mk('path', { d: "M-19-19 -12-20 -8-16 -10-10 -18-11 -20-15Z", fill: pistonOverride ? col.stroke : '#73828b' }));
+    g.appendChild(mk('path', { d: "M-7-19 1-20 4-16 0-11 -7-12 -9-15Z", fill: pistonOverride ? col.stroke : '#a6aaa5' }));
+    g.appendChild(mk('path', { d: "M5-19 8-18 8-9 4-7 1-11 5-15Z", fill: pistonOverride ? col.stroke : '#626f78' }));
+    g.appendChild(mk('path', { d: "M-18-9 -11-8 -8-3 -12 2 -19 0 -20-5Z", fill: pistonOverride ? col.stroke : '#949b9c' }));
+    g.appendChild(mk('path', { d: "M-7-10 0-9 3-5 1 1 -4 5 -10 1 -7-3Z", fill: pistonOverride ? col.stroke : '#667780' }));
+    g.appendChild(mk('path', { d: "M5-6 8-7 8 3 4 7 0 5 3 0Z", fill: pistonOverride ? col.stroke : '#b0ada3' }));
+    g.appendChild(mk('path', { d: "M-19 3 -13 4 -11 9 -15 12 -20 9Z", fill: pistonOverride ? col.stroke : '#66737a' }));
+    g.appendChild(mk('path', { d: "M-9 4 -4 7 2 7 4 12 -1 16 -9 13 -12 8Z", fill: pistonOverride ? col.stroke : '#858f88' }));
+    g.appendChild(mk('path', { d: "M-19 13 -14 14 -11 18 -13 20 -20 19Z", fill: pistonOverride ? col.stroke : '#a5aaa9' }));
+    g.appendChild(mk('path', { d: "M-10 15 -2 18 2 16 7 17 8 20 -9 20Z", fill: pistonOverride ? col.stroke : '#6e7b85' }));
+    g.appendChild(mk('path', { d: "M6 9 8 7 8 15 4 15 3 13Z", fill: pistonOverride ? col.stroke : '#90999f' }));
+    g.appendChild(mk('path', { d: 'M-19-19 -12-20 -8-16 -12-17 -18-16Z M-7-19 1-20 4-16 0-17 -6-16Z M-18-9 -11-8 -8-3 -13-5 -18-5Z M-7-10 0-9 3-5 -1-6 -6-6Z M-9 4 -4 7 2 7 4 12 0 10 -5 10Z M-19 13 -14 14 -11 18 -15 17 -19 17Z', fill: pistonOverride ? col.fill : '#d1d6d3', opacity: .65 }));
+    g.appendChild(mk('path', { d: 'M-10-10 -18-11 -20-15 -17-13 -11-13Z M1 1 -4 5 -10 1 -5 2Z M8 3 4 7 0 5 4 4Z M-11 9 -15 12 -20 9 -16 10Z M4 12 -1 16 -9 13 -2 13Z M-9 20 8 20 7 17 4 19Z', fill: pistonOverride ? col.stroke : '#485960', opacity: .55 }));
     g.appendChild(mk('rect', { x: 11.25, y: -22.5, width: 11.25, height: 45, rx: 2, fill: pistonWood, stroke: '#59432c', 'stroke-width': 3 }));
     g.appendChild(mk('path', { d: 'M 14 -18 V 18 M 20 -18 V 18', fill: 'none', stroke: '#d3a36e', 'stroke-width': 1.2 }));
     g.appendChild(mk('path', { d: 'M 14 -15 H 20 V -12 H 14 Z M 14 -1 H 20 V 2 H 14 Z M 14 12 H 20 V 15 H 14 Z', fill: '#c5ccd0', stroke: '#59636a', 'stroke-width': 1 }));
