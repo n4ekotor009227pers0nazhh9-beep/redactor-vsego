@@ -72,6 +72,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .deco-btn[data-deco="button"], .deco-btn[data-deco="wire"] { background: #bbdefb; }
 .deco-btn[data-deco="inverter"] { background: #bbdefb; }
 .deco-btn[data-deco="memory"] { background: #bbdefb; }
+.deco-btn[data-deco="magnet"], .deco-btn[data-deco="drill"], .deco-btn[data-deco="piston"], .deco-btn[data-deco="slime"] { background: #ffe0b2; }
 .deco-btn[data-deco="installer"], .deco-btn[data-deco="group"], .deco-btn[data-deco="command"] { background: #c8e6c9; }
 .deco-btn[data-deco="world"] { background: #c8e6c9; }
 .deco-btn[data-action="select"] { background: #2196f3; }
@@ -1103,6 +1104,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <button class="deco-btn" data-deco="wire" aria-label="Провод"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#2196f3" stroke="#0d47a1" stroke-width="4"/></svg></button>
     <button class="deco-btn" data-deco="inverter" aria-label="Инвертирующий блок"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#fb8c00" stroke="#a64b00" stroke-width="4"/><text x="20" y="21" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="600" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" font-family="Arial, sans-serif">!</text></svg></button>
     <button class="deco-btn" data-deco="memory" aria-label="Блок памяти"><svg viewBox="0 0 40 40" style="width:86%;height:86%"><rect x="3" y="3" width="34" height="34" rx="2" fill="#4caf50" stroke="#1b5e20" stroke-width="4"/><text x="20" y="21" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="600" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" font-family="Arial, sans-serif">0</text></svg></button>
+    <button class="deco-btn" data-deco="magnet" aria-label="Магнит"><svg viewBox="0 0 48 48"><path d="M13 13v11c0 15 22 15 22 0V13" fill="none" stroke="#30384b" stroke-width="15" stroke-linecap="square"/><path d="M13 13v11c0 8 4 11 11 12" fill="none" stroke="#4054c8" stroke-width="11" stroke-linecap="square"/><path d="M24 36c7-1 11-5 11-12V13" fill="none" stroke="#e62635" stroke-width="11" stroke-linecap="square"/><path d="M6 6h14v9H6zM28 6h14v9H28z" fill="#e6e6e6" stroke="#30384b" stroke-width="2"/></svg></button>
+    <button class="deco-btn" data-deco="drill" aria-label="Бур"><svg viewBox="0 0 48 48"><path d="M24 4 43 42H5Z" fill="#a86536" stroke="#603b27" stroke-width="3" stroke-linejoin="round"/><path d="m14 29 18-18M18 37l18-18M27 41l9-9" fill="none" stroke="#ed873a" stroke-width="4" stroke-linecap="round"/><path d="M17 20 24 6l7 14" fill="#c5844c" opacity=".65"/></svg></button>
+    <button class="deco-btn" data-deco="piston" aria-label="Поршень"><svg viewBox="0 0 48 48"><rect x="4" y="8" width="25" height="32" rx="2" fill="#a87343" stroke="#56391f" stroke-width="3"/><path d="M7 14h19M7 20h19M7 35h19" stroke="#d7a268" stroke-width="2"/><rect x="27" y="19" width="12" height="10" fill="#aeb8bf" stroke="#46535c" stroke-width="2"/><rect x="37" y="14" width="7" height="20" rx="1" fill="#d5dadd" stroke="#46535c" stroke-width="2"/><path d="M10 9v30" stroke="#6b4828" stroke-width="2"/></svg></button>
+    <button class="deco-btn" data-deco="slime" aria-label="Блок слизи"><svg viewBox="0 0 48 48"><rect x="5" y="5" width="38" height="38" rx="3" fill="#72d66b" stroke="#287a35" stroke-width="4"/><path d="M12 12h10M12 16h6" stroke="#b6f2a7" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="16" r="3" fill="#a1e99a"/><circle cx="17" cy="30" r="4" fill="#5ac856"/><circle cx="33" cy="34" r="5" fill="#8be284"/></svg></button>
     <button class="deco-btn" data-deco="installer" aria-label="Установщик блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#b2f23c" stroke="#3f8f1c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" font-family="Arial, sans-serif">Установщик</text></svg></button>
     <button class="deco-btn" data-deco="group" aria-label="Группы блоков"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><circle cx="24" cy="31" r="14" fill="#81d4fa" stroke="#1a4f9c" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" textLength="55" lengthAdjust="spacingAndGlyphs" font-weight="700" fill="#fff" stroke="#000" stroke-width="1.3" paint-order="stroke" font-family="Arial, sans-serif">Группы блоков</text></svg></button>
     <button class="deco-btn" data-deco="command" aria-label="Командный блок"><svg viewBox="-6 0 60 48" style="width:92%;height:92%"><rect x="10" y="17" width="28" height="28" rx="4" fill="#d9692f" stroke="#b8561a" stroke-width="3"/><text x="24" y="8.5" text-anchor="middle" dominant-baseline="middle" font-size="9" textLength="55" lengthAdjust="spacingAndGlyphs" font-weight="700" fill="#fff" stroke="#000" stroke-width="1.3" paint-order="stroke" font-family="Arial, sans-serif">Командный блок</text></svg></button>
@@ -1644,6 +1649,7 @@ var DECO_NAMES = {
   'dots': 'троеточие', 'dots-9': '9 точек', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
   'star': 'пятиконечная звезда', 'diamond': 'ромб', 'plus': 'плюс', 'right-triangle': 'прямоугольный треугольник',
   'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок', 'memory': 'блок памяти',
+  'magnet': 'магнит', 'drill': 'бур', 'piston': 'поршень', 'slime': 'блок слизи',
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
 var LW_ICON = LINE_W / CELL, R_ICON = PT_R / CELL, ARROW_LW_ICON = 3.5 / CELL, DOTS_R_ICON = 4.5 / CELL;
@@ -2918,6 +2924,10 @@ function decoColors(dec, selected, fc) {
   if (t === 'group') return { fill: dec.color || GRP_FILL, stroke: dec.strokeColor || GRP_STROKE };
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
   if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
+  if (t === 'magnet') return { fill: dec.color || '#4054c8', stroke: dec.strokeColor || '#30384b' };
+  if (t === 'drill') return { fill: dec.color || '#a86536', stroke: dec.strokeColor || '#603b27' };
+  if (t === 'piston') return { fill: dec.color || '#a87343', stroke: dec.strokeColor || '#56391f' };
+  if (t === 'slime') return { fill: dec.color || '#72d66b', stroke: dec.strokeColor || '#287a35' };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
   if (t === 'stick-vert' || t === 'stick-horiz') return { fill: dec.color || STICK_FILL, stroke: dec.strokeColor || STICK_STROKE };
   if (t === 'square' || t === 'circle' || t === 'triangle' || t === 'star' || t === 'diamond' || t === 'plus' || t === 'right-triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
@@ -3005,6 +3015,28 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
       'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'paint-order': 'stroke', 'pointer-events': 'none' });
     wt.textContent = 'Мировой триггер'; g.appendChild(wt);
+  } else if (t === 'magnet') {
+    const unifiedColor = !!(dec.color || selected || opts.forceColor);
+    const outer = 'M -14 -15 V 2 C -14 11 -8 16 0 16 C 8 16 14 11 14 2 V -15';
+    g.appendChild(mk('path', { d: outer, fill: 'none', stroke: col.stroke, 'stroke-width': 18, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('path', { d: 'M -14 -15 V 2 C -14 11 -8 16 0 16', fill: 'none', stroke: unifiedColor ? col.fill : '#4054c8', 'stroke-width': 12, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('path', { d: 'M 0 16 C 8 16 14 11 14 2 V -15', fill: 'none', stroke: unifiedColor ? col.fill : '#e62635', 'stroke-width': 12, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 14, height: 9, rx: 1, fill: '#e6e6e6', stroke: col.stroke, 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: 7, y: -21, width: 14, height: 9, rx: 1, fill: '#e6e6e6', stroke: col.stroke, 'stroke-width': 2 }));
+  } else if (t === 'drill') {
+    g.appendChild(mk('polygon', { points: '0,-22 20,19 -20,19', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('path', { d: 'M -10 14 L 9 -7 M -4 19 L 16 -3 M 6 19 L 13 11', fill: 'none', stroke: dec.color && !selected && !opts.forceColor ? col.stroke : '#ed873a', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
+  } else if (t === 'piston') {
+    g.appendChild(mk('rect', { x: -21, y: -18, width: 25, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    g.appendChild(mk('path', { d: 'M -18 -11 H 1 M -18 -5 H 1 M -18 12 H 1', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#d7a268', 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: 4, y: -5, width: 12, height: 10, fill: '#aeb8bf', stroke: '#46535c', 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: 16, y: -10, width: 7, height: 20, rx: 1, fill: '#d5dadd', stroke: '#46535c', 'stroke-width': 2 }));
+  } else if (t === 'slime') {
+    g.appendChild(mk('rect', { x: -20, y: -20, width: 40, height: 40, rx: 3, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    g.appendChild(mk('path', { d: 'M -13 -13 H -3 M -13 -9 H -7', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#b6f2a7', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    g.appendChild(mk('circle', { cx: 9, cy: -8, r: 3, fill: dec.color || selected || opts.forceColor ? col.stroke : '#a1e99a' }));
+    g.appendChild(mk('circle', { cx: -7, cy: 8, r: 4, fill: dec.color || selected || opts.forceColor ? col.stroke : '#5ac856' }));
+    g.appendChild(mk('circle', { cx: 10, cy: 12, r: 4, fill: dec.color || selected || opts.forceColor ? col.stroke : '#8be284' }));
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
     if (isEdited && !opts.forceColor) {

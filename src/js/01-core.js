@@ -34,6 +34,7 @@ var DECO_NAMES = {
   'dots': 'троеточие', 'dots-9': '9 точек', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
   'star': 'пятиконечная звезда', 'diamond': 'ромб', 'plus': 'плюс', 'right-triangle': 'прямоугольный треугольник',
   'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок', 'memory': 'блок памяти',
+  'magnet': 'магнит', 'drill': 'бур', 'piston': 'поршень', 'slime': 'блок слизи',
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
 var LW_ICON = LINE_W / CELL, R_ICON = PT_R / CELL, ARROW_LW_ICON = 3.5 / CELL, DOTS_R_ICON = 4.5 / CELL;

@@ -96,6 +96,10 @@ function decoColors(dec, selected, fc) {
   if (t === 'group') return { fill: dec.color || GRP_FILL, stroke: dec.strokeColor || GRP_STROKE };
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
   if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
+  if (t === 'magnet') return { fill: dec.color || '#4054c8', stroke: dec.strokeColor || '#30384b' };
+  if (t === 'drill') return { fill: dec.color || '#a86536', stroke: dec.strokeColor || '#603b27' };
+  if (t === 'piston') return { fill: dec.color || '#a87343', stroke: dec.strokeColor || '#56391f' };
+  if (t === 'slime') return { fill: dec.color || '#72d66b', stroke: dec.strokeColor || '#287a35' };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
   if (t === 'stick-vert' || t === 'stick-horiz') return { fill: dec.color || STICK_FILL, stroke: dec.strokeColor || STICK_STROKE };
   if (t === 'square' || t === 'circle' || t === 'triangle' || t === 'star' || t === 'diamond' || t === 'plus' || t === 'right-triangle') return { fill: dec.color || SHAPE_FILL, stroke: dec.strokeColor || SHAPE_STROKE };
@@ -183,6 +187,28 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     var wt = mk('text', { x: 0, y: -21, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 9, 'font-weight': 700,
       'font-family': 'inherit', fill: '#fff', stroke: '#000', 'stroke-width': 2.2, 'paint-order': 'stroke', 'pointer-events': 'none' });
     wt.textContent = 'Мировой триггер'; g.appendChild(wt);
+  } else if (t === 'magnet') {
+    const unifiedColor = !!(dec.color || selected || opts.forceColor);
+    const outer = 'M -14 -15 V 2 C -14 11 -8 16 0 16 C 8 16 14 11 14 2 V -15';
+    g.appendChild(mk('path', { d: outer, fill: 'none', stroke: col.stroke, 'stroke-width': 18, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('path', { d: 'M -14 -15 V 2 C -14 11 -8 16 0 16', fill: 'none', stroke: unifiedColor ? col.fill : '#4054c8', 'stroke-width': 12, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('path', { d: 'M 0 16 C 8 16 14 11 14 2 V -15', fill: 'none', stroke: unifiedColor ? col.fill : '#e62635', 'stroke-width': 12, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 14, height: 9, rx: 1, fill: '#e6e6e6', stroke: col.stroke, 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: 7, y: -21, width: 14, height: 9, rx: 1, fill: '#e6e6e6', stroke: col.stroke, 'stroke-width': 2 }));
+  } else if (t === 'drill') {
+    g.appendChild(mk('polygon', { points: '0,-22 20,19 -20,19', fill: col.fill, stroke: col.stroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+    g.appendChild(mk('path', { d: 'M -10 14 L 9 -7 M -4 19 L 16 -3 M 6 19 L 13 11', fill: 'none', stroke: dec.color && !selected && !opts.forceColor ? col.stroke : '#ed873a', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
+  } else if (t === 'piston') {
+    g.appendChild(mk('rect', { x: -21, y: -18, width: 25, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    g.appendChild(mk('path', { d: 'M -18 -11 H 1 M -18 -5 H 1 M -18 12 H 1', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#d7a268', 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: 4, y: -5, width: 12, height: 10, fill: '#aeb8bf', stroke: '#46535c', 'stroke-width': 2 }));
+    g.appendChild(mk('rect', { x: 16, y: -10, width: 7, height: 20, rx: 1, fill: '#d5dadd', stroke: '#46535c', 'stroke-width': 2 }));
+  } else if (t === 'slime') {
+    g.appendChild(mk('rect', { x: -20, y: -20, width: 40, height: 40, rx: 3, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    g.appendChild(mk('path', { d: 'M -13 -13 H -3 M -13 -9 H -7', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#b6f2a7', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    g.appendChild(mk('circle', { cx: 9, cy: -8, r: 3, fill: dec.color || selected || opts.forceColor ? col.stroke : '#a1e99a' }));
+    g.appendChild(mk('circle', { cx: -7, cy: 8, r: 4, fill: dec.color || selected || opts.forceColor ? col.stroke : '#5ac856' }));
+    g.appendChild(mk('circle', { cx: 10, cy: 12, r: 4, fill: dec.color || selected || opts.forceColor ? col.stroke : '#8be284' }));
   } else if (t === 'text') {
     var isEdited = (selectedDecoKey === key(dec.gx, dec.gy)) || (editorTarget && editorTarget.ref === dec);
     if (isEdited && !opts.forceColor) {
