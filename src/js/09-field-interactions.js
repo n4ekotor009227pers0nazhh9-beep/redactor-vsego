@@ -141,7 +141,7 @@ function addWireDisplaySettings(wrapper, object) {
   var display = menuSection(wrapper, 'Отображение параметров', '', true);
   var inputs = [];
   [['showWireLayers', 'Показывать слои стрелок'], ['showWireSpeeds', 'Показывать скорости стрелок']].forEach(function (entry) {
-    var check = mkCheck(entry[1], !!object[entry[0]]);
+    var check = mkCheck(entry[1], wireDisplayPropertyEnabled(entry[0]));
     check.el.style.flexBasis = '100%';
     check.el.style.whiteSpace = 'normal';
     check.input.style.flexShrink = '0';
@@ -245,13 +245,6 @@ function showDeleteFor(hit, cx, cy) {
     var exB = mkBtn('Выйти из цикла', '#c2185b', '#fff', function () { hideDeleteLayer(); exitCycle(d); });
     exB.style.flex = '1';
     rb.appendChild(togB); rb.appendChild(exB); wrapper.appendChild(rb);
-    var buttonWireRow = mkRow('4px');
-    var buttonWire = wireStartDeco && wireStartDeco !== d
-      ? mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, d); })
-      : wireEndDeco && wireEndDeco !== d
-        ? mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(d, wireEndDeco); })
-        : mkBtn('Протянуть провод', '#173f70', '#fff', function () { hideDeleteLayer(); startWireFrom(d); });
-    buttonWire.style.flex = '1'; buttonWireRow.appendChild(buttonWire); addWireCancelButton(buttonWireRow); wrapper.appendChild(buttonWireRow);
   }
 
   // Настройки стрелки-провода находятся между основными действиями и группами.
@@ -294,11 +287,12 @@ function showDeleteFor(hit, cx, cy) {
     c5.input.onchange = function () { setSegAttachToTarget(sg, c5.input.checked); };
     wireSettings.appendChild(c5.el);
     var layerRow = mkRow('5px'), layerText = document.createElement('span');
-    layerText.textContent = 'Слой стрелки: ' + wireLayerOf(sg);
-    layerText.style.cssText = 'font:600 12px/1.35 system-ui,sans-serif;color:#333;';
-    var raiseLayer = mkBtn('Поднять на 1 слой', '#4caf50', '#fff', function () { setWireLayer(sg, Math.min(Number.MAX_SAFE_INTEGER, wireLayerOf(sg) + 1)); layerText.textContent = 'Слой стрелки: ' + wireLayerOf(sg); });
-    var lowerLayer = mkBtn('Опустить на 1 слой', '#8e24aa', '#fff', function () { setWireLayer(sg, Math.max(1, wireLayerOf(sg) - 1)); layerText.textContent = 'Слой стрелки: ' + wireLayerOf(sg); });
-    layerRow.style.flexBasis = '100%'; layerText.style.flex = '1';
+    var updateLayerText = function () { layerText.textContent = 'Слой стрелки: ' + wireLayerOf(sg) + ' (текущ. макс.: ' + wireMaxLayer() + ')'; };
+    updateLayerText();
+    layerText.style.cssText = 'font:600 12px/1.35 system-ui,sans-serif;color:#333;flex:0 0 auto;white-space:nowrap;';
+    var raiseLayer = mkBtn('Поднять на 1 слой', '#4caf50', '#fff', function () { setWireLayer(sg, Math.min(Number.MAX_SAFE_INTEGER, wireLayerOf(sg) + 1)); updateLayerText(); });
+    var lowerLayer = mkBtn('Опустить на 1 слой', '#8e24aa', '#fff', function () { setWireLayer(sg, Math.max(1, wireLayerOf(sg) - 1)); updateLayerText(); });
+    layerRow.style.flexBasis = '100%'; layerRow.style.justifyContent = 'flex-start';
     layerRow.append(layerText, raiseLayer, lowerLayer); wireSettings.appendChild(layerRow);
     var topLayerCheck = mkCheck('Всегда создавать стрелку на самом верхнем слое', wireCreateTopLayer);
     topLayerCheck.el.style.flexBasis = '100%'; topLayerCheck.el.style.whiteSpace = 'normal';

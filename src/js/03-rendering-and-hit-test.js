@@ -153,23 +153,23 @@ function drawDecoration(dec, selected, dx, dy, opts) {
   } else if (t === 'stick-horiz') {
     g.appendChild(mk('rect', { x: -22, y: -5, width: 44, height: 10, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 2.5 }));
   } else if (t === 'button') {
-    g.appendChild(mk('rect', { x: -22, y: -22, width: 44, height: 44, rx: 5, fill: col.stroke }));
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 3, fill: col.stroke, stroke: '#222', 'stroke-width': 3 }));
     g.appendChild(mk('circle', { cx: 0, cy: 0, r: 15, fill: col.fill }));
   } else if (t === 'wire') {
-    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
   } else if (t === 'memory') {
     var memoryBlocked = dec.memoryPassOverflow === false && !dec.memoryNoOutput;
     if (memoryBlocked) {
-      g.appendChild(mk('rect', { x: -20, y: -20, width: 40, height: 40, rx: 3, fill: MEMORY_STROKE, stroke: '#8e1b1b', 'stroke-width': 3 }));
+      g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 2, fill: MEMORY_STROKE, stroke: '#8e1b1b', 'stroke-width': 3 }));
       g.appendChild(mk('rect', { x: -16, y: -16, width: 32, height: 32, rx: 2, fill: col.fill, stroke: MEMORY_STROKE, 'stroke-width': 3 }));
-    } else g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 4 }));
+    } else g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var memoryText = String(dec.memoryCharge || 0) + (dec.memoryLimit == null ? '' : '/' + dec.memoryLimit);
     var count = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': Math.max(10, 22 - (memoryText.length - 1) * 2), 'font-weight': 600,
       'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
     if (memoryText.length > 3) { count.setAttribute('textLength', '30'); count.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
     count.textContent = memoryText; g.appendChild(count);
   } else if (t === 'inverter') {
-    g.appendChild(mk('rect', { x: -18, y: -18, width: 36, height: 36, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 5 }));
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 1, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     var mark = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 22, 'font-weight': 600,
       'font-family': 'Arial, sans-serif', fill: '#fff', stroke: '#000', 'stroke-width': 1.5, 'paint-order': 'stroke', 'pointer-events': 'none' });
     mark.textContent = '!'; g.appendChild(mark);
@@ -229,7 +229,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(drillGraphic);
   } else if (t === 'piston') {
     const pistonOverride = !!(dec.color || selected || opts.forceColor), pistonWood = pistonOverride ? col.fill : '#b9824b';
-    g.appendChild(mk('rect', { x: -22.5, y: -22.5, width: 33.75, height: 45, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
     // A few uneven stone slabs keep the texture legible at palette size.
     g.appendChild(mk('path', { d: 'M-19-18 -9-20 -5-15 -8-8 -18-9 -20-13Z', fill: pistonOverride ? col.stroke : '#74858b' }));
     g.appendChild(mk('path', { d: 'M-3-19 6-17 8-11 3-7 -5-10Z', fill: pistonOverride ? col.stroke : '#b0b4ad' }));
@@ -238,11 +238,11 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('path', { d: 'M-19 11 -10 8 -5 15 -10 20 -20 18Z', fill: pistonOverride ? col.stroke : '#9da6a5' }));
     g.appendChild(mk('path', { d: 'M-3 12 6 10 8 19 -2 20 -8 17Z', fill: pistonOverride ? col.stroke : '#6d7f87' }));
     g.appendChild(mk('path', { d: 'M-18-17 -10-18 -7-15 M-2-17 5-15 M-17-3 -10-4 M-1-2 5-3 M-17 13 -10 10 M-2 14 5 12', fill: 'none', stroke: pistonOverride ? col.fill : '#d3d9d6', 'stroke-width': 1.2, 'stroke-linecap': 'round' }));
-    g.appendChild(mk('rect', { x: 11.25, y: -22.5, width: 11.25, height: 45, rx: 2, fill: pistonWood, stroke: '#59432c', 'stroke-width': 3 }));
-    g.appendChild(mk('path', { d: 'M 14 -18 V 18 M 20 -18 V 18', fill: 'none', stroke: '#d3a36e', 'stroke-width': 1.2 }));
-    g.appendChild(mk('path', { d: 'M 14 -15 H 20 V -12 H 14 Z M 14 -1 H 20 V 2 H 14 Z M 14 12 H 20 V 15 H 14 Z', fill: '#c5ccd0', stroke: '#59636a', 'stroke-width': 1 }));
+    g.appendChild(mk('rect', { x: 10, y: -19, width: 10, height: 38, rx: 1, fill: pistonWood }));
+    g.appendChild(mk('path', { d: 'M 10 -19 V 19 M 13 -17 V 17 M 17 -17 V 17', fill: 'none', stroke: '#59432c', 'stroke-width': 1.2 }));
+    g.appendChild(mk('path', { d: 'M 12 -15 H 18 V -12 H 12 Z M 12 -1.5 H 18 V 1.5 H 12 Z M 12 12 H 18 V 15 H 12 Z', fill: '#c5ccd0', stroke: '#59636a', 'stroke-width': 1 }));
   } else if (t === 'slime') {
-    g.appendChild(mk('rect', { x: -22, y: -22, width: 44, height: 44, rx: 3, fill: col.fill, 'fill-opacity': .86, stroke: col.stroke, 'stroke-width': 4 }));
+    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 2, fill: col.fill, 'fill-opacity': .86, stroke: col.stroke, 'stroke-width': 3 }));
     g.appendChild(mk('path', { d: 'M -18 -13 H -5 M -18 -8 H -10', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#e7ffc1', 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: .9 }));
     g.appendChild(mk('circle', { cx: 9, cy: -13, r: 3, fill: '#d7fa84', opacity: .8 }));
     g.appendChild(mk('circle', { cx: -10, cy: 9, r: 4, fill: '#97db3c', opacity: .7 }));
@@ -329,9 +329,7 @@ function drawWireSeg(s, ax, ay, bx, by, sSel, fc, op, rv, displayFill) {
 }
 
 function wireDisplayEnabled(segment, reverse, property) {
-  if (segment[property] || reverse && reverse[property]) return true;
-  var a = decorations.get(key(segment.ax, segment.ay)), b = decorations.get(key(segment.bx, segment.by));
-  return !!((a && a.type === 'wire' && a[property]) || (b && b.type === 'wire' && b[property]));
+  return wireDisplayPropertyEnabled(property);
 }
 function drawWireDisplayLabels(segment, showLayers, showSpeeds, ax = segment.ax, ay = segment.ay, bx = segment.bx, by = segment.by) {
   if (!showLayers && !showSpeeds) return;
@@ -734,7 +732,7 @@ function decoHitTestAt(dec, wx, wy) {
     wx = dec.gx * CELL + local.x; wy = dec.gy * CELL + local.y;
   }
   if (dec.type === 'text') { var b = decoTextBounds(dec); return wx >= b.x1 && wx <= b.x2 && wy >= b.y1 && wy <= b.y2; }
-  var half = dec.type === 'wire' || dec.type === 'inverter' || dec.type === 'memory' ? 22 : CELL / 2;
+  var half = CELL / 2;
   return Math.abs(wx - dec.gx * CELL) <= half && Math.abs(wy - dec.gy * CELL) <= half;
 }
 function labelHit(wx, wy) {

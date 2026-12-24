@@ -327,7 +327,17 @@ function finishArrowSession() {
 arrowDone.addEventListener('click', finishArrowSession);
 
 function setWireObjectProperty(object, property, value) {
-  var oldVal = !!object[property], newVal = !!value;
+  var newVal = !!value;
+  if (property === 'showWireLayers' || property === 'showWireSpeeds') {
+    var displayOldVal = wireDisplayPropertyEnabled(property);
+    if (displayOldVal === newVal) return;
+    if (property === 'showWireLayers') wireShowLayers = newVal; else wireShowSpeeds = newVal;
+    pushHistory({ type: 'SET_WIRE_DISPLAY', property: property, oldVal: displayOldVal, newVal: newVal,
+      target: object.ax == null ? { gx: object.gx, gy: object.gy } : objCenter(object) });
+    render();
+    return;
+  }
+  var oldVal = !!object[property];
   if (oldVal === newVal) return;
   object[property] = newVal;
   if (property === 'ignoreAdjacentSignals') activeSignalCacheSignature = null;
@@ -351,6 +361,7 @@ function setWireCreateTopLayer(enabled) {
 }
 function resetWireDisplays() {
   var changes = [];
+  var oldShowWireLayers = wireShowLayers, oldShowWireSpeeds = wireShowSpeeds;
   decorations.forEach(function (d) {
     if (d.type !== 'wire') return;
     ['showWireLayers', 'showWireSpeeds'].forEach(function (property) {
@@ -363,8 +374,10 @@ function resetWireDisplays() {
       if (s[property]) { changes.push({ object: s, property: property, oldVal: true }); s[property] = false; }
     });
   });
-  if (!changes.length) { render(); return; }
-  pushHistory({ type: 'RESET_WIRE_DISPLAYS', changes: changes, target: objCenter(changes[0].object) });
+  wireShowLayers = false; wireShowSpeeds = false;
+  if (!changes.length && !oldShowWireLayers && !oldShowWireSpeeds) { render(); return; }
+  pushHistory({ type: 'RESET_WIRE_DISPLAYS', changes: changes, oldShowWireLayers: oldShowWireLayers, oldShowWireSpeeds: oldShowWireSpeeds,
+    target: changes.length ? objCenter(changes[0].object) : null });
   render();
 }
 

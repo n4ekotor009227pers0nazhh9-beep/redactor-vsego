@@ -6,7 +6,8 @@ function clearSignalRuntime(object, fields) { fields.forEach(function (field) { 
 function saveState() {
   if (!saveReady) return;
   try {
-    var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont, j: journalEntries, wt: wireCreateTopLayer };
+    var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont, j: journalEntries,
+      wt: wireCreateTopLayer, wl: wireShowLayers, ws: wireShowSpeeds };
     points.forEach(function (v) { o.p.push(v); });
     segments.forEach(function (s) {
       var c = Object.assign({}, s);
@@ -43,6 +44,8 @@ function loadState() {
       regRestore(o.g || []);
       if (o.f != null) textBaseFont = o.f;
       if (typeof o.wt === 'boolean') wireCreateTopLayer = o.wt;
+      wireShowLayers = typeof o.wl === 'boolean' ? o.wl : ns.some(function (s) { return s.isWire && s.showWireLayers; }) || Array.from(nd.values()).some(function (d) { return d.type === 'wire' && d.showWireLayers; });
+      wireShowSpeeds = typeof o.ws === 'boolean' ? o.ws : ns.some(function (s) { return s.isWire && s.showWireSpeeds; }) || Array.from(nd.values()).some(function (d) { return d.type === 'wire' && d.showWireSpeeds; });
       if (Array.isArray(o.j)) journalEntries = o.j.filter(line => typeof line === 'string').slice(-1000);
       sanitizeGroups();
     }

@@ -115,8 +115,13 @@ function applyAction(a, mode) {
     if (a.property === 'ignoreAdjacentSignals') activeSignalCacheSignature = null;
   } else if (a.type === 'SET_WIRE_LAYER') {
     a.segment.layer = u ? a.oldVal : a.newVal;
+  } else if (a.type === 'SET_WIRE_DISPLAY') {
+    if (a.property === 'showWireLayers') wireShowLayers = u ? a.oldVal : a.newVal;
+    else if (a.property === 'showWireSpeeds') wireShowSpeeds = u ? a.oldVal : a.newVal;
   } else if (a.type === 'RESET_WIRE_DISPLAYS') {
     a.changes.forEach(function (c) { c.object[c.property] = u ? c.oldVal : false; });
+    wireShowLayers = u ? a.oldShowWireLayers : false;
+    wireShowSpeeds = u ? a.oldShowWireSpeeds : false;
   } else if (a.type === 'SET_INVERTER_MODE') {
     setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'SET_INVERTER_LINK_MODE') {
@@ -293,6 +298,11 @@ function proxNodes(d) {
 function signalProxNodes(d) {
   if (!d || d.type === 'wire' && d.ignoreAdjacentSignals) return [];
   return proxNodes(d).filter(function (n) { return n.type !== 'wire' || !n.ignoreAdjacentSignals; });
+}
+function wireDisplayPropertyEnabled(property) {
+  if (property === 'showWireLayers') return !!wireShowLayers;
+  if (property === 'showWireSpeeds') return !!wireShowSpeeds;
+  return false;
 }
 function wireLayerOf(s) {
   var n = Number(s && s.layer);
