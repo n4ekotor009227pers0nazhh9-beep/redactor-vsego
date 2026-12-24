@@ -33,6 +33,11 @@ function knownGroups(a) { return (a || []).filter(function (n) { return groupReg
 
 function snapDeco(d) {
   var o = { groups: (d.groups || []).slice(), gx: d.gx, gy: d.gy, type: d.type, text: d.text, fontSize: d.fontSize, align: d.align, color: d.color, strokeColor: d.strokeColor };
+  if (d.type === 'wire') {
+    o.ignoreAdjacentSignals = !!d.ignoreAdjacentSignals;
+    o.showWireLayers = !!d.showWireLayers;
+    o.showWireSpeeds = !!d.showWireSpeeds;
+  }
   if (d.type === 'installer') { o.tg = d.tg ? { gx: d.tg.gx, gy: d.tg.gy } : null; o.item = d.item ? safeClone(d.item) : null; }
   if (d.type === 'group') {
     o.g1 = d.g1 ? { gx: d.g1.gx, gy: d.g1.gy } : null;
@@ -57,6 +62,11 @@ function snapDeco(d) {
 }
 function makeDeco(s, x, y, dx, dy) {
   var nd = { gx: x, gy: y, type: s.type, text: s.text, fontSize: s.fontSize, align: s.align, color: s.color, strokeColor: s.strokeColor, isActive: false, toggleState: false, groups: knownGroups(s.groups) };
+  if (s.type === 'wire') {
+    nd.ignoreAdjacentSignals = !!s.ignoreAdjacentSignals;
+    nd.showWireLayers = !!s.showWireLayers;
+    nd.showWireSpeeds = !!s.showWireSpeeds;
+  }
   if (s.type === 'installer') {
     nd.tg = s.tg ? { gx: snap05(s.tg.gx + dx), gy: snap05(s.tg.gy + dy) } : null;
     nd.item = s.item ? safeClone(s.item) : null;
@@ -96,6 +106,7 @@ function newDeco(type, gx, gy) {
   var d = { gx: gx, gy: gy, type: type, text: type === 'text' ? 'txt' : null, fontSize: type === 'text' ? textBaseFont : null,
             align: type === 'text' ? 'center' : null, color: null, strokeColor: null, isActive: false, toggleState: false, groups: [] };
   if (type === 'installer') { d.tg = null; d.item = null; }
+  if (type === 'wire') { d.ignoreAdjacentSignals = false; d.showWireLayers = false; d.showWireSpeeds = false; }
   if (type === 'group') { d.g1 = null; d.g2 = null; d.gopt = defaultGopt(); }
   if (type === 'command') d.code = '';
   if (type === 'inverter') { d.temporaryInversion = false; d.invertOtherInverters = false; }
@@ -195,7 +206,7 @@ function placeDecorationAt(cx, cy, type) {
   if (ex) {
     if (ex.type !== type) return;
     var dS = [];
-    if (isNode(type)) {
+      if (isWireEndpointType(type)) {
       segments = segments.filter(function (s) {
         var t = s.isWire && ((s.ax === gx && s.ay === gy) || (s.bx === gx && s.by === gy));
         if (t) dS.push(s);
@@ -374,7 +385,7 @@ function createCustomObject() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
   points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, groups: (s.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, layer: s.isWire ? wireLayerOf(s) : undefined, showWireLayers: !!s.showWireLayers, showWireSpeeds: !!s.showWireSpeeds, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (selectedObjs().length < 2) { showInfo('Мало объектов', 'Для своего объекта выделите минимум 2 объекта.'); return; }
   var free = customSlots.indexOf(null);
@@ -415,7 +426,7 @@ function placeCustomCore(gx, gy, tpl) {
     if (s.isWire) {
       if (wireExists(ax, ay, bx, by)) return;
     } else if (segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, active: false, groups: knownGroups(s.groups) };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, layer: s.isWire ? wireLayerOf(s) : undefined, showWireLayers: !!s.showWireLayers, showWireSpeeds: !!s.showWireSpeeds, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, active: false, groups: knownGroups(s.groups) };
     segments.push(ns); aS.push(ns);
   });
   aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter' || d.type === 'memory') splitAutoWiresAtBlock(d, aS, replacedSegments); });

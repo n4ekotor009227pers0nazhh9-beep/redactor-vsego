@@ -33,7 +33,7 @@ var DECO_NAMES = {
   'arrow-up': 'стрелка вверх', 'arrow-down': 'стрелка вниз', 'arrow-left': 'стрелка влево', 'arrow-right': 'стрелка вправо',
   'dots': 'троеточие', 'dots-9': '9 точек', 'square': 'квадрат', 'circle': 'круг', 'triangle': 'треугольник',
   'star': 'пятиконечная звезда', 'diamond': 'ромб', 'plus': 'плюс', 'right-triangle': 'прямоугольный треугольник',
-  'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'блок провода', 'inverter': 'инвертирующий блок', 'memory': 'блок памяти',
+  'stick-vert': 'вертикальная палка', 'stick-horiz': 'горизонтальная палка', 'text': 'текст', 'button': 'кнопка', 'wire': 'Синий блок провода', 'inverter': 'инвертирующий блок', 'memory': 'блок памяти',
   'magnet': 'магнит', 'drill': 'бур', 'piston': 'поршень', 'slime': 'блок слизи',
   'installer': 'установщик блоков', 'group': 'группы блоков', 'command': 'командный блок', 'world': 'мировой триггер'
 };
@@ -85,6 +85,8 @@ function safeClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 function isNode(t) { return t === 'wire' || t === 'inverter' || t === 'memory' || t === 'installer' || t === 'group' || t === 'command' || t === 'world'; }
+function isWireSourceType(t) { return t === 'button' || t === 'wire' || t === 'inverter' || t === 'memory'; }
+function isWireEndpointType(t) { return t === 'button' || isNode(t); }
 
 /* ===== СОСТОЯНИЕ ===== */
 var points = new Map(), segments = [], decorations = new Map();
@@ -110,6 +112,7 @@ var nameTargetSlot = -1;
 var undoStack = [], redoStack = [], actionLogs = [], redoLogs = [];
 var instFirst = true;       // при первом кадре установщики не срабатывают от уже зажатых кнопок
 var showGrpBadges = true;   // значки членства в группах на поле
+var wireCreateTopLayer = true;
 
 /* ===== РЕЕСТР ГРУПП ОБЪЕКТОВ =====
    groupReg: номер группы -> { parent }. У любого объекта есть obj.groups - номера его групп.
@@ -223,7 +226,7 @@ function describeAction(a) {
   if (T === 'ADD') {
     if (a.segments.length && !a.decos.length) {
       var allW = a.segments.every(function (s) { return s.isWire; });
-      if (allW) { m = a.segments.length === 1 ? 'Протянут провод' : 'Протянуто проводов: ' + a.segments.length; c = '#2196f3'; }
+      if (allW) { m = a.segments.length === 1 ? 'Протянута синяя стрелка провода' : 'Протянуто синих стрелок провода: ' + a.segments.length; c = '#173f70'; }
       else { m = a.segments.length === 1 ? 'Добавлена линия' : 'Добавлено линий: ' + a.segments.length; c = '#ff5252'; }
     } else if (a.decos.length === 1 && !a.segments.length && !a.points.length) {
       m = 'Добавлено: ' + (DECO_NAMES[a.decos[0].type] || 'объект'); c = decoLogColor(a.decos[0].type);
@@ -234,7 +237,7 @@ function describeAction(a) {
   else if (T === 'DEL') {
     var hp = a.points.length, hs = a.segments.length, hd = a.decos.length;
     if (hp && !hs && !hd) m = hp === 1 ? 'Удалена точка' : 'Удалено точек: ' + hp;
-    else if (hs && !hp && !hd) m = hs === 1 ? (a.segments[0].isWire ? 'Удалён провод' : 'Удалена линия') : 'Удалено линий: ' + hs;
+    else if (hs && !hp && !hd) m = hs === 1 ? (a.segments[0].isWire ? 'Удалена синяя стрелка провода' : 'Удалена линия') : 'Удалено линий: ' + hs;
     else if (hd && !hp && !hs && hd === 1) m = 'Удалено: ' + (DECO_NAMES[a.decos[0].type] || 'объект');
     else {
       var parts = [];
@@ -261,6 +264,9 @@ function describeAction(a) {
   else if (T === 'SET_WIRE_ARROW') { m = 'Изменение наконечника стрелки между блоками'; c = '#ff5252'; }
   else if (T === 'SET_SPEED') { m = 'Скорость стрелки: ' + (a.newVal ? 'ω клеток/сек' : '5 клеток/сек'); c = '#2196f3'; }
   else if (T === 'SPEED_ALL') { m = 'Скорость всех стрелок (' + a.changes.length + ' шт.): ' + (a.newVal ? 'ω клеток/сек' : '5 клеток/сек'); c = '#2196f3'; }
+  else if (T === 'SET_WIRE_LAYER') { m = 'Изменён слой синей стрелки провода: ' + a.newVal; c = '#8e24aa'; }
+  else if (T === 'SET_WIRE_PROPERTY') { m = 'Изменены параметры синего провода'; c = '#173f70'; }
+  else if (T === 'RESET_WIRE_DISPLAYS') { m = 'Отключены отображения синих проводов'; c = '#555'; }
   else if (T === 'CREATE_TEMPLATE') { m = 'Создан свой объект'; c = '#fb8c00'; }
   else if (T === 'COPY_TEMPLATE') { m = 'Скопирован свой объект'; c = '#2196f3'; }
   else if (T === 'DELETE_TEMPLATE') { m = 'Удалён свой объект'; c = '#d32f2f'; }

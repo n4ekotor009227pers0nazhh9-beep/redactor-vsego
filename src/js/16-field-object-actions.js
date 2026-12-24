@@ -88,7 +88,7 @@ function saveFieldObjectTemplate(target) {
     segments: doc.segments.map(seg => cmdCloneSegment(seg, -gx, -gy)),
     decorations: doc.decorations.map(dec => snapDeco(makeDeco(dec, 0, 0, -gx, -gy))),
     name: obj.name || (target.kind === 'label' ? 'Текст точки' : target.kind === 'point' ? 'Точка' :
-      target.segment ? (target.segment.isWire ? 'Провод' : 'Отрезок') : DECO_NAMES[obj.type]),
+      target.segment ? (target.segment.isWire ? 'Синяя стрелка провода' : 'Отрезок') : DECO_NAMES[obj.type]),
     groupColor: null,
     uid: newUid()
   };
@@ -165,7 +165,7 @@ function moveFieldObject(target, dx, dy) {
       obj.label = ''; obj.labelGroups = []; delete obj.textId;
     } else collection.delete(oldKey);
     for (const segment of segments) {
-      if (!(tracksPoint && !segment.isWire || target.deco && isNode(obj.type) && segment.isWire)) continue;
+      if (!(tracksPoint && !segment.isWire || target.deco && isWireEndpointType(obj.type) && segment.isWire)) continue;
       if (segment.ax === obj.gx && segment.ay === obj.gy && (!segment.isWire || segment.attachToTarget !== false && segment.arrowA)) { segment.ax = gx; segment.ay = gy; }
       if (segment.bx === obj.gx && segment.by === obj.gy && (!segment.isWire || segment.attachToTarget !== false && segment.arrowB)) { segment.bx = gx; segment.by = gy; }
     }

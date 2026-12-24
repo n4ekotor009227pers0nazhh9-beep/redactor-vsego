@@ -56,6 +56,12 @@ function readBuildObject(value, kind, budget, depth = 0) {
     if (object.ax === object.bx && object.ay === object.by) throw Error('У отрезка совпадают концы.');
     for (const prop of ['isWire', 'arrowA', 'arrowB', 'speedInf', 'autoSplitAtWire']) object[prop] = raw[prop] === true;
     object.attachToTarget = raw.attachToTarget !== false;
+    if (object.isWire) {
+      object.layer = raw.layer == null ? 1 : raw.layer;
+      if (!Number.isSafeInteger(object.layer) || object.layer < 1) throw Error('Недопустимый слой стрелки.');
+      object.showWireLayers = raw.showWireLayers === true;
+      object.showWireSpeeds = raw.showWireSpeeds === true;
+    }
     return object;
   }
   Object.assign(object, buildPosition(raw));
@@ -73,6 +79,11 @@ function readBuildObject(value, kind, budget, depth = 0) {
   }
   if (!Object.hasOwn(DECO_NAMES, raw.type)) throw Error('Неизвестный тип блока.');
   object.type = raw.type;
+  if (object.type === 'wire') {
+    object.ignoreAdjacentSignals = raw.ignoreAdjacentSignals === true;
+    object.showWireLayers = raw.showWireLayers === true;
+    object.showWireSpeeds = raw.showWireSpeeds === true;
+  }
   if (Number.isFinite(raw.rotation) && !TRIGGER_TYPES.includes(raw.type)) object.rotation = raw.rotation % 360;
   object.text = buildString(raw.text);
   object.align = raw.align === 'left' ? 'left' : 'center';

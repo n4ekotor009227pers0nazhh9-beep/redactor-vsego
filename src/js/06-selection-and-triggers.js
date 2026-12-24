@@ -29,7 +29,7 @@ function copySelected() {
   var sel = getSelectionRect(); if (!sel) return;
   var cP = [], cS = [], cD = [];
   points.forEach(function (pt) { if (isInRect(pt.gx, pt.gy, sel)) cP.push({ rotation: pt.rotation, gx: pt.gx, gy: pt.gy, label: pt.label, name: pt.name, fontSize: pt.fontSize, color: pt.color, strokeColor: pt.strokeColor, labelColor: pt.labelColor, labelStrokeColor: pt.labelStrokeColor, textDir: pt.textDir, noDot: !!pt.noDot, labelGroups: (pt.labelGroups || []).slice(), groups: (pt.groups || []).slice() }); });
-  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, groups: (s.groups || []).slice() }); });
+  segments.forEach(function (s) { if (segSel(s, sel)) cS.push({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, layer: s.isWire ? wireLayerOf(s) : undefined, showWireLayers: !!s.showWireLayers, showWireSpeeds: !!s.showWireSpeeds, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, groups: (s.groups || []).slice() }); });
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) cD.push(snapDeco(d)); });
   if (!cP.length && !cS.length && !cD.length) return;
   var step = cD.some(function (d) { return CELL_TYPES.indexOf(d.type) !== -1; }) ? 1 : 0.5;
@@ -45,7 +45,7 @@ function deleteSelected() {
   decorations.forEach(function (d) { if (isInRect(d.gx, d.gy, sel)) dD.push(d); });
   segments = segments.filter(function (s) {
     var inside = segSel(s, sel);
-    var wireEnd = s.isWire && dD.some(function (d) { return isNode(d.type) && ((s.ax === d.gx && s.ay === d.gy) || (s.bx === d.gx && s.by === d.gy)); });
+    var wireEnd = s.isWire && dD.some(function (d) { return isWireEndpointType(d.type) && ((s.ax === d.gx && s.ay === d.gy) || (s.bx === d.gx && s.by === d.gy)); });
     if (inside || wireEnd) { dS.push(s); return false; }
     return true;
   });
@@ -175,7 +175,7 @@ pasteInsert.addEventListener('click', function (e) {
   pendingPaste.segments.forEach(function (s) {
     var ax = s.ax + pdx, ay = s.ay + pdy, bx = s.bx + pdx, by = s.by + pdy;
     if (s.isWire ? wireExists(ax, ay, bx, by) : segmentExists({ gx: ax, gy: ay }, { gx: bx, gy: by })) return;
-    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, active: false, groups: wg ? knownGroups(s.groups) : [] };
+    var ns = { ax: ax, ay: ay, bx: bx, by: by, name: s.name, color: s.color, strokeColor: s.strokeColor, arrowA: s.arrowA, arrowB: s.arrowB, isWire: !!s.isWire, speedInf: !!s.speedInf, layer: s.isWire ? wireLayerOf(s) : undefined, showWireLayers: !!s.showWireLayers, showWireSpeeds: !!s.showWireSpeeds, autoSplitAtWire: !!s.autoSplitAtWire, attachToTarget: s.attachToTarget !== false, active: false, groups: wg ? knownGroups(s.groups) : [] };
     segments.push(ns); aS.push(ns);
   });
   aD.forEach(function (d) { if (d.type === 'wire' || d.type === 'inverter' || d.type === 'memory') splitAutoWiresAtBlock(d, aS, replacedSegments); });
@@ -239,16 +239,17 @@ function exitCycle(d) {
 }
 function connectWires(a, b) {
   if (!a || !b || a === b) { wireStartDeco = null; wireEndDeco = null; render(); return; }
-  if ((a.type !== 'wire' && a.type !== 'inverter' && a.type !== 'memory') || !isNode(b.type)) {
+  if (b.type === 'button' && a.type !== 'button') { var swap = a; a = b; b = swap; }
+  if (!isWireSourceType(a.type) || !isWireEndpointType(b.type)) {
     wireStartDeco = null; wireEndDeco = null; render();
-    showInfo('Нельзя', 'Провод можно вести от блока провода, инвертора или блока памяти к другому блоку или триггеру.'); return;
+    showInfo('Нельзя', 'Синюю стрелку провода можно вести от кнопки, синего блока провода, инвертора или блока памяти к другому блоку или триггеру.'); return;
   }
   if (wireExists(a.gx, a.gy, b.gx, b.gy)) {
     wireStartDeco = null; wireEndDeco = null; render();
-    showInfo('Уже есть', 'Такой провод уже проведён.'); return;
+    showInfo('Уже есть', 'Такая синяя стрелка провода уже проведена.'); return;
   }
-  var ws = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, isWire: true, arrowA: false, arrowB: true,
-             color: a.type === 'inverter' || a.type === 'memory' ? null : a.color || null, strokeColor: a.type === 'inverter' || a.type === 'memory' ? null : a.strokeColor || null, speedInf: false, attachToTarget: true, active: false, groups: [] };
+  var ws = { ax: a.gx, ay: a.gy, bx: b.gx, by: b.gy, isWire: true, arrowA: false, arrowB: true, layer: initialWireLayer(a.gx, a.gy, b.gx, b.gy),
+             color: a.type === 'wire' ? a.color || null : null, strokeColor: a.type === 'wire' ? a.strokeColor || null : null, speedInf: false, attachToTarget: true, active: false, showWireLayers: false, showWireSpeeds: false, groups: [] };
   segments.push(ws);
   pushHistory({ type: 'ADD', points: [], segments: [ws], decos: [], target: { gx: (ws.ax + ws.bx) / 2, gy: (ws.ay + ws.by) / 2 } });
   wireStartDeco = null; wireEndDeco = null;
@@ -270,6 +271,10 @@ function startWireTo(inst) {
   wireStartDeco = null; wireEndDeco = inst;
   updateButtonStates(); render();
 }
+function cancelWireConnection() {
+  wireStartDeco = null; wireEndDeco = null;
+  if (placementMode === 'wire') setPlacementMode(null); else render();
+}
 
 /* ===== СТРЕЛКА ИЗ ОТРЕЗКА НА БЛОКАХ ПРОВОДА ===== */
 function setArrowChoice(n) {
@@ -279,17 +284,18 @@ function setArrowChoice(n) {
   var a = n === 1 ? s.p1 : s.p2, b = n === 1 ? s.p2 : s.p1, startBlock = n === 1 ? s.b1 : s.b2;
   s.choice = n;
   s.seg.ax = a.gx; s.seg.ay = a.gy; s.seg.bx = b.gx; s.seg.by = b.gy;
-  s.seg.color = startBlock.type === 'inverter' || startBlock.type === 'memory' ? null : startBlock.color || null;
-  s.seg.strokeColor = startBlock.type === 'inverter' || startBlock.type === 'memory' ? null : startBlock.strokeColor || null;
+  s.seg.color = startBlock.type === 'wire' ? startBlock.color || null : null;
+  s.seg.strokeColor = startBlock.type === 'wire' ? startBlock.strokeColor || null : null;
   arrowPick1.classList.toggle('active', n === 1);
   arrowPick2.classList.toggle('active', n === 2);
   render();
 }
 function startArrowSession(fp, sp, b1, b2) {
-  var valid = [b1.type === 'wire' || b1.type === 'inverter' || b1.type === 'memory', b2.type === 'wire' || b2.type === 'inverter' || b2.type === 'memory'];
-  var first = valid[0] ? 1 : 2;
+  var valid = [isWireSourceType(b1.type), isWireSourceType(b2.type)];
+  var first = b1.type === 'button' ? 1 : b2.type === 'button' ? 2 : valid[0] ? 1 : 2;
   var ws = { ax: fp.gx, ay: fp.gy, bx: sp.gx, by: sp.gy, isWire: true, arrowA: false, arrowB: true,
-             color: null, strokeColor: null, speedInf: false, attachToTarget: true, active: false, groups: [] };
+             color: null, strokeColor: null, speedInf: false, layer: initialWireLayer(fp.gx, fp.gy, sp.gx, sp.gy), attachToTarget: true,
+             active: false, showWireLayers: false, showWireSpeeds: false, groups: [] };
   segments.push(ws);
   arrowSession = { seg: ws, p1: { gx: fp.gx, gy: fp.gy }, p2: { gx: sp.gx, gy: sp.gy }, b1: b1, b2: b2, choice: first, valid: valid };
   arrowPick1.disabled = !valid[0]; arrowPick2.disabled = !valid[1];
@@ -319,6 +325,48 @@ function finishArrowSession() {
   render();
 }
 arrowDone.addEventListener('click', finishArrowSession);
+
+function setWireObjectProperty(object, property, value) {
+  var oldVal = !!object[property], newVal = !!value;
+  if (oldVal === newVal) return;
+  object[property] = newVal;
+  if (property === 'ignoreAdjacentSignals') activeSignalCacheSignature = null;
+  pushHistory({ type: 'SET_WIRE_PROPERTY', object: object, property: property, oldVal: oldVal, newVal: newVal,
+    target: object.ax == null ? { gx: object.gx, gy: object.gy } : objCenter(object) });
+  render();
+}
+function setWireLayer(segment, layer) {
+  var next = Number(layer), oldVal = wireLayerOf(segment);
+  if (!Number.isSafeInteger(next) || next < 1 || next === oldVal) return;
+  segment.layer = next;
+  pushHistory({ type: 'SET_WIRE_LAYER', segment: segment, oldVal: oldVal, newVal: next, target: objCenter(segment) });
+  render();
+}
+function setWireCreateTopLayer(enabled) {
+  var value = !!enabled;
+  if (wireCreateTopLayer === value) return;
+  wireCreateTopLayer = value;
+  scheduleSave();
+  render();
+}
+function resetWireDisplays() {
+  var changes = [];
+  decorations.forEach(function (d) {
+    if (d.type !== 'wire') return;
+    ['showWireLayers', 'showWireSpeeds'].forEach(function (property) {
+      if (d[property]) { changes.push({ object: d, property: property, oldVal: true }); d[property] = false; }
+    });
+  });
+  segments.forEach(function (s) {
+    if (!s.isWire) return;
+    ['showWireLayers', 'showWireSpeeds'].forEach(function (property) {
+      if (s[property]) { changes.push({ object: s, property: property, oldVal: true }); s[property] = false; }
+    });
+  });
+  if (!changes.length) { render(); return; }
+  pushHistory({ type: 'RESET_WIRE_DISPLAYS', changes: changes, target: objCenter(changes[0].object) });
+  render();
+}
 
 function setSegSpeed(sg, inf) {
   if (!!sg.speedInf === inf) return;

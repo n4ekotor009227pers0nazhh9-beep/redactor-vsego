@@ -1044,7 +1044,7 @@ const inverterChecks=menuNodes.filter(el=>el.type==='checkbox');
 const tempCheck=inverterChecks[0]; const linkedCheck=inverterChecks[1];
 assert(tempCheck && linkedCheck,'the inverter context menu has both mode checkboxes');
 assert(menuNodes.some(el=>el.textContent==='Временное инвертирование'));
-assert(menuNodes.some(el=>el.textContent==='Инвертировать саму работу инвертаторов (работает по проводу от одного инв. к другому)'));
+assert(menuNodes.some(el=>el.textContent==='Инвертировать саму работу инвертаторов (работает по синей стрелке провода от одного инвертора к другому)'));
 const normalRender=a.getRender(); let renderRequests=0; a.setRender(()=>{renderRequests++;});
 tempCheck.checked=true; tempCheck.onchange(); assert.equal(menuInv.temporaryInversion,true);
 assert.equal(renderRequests,1,'checking temporary inversion requests an immediate field redraw');

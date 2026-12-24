@@ -88,7 +88,12 @@ if (typeof ResizeObserver !== 'undefined') {
   });
   [deleteActions, instBox, $('cmdBox')].forEach(panel => fitPanels.observe(panel));
 }
-function hideDeleteLayer() { deleteLayer.classList.remove('show'); pendingDelete = null; }
+function hideDeleteLayer() {
+  var hadWireEnd = !!(wireEndDeco && pendingDelete && pendingDelete.deco === wireEndDeco);
+  if (hadWireEnd) wireEndDeco = null;
+  deleteLayer.classList.remove('show'); pendingDelete = null;
+  if (hadWireEnd) render();
+}
 deleteLayer.addEventListener('pointerdown', function (e) { if (e.target === deleteLayer) { e.preventDefault(); hideDeleteLayer(); } });
 
 // меню своего объекта: «цвет ячейки» - только цвет кнопки во вкладке 3, не группа
@@ -232,7 +237,7 @@ function openColorSession(items, fromSelection) {
   items = items.filter(function (i) { return !isColorLocked(i); });
   var skipped = total - items.length;
   if (!items.length) {
-    showInfo('Перекрасить нельзя', 'Триггеры и стрелки между блоками провода перекрашивать нельзя: это технические элементы.');
+    showInfo('Перекрасить нельзя', 'Технические блоки и синие стрелки проводов перекрашивать нельзя.');
     return;
   }
   colorSession = { items: items, fromSelection: !!fromSelection, skipped: skipped };

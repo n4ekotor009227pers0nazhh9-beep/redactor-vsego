@@ -51,13 +51,13 @@ function handleTap(cx, cy) {
   if (placementMode === 'wire') {
     if (wireStartDeco) {
       var hw = hitTestAll(cx, cy);
-      if (hw && hw.deco && isNode(hw.deco.type) && hw.deco !== wireStartDeco) connectWires(wireStartDeco, hw.deco);
+      if (hw && hw.deco && isWireEndpointType(hw.deco.type) && hw.deco !== wireStartDeco) connectWires(wireStartDeco, hw.deco);
       else { wireStartDeco = null; render(); }
       return;
     }
     if (wireEndDeco) {
       var he = hitTestAll(cx, cy);
-      if (he && he.deco && (he.deco.type === 'wire' || he.deco.type === 'inverter' || he.deco.type === 'memory')) connectWires(he.deco, wireEndDeco);
+      if (he && he.deco && isWireSourceType(he.deco.type)) connectWires(he.deco, wireEndDeco);
       else { wireEndDeco = null; render(); }
       return;
     }
@@ -102,7 +102,7 @@ function handleTap(cx, cy) {
     if (!segmentExists(firstPoint, secondPoint)) {
       // отрезок поставлен точками НА два узла провода (блок/установщик/группа): считаем это попыткой создать стрелку МЕЖДУ ними
       var wa = decorations.get(key(firstPoint.gx, firstPoint.gy)), wb = decorations.get(key(secondPoint.gx, secondPoint.gy));
-      if (wa && wb && isNode(wa.type) && isNode(wb.type) && (wa.type === 'wire' || wa.type === 'inverter' || wa.type === 'memory' || wb.type === 'wire' || wb.type === 'inverter' || wb.type === 'memory')) {
+      if (wa && wb && isWireEndpointType(wa.type) && isWireEndpointType(wb.type) && (isWireSourceType(wa.type) || isWireSourceType(wb.type))) {
         var fp = firstPoint, sp = secondPoint;
         firstPoint = null; secondPoint = null;
         startArrowSession(fp, sp, wa, wb);
@@ -130,6 +130,30 @@ function handleDecoTextClick(dec) {
   selectedDecoKey = k; selectedLabelKey = null; render();
 }
 
+function addWireCancelButton(row) {
+  var cancel = mkBtn('Отменить протягивание', '#d32f2f', '#fff', function () {
+    hideDeleteLayer(); cancelWireConnection();
+  });
+  row.appendChild(cancel);
+  return cancel;
+}
+function addWireDisplaySettings(wrapper, object) {
+  var display = menuSection(wrapper, 'Отображение параметров', '', true);
+  var inputs = [];
+  [['showWireLayers', 'Показывать слои стрелок'], ['showWireSpeeds', 'Показывать скорости стрелок']].forEach(function (entry) {
+    var check = mkCheck(entry[1], !!object[entry[0]]);
+    check.el.style.flexBasis = '100%';
+    check.el.style.whiteSpace = 'normal';
+    check.input.style.flexShrink = '0';
+    check.input.onchange = function () { setWireObjectProperty(object, entry[0], check.input.checked); };
+    inputs.push(check.input);
+    display.appendChild(check.el);
+  });
+  var row = mkRow('4px');
+  var reset = mkBtn('Отключить все отображения', '#e0e0e0', '#222', function () { resetWireDisplays(); inputs.forEach(function (input) { input.checked = false; }); });
+  row.appendChild(reset); display.appendChild(row);
+}
+
 /* ===== МЕНЮ ДОЛГОГО НАЖАТИЯ НА ОБЪЕКТАХ ПОЛЯ ===== */
 function showDeleteFor(hit, cx, cy) {
   var target = null;
@@ -138,9 +162,10 @@ function showDeleteFor(hit, cx, cy) {
   else if (hit.kind === 'decoText' || hit.kind === 'deco') target = { kind: 'decoration', deco: hit.deco };
   else if (hit.kind === 'segment') target = { kind: 'segment', segment: hit.segment };
   if (!target) return;
+  if (target.kind === 'decoration' && wireStartDeco && target.deco !== wireStartDeco && isWireEndpointType(target.deco.type)) wireEndDeco = target.deco;
   pendingDelete = target;
   var name = target.deco ? DECO_NAMES[target.deco.type] : target.segment ?
-    (target.segment.isWire ? 'Провод' : 'Отрезок') : target.kind === 'label' ? 'Подпись' : 'Точка';
+    (target.segment.isWire ? 'Синяя стрелка провода' : 'Отрезок') : target.kind === 'label' ? 'Подпись' : 'Точка';
   if (target.deco && target.deco.type === 'inverter') {
     if (target.deco._disabledByInverter) name += ' (выключенный ' + (target.deco.temporaryInversion ? 'временный' : 'постоянный') + ')';
     else if (target.deco.temporaryInversion) name += ' (временный)';
@@ -164,8 +189,8 @@ function showDeleteFor(hit, cx, cy) {
   var overlappingTarget = null;
   if (target.kind === 'point' || target.kind === 'label') {
     var sameCellDeco = decorations.get(key(target.point.gx, target.point.gy));
-    if (sameCellDeco && isNode(sameCellDeco.type)) overlappingTarget = { kind: 'decoration', deco: sameCellDeco };
-  } else if (target.kind === 'decoration' && isNode(target.deco.type)) {
+    if (sameCellDeco && isWireEndpointType(sameCellDeco.type)) overlappingTarget = { kind: 'decoration', deco: sameCellDeco };
+  } else if (target.kind === 'decoration' && isWireEndpointType(target.deco.type)) {
     var sameCellPoint = points.get(key(target.deco.gx, target.deco.gy));
     if (sameCellPoint) overlappingTarget = sameCellPoint.noDot
       ? { kind: 'label', point: sameCellPoint }
@@ -200,6 +225,7 @@ function showDeleteFor(hit, cx, cy) {
     commandRow.appendChild(mkBtn('Соединить провод', '#2196f3', '#fff', function () {
       hideDeleteLayer(); if (wireStartDeco) connectWires(wireStartDeco, command); else startWireTo(command);
     }));
+    addWireCancelButton(commandRow);
     const previewOn = commandPreviewTarget === command;
     const previewButton = mkBtn(previewOn ? 'Скрыть предпросмотр' : 'Предварительное действие', '#007a8c', '#fff', () => {
       hideDeleteLayer();
@@ -208,7 +234,7 @@ function showDeleteFor(hit, cx, cy) {
     });
     previewButton.disabled = !previewOn && !cmdHasPreview(command, command.code || '', command.commandSafe);
     commandRow.appendChild(previewButton);
-    signals = menuSection(wrapper, 'Провод и предпросмотр', previewOn ? 'Включён' : '', previewOn || !!wireStartDeco);
+    signals = menuSection(wrapper, 'Синяя стрелка провода и предпросмотр', previewOn ? 'Включён' : '', previewOn || !!wireStartDeco);
     signals.append(commandRow);
   }
   if (target.kind === 'decoration' && target.deco.type === 'button') {
@@ -219,12 +245,19 @@ function showDeleteFor(hit, cx, cy) {
     var exB = mkBtn('Выйти из цикла', '#c2185b', '#fff', function () { hideDeleteLayer(); exitCycle(d); });
     exB.style.flex = '1';
     rb.appendChild(togB); rb.appendChild(exB); wrapper.appendChild(rb);
+    var buttonWireRow = mkRow('4px');
+    var buttonWire = wireStartDeco && wireStartDeco !== d
+      ? mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, d); })
+      : wireEndDeco && wireEndDeco !== d
+        ? mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(d, wireEndDeco); })
+        : mkBtn('Протянуть провод', '#173f70', '#fff', function () { hideDeleteLayer(); startWireFrom(d); });
+    buttonWire.style.flex = '1'; buttonWireRow.appendChild(buttonWire); addWireCancelButton(buttonWireRow); wrapper.appendChild(buttonWireRow);
   }
 
   // Настройки стрелки-провода находятся между основными действиями и группами.
   if (target.kind === 'segment' && target.segment.isWire) {
     var sg = target.segment;
-    var wireSettings = menuSection(wrapper, 'Параметры проводов', '', true);
+    var wireSettings = menuSection(wrapper, 'Параметры синей стрелки провода', '', true);
     var c1 = mkCheck('1 секунда - 5 клеток', !sg.speedInf), c2 = mkCheck('1 секунда - ω клеток', !!sg.speedInf);
     var syncChecks = function () { c1.input.checked = !sg.speedInf; c2.input.checked = !!sg.speedInf; };
     c1.input.onchange = function () { setSegSpeed(sg, false); syncChecks(); };
@@ -260,18 +293,30 @@ function showDeleteFor(hit, cx, cy) {
     c5.input.style.flexShrink = '0';
     c5.input.onchange = function () { setSegAttachToTarget(sg, c5.input.checked); };
     wireSettings.appendChild(c5.el);
+    var layerRow = mkRow('5px'), layerText = document.createElement('span');
+    layerText.textContent = 'Слой стрелки: ' + wireLayerOf(sg);
+    layerText.style.cssText = 'font:600 12px/1.35 system-ui,sans-serif;color:#333;';
+    var raiseLayer = mkBtn('Поднять на 1 слой', '#4caf50', '#fff', function () { setWireLayer(sg, Math.min(Number.MAX_SAFE_INTEGER, wireLayerOf(sg) + 1)); layerText.textContent = 'Слой стрелки: ' + wireLayerOf(sg); });
+    var lowerLayer = mkBtn('Опустить на 1 слой', '#8e24aa', '#fff', function () { setWireLayer(sg, Math.max(1, wireLayerOf(sg) - 1)); layerText.textContent = 'Слой стрелки: ' + wireLayerOf(sg); });
+    layerRow.style.flexBasis = '100%'; layerText.style.flex = '1';
+    layerRow.append(layerText, raiseLayer, lowerLayer); wireSettings.appendChild(layerRow);
+    var topLayerCheck = mkCheck('Всегда создавать стрелку на самом верхнем слое', wireCreateTopLayer);
+    topLayerCheck.el.style.flexBasis = '100%'; topLayerCheck.el.style.whiteSpace = 'normal';
+    topLayerCheck.input.style.flexShrink = '0';
+    topLayerCheck.input.onchange = function () { setWireCreateTopLayer(topLayerCheck.input.checked); };
+    wireSettings.appendChild(topLayerCheck.el);
   }
 
-  if (target.kind === 'decoration' && (target.deco.type === 'wire' || target.deco.type === 'inverter' || target.deco.type === 'memory')) {
+  if (target.kind === 'decoration' && isWireSourceType(target.deco.type)) {
     var wd = target.deco, rw = mkRow('4px'), wb;
     if (wireStartDeco && wireStartDeco !== wd) {
       wb = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, wd); });
     } else if (wireEndDeco) {
       wb = mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wd, wireEndDeco); });
     } else {
-      wb = mkBtn('Протянуть провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireFrom(wd); });
+      wb = mkBtn('Протянуть провод', '#173f70', '#fff', function () { hideDeleteLayer(); startWireFrom(wd); });
     }
-    wb.style.flex = '1'; rw.appendChild(wb); wrapper.appendChild(rw);
+    wb.style.flex = '1'; rw.appendChild(wb); addWireCancelButton(rw); wrapper.appendChild(rw);
   }
 
   if (target.kind === 'decoration' && target.deco.type === 'world') {
@@ -280,8 +325,8 @@ function showDeleteFor(hit, cx, cy) {
     var worldWire = wireStartDeco && wireStartDeco !== world
       ? mkBtn('Соединить провод', '#4caf50', '#fff', function () { hideDeleteLayer(); connectWires(wireStartDeco, world); })
       : mkBtn('Соединить провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireTo(world); });
-    worldWire.style.flex = '1'; rw.appendChild(worldWire);
-    signals = menuSection(wrapper, 'Провод', wireStartDeco ? 'Выберите второй блок' : '', !!wireStartDeco);
+    worldWire.style.flex = '1'; rw.appendChild(worldWire); addWireCancelButton(rw);
+    signals = menuSection(wrapper, 'Синяя стрелка провода', wireStartDeco ? 'Выберите второй блок' : '', !!wireStartDeco);
     signals.append(rw);
   }
 
@@ -294,8 +339,8 @@ function showDeleteFor(hit, cx, cy) {
       ib = mkBtn('Соединить провод', '#2196f3', '#fff', function () { hideDeleteLayer(); startWireTo(idc); });
     }
     var pvOn = previewSet.has(idc);
-    signals = menuSection(wrapper, 'Провод и предпросмотр', pvOn || allPreview ? 'Включён' : '', pvOn || allPreview || !!wireStartDeco);
-    ri.appendChild(ib); signals.append(ri);
+    signals = menuSection(wrapper, 'Синяя стрелка провода и предпросмотр', pvOn || allPreview ? 'Включён' : '', pvOn || allPreview || !!wireStartDeco);
+    ri.appendChild(ib); addWireCancelButton(ri); signals.append(ri);
     var pvB = mkBtn(pvOn ? 'Отключить действие' : 'Предварительное действие', pvOn ? '#e0e0e0' : '#00acc1', pvOn ? '#333' : '#fff', function () {
       hideDeleteLayer();
       if (pvOn) hideInstPreview(idc); else showInstPreview(idc);
@@ -343,9 +388,9 @@ function showDeleteFor(hit, cx, cy) {
   objectRow.appendChild(editorActionButton('copy', 'Копировать', () => { hideDeleteLayer(); copyFieldObject(target); }));
   objectRow.appendChild(editorActionButton('new', '+ Новый объект', () => { hideDeleteLayer(); saveFieldObjectTemplate(target); }));
   const colorItem = makeItem(fieldTargetObject(target), target.deco ? 'deco' : target.kind);
-  const colorButton = editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); });
-  colorButton.disabled = isColorLocked(colorItem);
-  objectRow.appendChild(colorButton);
+  if (!isColorLocked(colorItem)) {
+    objectRow.appendChild(editorActionButton('color', 'Цвет', () => { hideDeleteLayer(); openColorSession([colorItem], false); }));
+  }
   const rotationObject = fieldTargetObject(target);
   if (target.kind !== 'label' && !rotationObject.isWire && !TRIGGER_TYPES.includes(rotationObject.type)) {
     objectRow.appendChild(editorActionButton('rotate', 'Вращать', () => { hideDeleteLayer(); openRotation([rotationObject], false, true); }));
@@ -366,7 +411,7 @@ function showDeleteFor(hit, cx, cy) {
       render();
     };
     inverterSettings.appendChild(temporaryMode.el);
-    var linkedInvertersMode = mkCheck('Инвертировать саму работу инвертаторов (работает по проводу от одного инв. к другому)', !!inverter.invertOtherInverters);
+    var linkedInvertersMode = mkCheck('Инвертировать саму работу инвертаторов (работает по синей стрелке провода от одного инвертора к другому)', !!inverter.invertOtherInverters);
     linkedInvertersMode.el.style.flexBasis = '100%';
     linkedInvertersMode.el.style.whiteSpace = 'normal';
     linkedInvertersMode.input.style.flexShrink = '0';
@@ -435,12 +480,24 @@ function showDeleteFor(hit, cx, cy) {
     memorySettings.appendChild(passOverflow.el);
   }
 
+  if (target.kind === 'decoration' && target.deco.type === 'wire') {
+    var wireBlock = target.deco;
+    var wireBlockSettings = menuSection(wrapper, 'Параметры синего блока провода', '', true);
+    var ignoreNeighbors = mkCheck('Не получать сигнал от соседей в радиусе 1 квадрата (пропуск только по стрелкам)', !!wireBlock.ignoreAdjacentSignals);
+    ignoreNeighbors.el.style.flexBasis = '100%'; ignoreNeighbors.el.style.whiteSpace = 'normal';
+    ignoreNeighbors.input.style.flexShrink = '0';
+    ignoreNeighbors.input.onchange = function () { setWireObjectProperty(wireBlock, 'ignoreAdjacentSignals', ignoreNeighbors.input.checked); };
+    wireBlockSettings.appendChild(ignoreNeighbors.el);
+    addWireDisplaySettings(wrapper, wireBlock);
+  } else if (target.kind === 'segment' && target.segment.isWire) addWireDisplaySettings(wrapper, target.segment);
+
   // у всех объектов: разделитель, «Добавить в группу», «Убрать из групп», «В группах: ...»
   var gObj = target.kind === 'label' ? textObj(target.point) : target.kind === 'point' ? target.point : (target.kind === 'decoration' ? target.deco : target.segment);
   const groups = gObj.groups || [];
   addGroupRows(menuSection(wrapper, 'Группы', groups.length ? 'Есть' : 'Нет'), gObj);
 
   openDeleteMenu(cx, cy);
+  render();
 }
 
 function performDelete() {
@@ -469,7 +526,7 @@ function performDelete() {
     var dec = t.deco, kk = key(dec.gx, dec.gy);
     decorations.delete(kk); dD.push(dec);
     previewSet.delete(dec);
-    if (isNode(dec.type)) {
+    if (isWireEndpointType(dec.type)) {
       segments = segments.filter(function (s) {
         var touch = s.isWire && ((s.ax === dec.gx && s.ay === dec.gy) || (s.bx === dec.gx && s.by === dec.gy));
         if (touch) dS.push(s);

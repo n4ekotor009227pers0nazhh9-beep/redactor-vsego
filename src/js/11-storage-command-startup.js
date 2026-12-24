@@ -6,7 +6,7 @@ function clearSignalRuntime(object, fields) { fields.forEach(function (field) { 
 function saveState() {
   if (!saveReady) return;
   try {
-    var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont, j: journalEntries };
+    var o = { v: 1, p: [], s: [], d: [], c: customSlots, g: regSnap(), f: textBaseFont, j: journalEntries, wt: wireCreateTopLayer };
     points.forEach(function (v) { o.p.push(v); });
     segments.forEach(function (s) {
       var c = Object.assign({}, s);
@@ -42,6 +42,7 @@ function loadState() {
       }
       regRestore(o.g || []);
       if (o.f != null) textBaseFont = o.f;
+      if (typeof o.wt === 'boolean') wireCreateTopLayer = o.wt;
       if (Array.isArray(o.j)) journalEntries = o.j.filter(line => typeof line === 'string').slice(-1000);
       sanitizeGroups();
     }

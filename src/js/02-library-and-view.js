@@ -110,6 +110,13 @@ function applyAction(a, mode) {
     a.segment.autoSplitAtWire = u ? a.oldVal : a.newVal;
   } else if (a.type === 'SET_ATTACH_TARGET') {
     a.segment.attachToTarget = u ? a.oldVal : a.newVal;
+  } else if (a.type === 'SET_WIRE_PROPERTY') {
+    a.object[a.property] = u ? a.oldVal : a.newVal;
+    if (a.property === 'ignoreAdjacentSignals') activeSignalCacheSignature = null;
+  } else if (a.type === 'SET_WIRE_LAYER') {
+    a.segment.layer = u ? a.oldVal : a.newVal;
+  } else if (a.type === 'RESET_WIRE_DISPLAYS') {
+    a.changes.forEach(function (c) { c.object[c.property] = u ? c.oldVal : false; });
   } else if (a.type === 'SET_INVERTER_MODE') {
     setInverterTemporaryMode(a.dec, u ? a.oldMode : a.newMode);
   } else if (a.type === 'SET_INVERTER_LINK_MODE') {
@@ -283,6 +290,43 @@ function proxNodes(d) {
   }
   return out;
 }
+function signalProxNodes(d) {
+  if (!d || d.type === 'wire' && d.ignoreAdjacentSignals) return [];
+  return proxNodes(d).filter(function (n) { return n.type !== 'wire' || !n.ignoreAdjacentSignals; });
+}
+function wireLayerOf(s) {
+  var n = Number(s && s.layer);
+  return Number.isSafeInteger(n) && n >= 1 ? n : 1;
+}
+function wireMaxLayer() {
+  var max = 1;
+  segments.forEach(function (s) { if (s.isWire) max = Math.max(max, wireLayerOf(s)); });
+  return max;
+}
+function wireLayerColor(layer, maxLayer) {
+  var stops = ['#8e24aa', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5'];
+  var layerNum = Number.isSafeInteger(layer) && layer >= 1 ? layer : 1;
+  var t = maxLayer <= 1 ? 0 : clamp((layerNum - 1) / (maxLayer - 1), 0, 1) * (stops.length - 1);
+  var i = Math.min(stops.length - 2, Math.floor(t)), f = t - i;
+  var a = stops[i].slice(1), b = stops[i + 1].slice(1), rgb = [];
+  for (var c = 0; c < 3; c++) rgb.push(Math.round(parseInt(a.slice(c * 2, c * 2 + 2), 16) * (1 - f) + parseInt(b.slice(c * 2, c * 2 + 2), 16) * f));
+  return '#' + rgb.map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+}
+function wireLayerStroke(fill) {
+  var rgb = fill.slice(1).match(/.{2}/g).map(function (v) { return parseInt(v, 16); });
+  return '#' + rgb.map(function (v) { return Math.round(v * 0.52).toString(16).padStart(2, '0'); }).join('');
+}
+function wireTopLayerFor(ax, ay, bx, by) {
+  var x1 = Math.min(ax, bx), x2 = Math.max(ax, bx), y1 = Math.min(ay, by), y2 = Math.max(ay, by), max = 0;
+  segments.forEach(function (s) {
+    if (!s.isWire) return;
+    var sx1 = Math.min(s.ax, s.bx), sx2 = Math.max(s.ax, s.bx), sy1 = Math.min(s.ay, s.by), sy2 = Math.max(s.ay, s.by);
+    if (sx2 < x1 || sx1 > x2 || sy2 < y1 || sy1 > y2) return;
+    max = Math.max(max, wireLayerOf(s));
+  });
+  return max >= Number.MAX_SAFE_INTEGER ? max : max + 1;
+}
+function initialWireLayer(ax, ay, bx, by) { return wireCreateTopLayer ? wireTopLayerFor(ax, ay, bx, by) : 1; }
 function buildClusters() {
   var parent = new Map();
   function find(x) {
@@ -293,7 +337,7 @@ function buildClusters() {
   decorations.forEach(function (d) {
     if (d.type !== 'wire') return;
     var k = key(d.gx, d.gy);
-    proxNodes(d).forEach(function (n) {
+    signalProxNodes(d).forEach(function (n) {
       if (n.type !== 'wire') return;
       var a = find(k), b = find(key(n.gx, n.gy));
       if (a !== b) parent.set(a, b);
@@ -315,13 +359,15 @@ function buildAdj() {
   decorations.forEach(function (d) {
     if (d.type !== 'wire' && d.type !== 'inverter' && d.type !== 'memory') return;
     var k = key(d.gx, d.gy);
-    proxNodes(d).forEach(function (n) { add(k, key(n.gx, n.gy), 0); });
+    signalProxNodes(d).forEach(function (n) { add(k, key(n.gx, n.gy), 0); });
   });
   return adj;
 }
 function buttonHasCycle(b) {
   var adj = buildAdj(), seen = new Set(), stack = [];
-  proxNodes(b).forEach(function (n) { var k = key(n.gx, n.gy); if (!seen.has(k)) { seen.add(k); stack.push(k); } });
+  var sourceKey = key(b.gx, b.gy);
+  signalProxNodes(b).forEach(function (n) { var k = key(n.gx, n.gy); if (!seen.has(k)) { seen.add(k); stack.push(k); } });
+  (adj.get(sourceKey) || []).forEach(function (e) { if (!seen.has(e.to)) { seen.add(e.to); stack.push(e.to); } });
   while (stack.length) {
     var u0 = stack.pop();
     (adj.get(u0) || []).forEach(function (e) { if (!seen.has(e.to)) { seen.add(e.to); stack.push(e.to); } });
@@ -440,7 +486,7 @@ function recomputeActive() {
         d.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
         memories.push(d);
         signature.push('m:' + memoryPosition + ':' + d.memoryCharge + ':' + d._memoryPendingSends + ':' + d._memoryNextSendAt);
-      } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy));
+      } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy) + (d.type === 'wire' ? ':' + !!d.ignoreAdjacentSignals : ''));
     }
   });
   var signalSignature = signature.join('|');
@@ -481,7 +527,7 @@ function recomputeActive() {
         d._memoryCredits.push(ev.from || null);
         if (d._memoryCredits.length > 4096) d._memoryCredits.shift();
         d._memoryGlowUntil = now + 1000;
-        if (hadCharge && !d.memoryNoOutput && (proxNodes(d).some(function (n) { return key(n.gx, n.gy) !== ev.from; }) ||
+        if (hadCharge && !d.memoryNoOutput && (signalProxNodes(d).some(function (n) { return key(n.gx, n.gy) !== ev.from; }) ||
             (outMap.get(key(d.gx, d.gy)) || []).some(function (s) { return decorations.has(key(s.bx, s.by)) && key(s.bx, s.by) !== ev.from; }))) {
           d._memoryPendingSends++;
           if (d._memoryNextSendAt == null) d._memoryNextSendAt = now;
@@ -508,7 +554,7 @@ function recomputeActive() {
       if (node.type === 'memory' && (node.memoryLimit == null || node.memoryCharge < node.memoryLimit)) {
         if (!best || step.distance > best.distance) best = { available: true, distance: step.distance, target: node };
       }
-      proxNodes(node).forEach(function (next) { adjacent.push(key(next.gx, next.gy)); });
+      signalProxNodes(node).forEach(function (next) { adjacent.push(key(next.gx, next.gy)); });
       (outMap.get(step.k) || []).forEach(function (segment) { adjacent.push(key(segment.bx, segment.by)); });
       adjacent = adjacent.filter(function (nextKey, index, list) { return nextKey !== sourceKey && !seen.has(nextKey) && list.indexOf(nextKey) === index; });
       // Свободная промежуточная память не делает ветку доступной, если дальше
@@ -536,13 +582,13 @@ function recomputeActive() {
         var T = segTimeMs(s), tk = key(s.bx, s.by), tw = decorations.get(tk);
         if (!s.pk) s.pk = [];
         s.pk.push([wireStart, end, T]); if (end + T > endT) endT = end + T;
-        if (tw && isNode(tw.type)) {
+        if (tw && isWireEndpointType(tw.type)) {
           if (tw.type === 'wire' && clusters.has(tk) && clusters.get(tk) === clusters.get(k)) return;
           heapPush(heap, { k: tk, a: wireStart + T, b: end + T, from: k });
         }
       });
     }
-    (memoryRoute ? (memoryRoute.kind === 'near' ? [decorations.get(memoryRoute.to)].filter(Boolean) : []) : proxNodes(b)).forEach(function (w0) {
+    (memoryRoute ? (memoryRoute.kind === 'near' ? [decorations.get(memoryRoute.to)].filter(Boolean) : []) : signalProxNodes(b)).forEach(function (w0) {
       // Прямые связи инвертор↔инвертор решаются ниже последовательно, чтобы
       // взаимное соседство не гасило оба выхода и не создавало бесконечное мигание.
       if (inverterSource && w0.type === 'inverter') {
@@ -552,7 +598,7 @@ function recomputeActive() {
       }
       heapPush(heap, { k: key(w0.gx, w0.gy), a: start, b: tEnd, from: sourceKey });
     });
-    if (inverterSource || memoryRoute?.kind === 'wire') send(sourceKey, start, tEnd);
+    if (inverterSource || memoryRoute?.kind === 'wire' || b.type === 'button') send(sourceKey, start, tEnd);
     while (heap.length && heap[0].a <= now && cnt < MAX_EVENTS) {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
@@ -577,7 +623,7 @@ function recomputeActive() {
       // через него дальше. Обычный сигнал выключенный инвертор проводит как блок провода.
       if (cur && cur.type === 'inverter' && cur._disabledByInverter && inverterSource && inverterSource.invertOtherInverters) continue;
       if (cur && (cur.type === 'wire' || cur.type === 'inverter' || cur.type === 'memory')) {
-        proxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k }); });
+        signalProxNodes(cur).forEach(function (n) { heapPush(heap, { k: key(n.gx, n.gy), a: ev.a, b: ev.b, from: ev.k }); });
       }
       send(ev.k, ev.a, ev.b);
     }
@@ -614,7 +660,7 @@ function recomputeActive() {
   });
   memories.forEach(function (d) {
     if (!d.memoryNoOutput && d.memoryCharge > 0 && d._memoryPendingSends > 0) {
-      var allRoutes = proxNodes(d).map(function (n) { return { kind: 'near', to: key(n.gx, n.gy) }; });
+      var allRoutes = signalProxNodes(d).map(function (n) { return { kind: 'near', to: key(n.gx, n.gy) }; });
       (outMap.get(key(d.gx, d.gy)) || []).forEach(function (s) {
         if (decorations.has(key(s.bx, s.by))) allRoutes.push({ kind: 'wire', to: key(s.bx, s.by) });
       });
@@ -667,7 +713,7 @@ function recomputeActive() {
   inverters.forEach(function (source) {
     if (!source.invertOtherInverters) return;
     var sk = key(source.gx, source.gy), targets = [];
-    proxNodes(source).forEach(function (target) {
+    signalProxNodes(source).forEach(function (target) {
       if (target.type !== 'inverter' || target === source) return;
       var tk = key(target.gx, target.gy), sources = directInverterSources.get(tk);
       if (!sources) { sources = []; directInverterSources.set(tk, sources); }

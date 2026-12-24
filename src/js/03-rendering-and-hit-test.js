@@ -26,7 +26,9 @@ function buildPairs(list) {
   list.forEach(function (s) {
     if (!s.isWire || m.has(s)) return;
     var r = idx.get(s.bx + ',' + s.by + '>' + s.ax + ',' + s.ay);
-    if (r && r !== s && !m.has(r)) { m.set(s, { rv: r, skip: false }); m.set(r, { rv: s, skip: true }); }
+    if (r && r !== s && !m.has(r) && wireLayerOf(r) === wireLayerOf(s) && !!r.speedInf === !!s.speedInf) {
+      m.set(s, { rv: r, skip: false }); m.set(r, { rv: s, skip: true });
+    }
   });
   return m;
 }
@@ -61,6 +63,15 @@ function drawColorHighlights() {
   decorations.forEach(function (d) {
     if (d.type === 'group' && d.targets && (allPreview || previewSet.has(d)) && triggerHasPreview(d)) targetObjs(d.targets).forEach(outlineObj);
   });
+  if (pendingDelete) {
+    if (pendingDelete.kind === 'segment' && pendingDelete.segment.isWire) {
+      drawWireOutline(pendingDelete.segment, '#1976d2');
+    } else if (pendingDelete.kind === 'decoration' && pendingDelete.deco.type === 'wire' && pendingDelete.deco !== wireStartDeco && pendingDelete.deco !== wireEndDeco) {
+      var d = pendingDelete.deco;
+      selectionG.appendChild(mk('rect', { x: d.gx * CELL - 27, y: d.gy * CELL - 27, width: 54, height: 54, rx: 9,
+        fill: 'none', stroke: '#1976d2', 'stroke-width': 2, 'stroke-dasharray': '6 4', 'pointer-events': 'none' }));
+    }
+  }
   if (!colorSession) return;
   colorSession.items.forEach(function (it) {
     if (it.kind === 'label') { outlineObj(textObj(it.obj)); return; }
@@ -271,7 +282,7 @@ function drawMultilineText(parent, text, cx, cy, fs, fillColor, strokeColor, ali
   parent.appendChild(t);
 }
 
-function drawWireSeg(s, ax, ay, bx, by, sSel, fc, op, rv) {
+function drawWireSeg(s, ax, ay, bx, by, sSel, fc, op, rv, displayFill) {
   var gm = wireGeom(ax, ay, bx, by), wlen = gm.wlen;
   if (wlen < 3) return;
   var hA = !!(s.arrowA || (rv && rv.arrowB)), hB = !!(s.arrowB || (rv && rv.arrowA));
@@ -286,6 +297,7 @@ function drawWireSeg(s, ax, ay, bx, by, sSel, fc, op, rv) {
   var fill, stroke;
   if (sSel) { fill = '#fff'; stroke = SEL_COLOR; }
   else if (fc) { fill = '#666'; stroke = fc; }
+  else if (displayFill) { fill = displayFill; stroke = wireLayerStroke(displayFill); }
   else if (full) { fill = WIRE_ON_FILL; stroke = WIRE_ON_STROKE; }
   else { fill = s.color || WIRE_FILL; stroke = s.strokeColor || WIRE_STROKE; }
   var g = mk('g', { transform: 'translate(' + gm.x1 + ',' + gm.y1 + ') rotate(' + gm.ang + ')' });
@@ -314,6 +326,25 @@ function drawWireSeg(s, ax, ay, bx, by, sSel, fc, op, rv) {
     });
   }
   segG.appendChild(g);
+}
+
+function wireDisplayEnabled(segment, reverse, property) {
+  if (segment[property] || reverse && reverse[property]) return true;
+  var a = decorations.get(key(segment.ax, segment.ay)), b = decorations.get(key(segment.bx, segment.by));
+  return !!((a && a.type === 'wire' && a[property]) || (b && b.type === 'wire' && b[property]));
+}
+function drawWireDisplayLabels(segment, showLayers, showSpeeds, ax = segment.ax, ay = segment.ay, bx = segment.bx, by = segment.by) {
+  if (!showLayers && !showSpeeds) return;
+  var dx = bx - ax, dy = by - ay, length = Math.hypot(dx, dy) || 1;
+  var nx = -dy / length, ny = dx / length, cx = (ax + bx) * CELL / 2, cy = (ay + by) * CELL / 2;
+  if (showLayers) drawMultilineText(labelsG, String(wireLayerOf(segment)), cx + nx * (showSpeeds ? 12 : 0), cy + ny * (showSpeeds ? 12 : 0), 12, '#fff', '#111', 'center');
+  if (showSpeeds) {
+    var speedText = segment.speedInf ? 'ω клеток/сек' : '5 клеток/сек', speedFill = segment.speedInf ? '#ffc107' : '#8e24aa';
+    var fs = 10, tagW = speedText.length * fs * 0.64 + 12, tagH = 17, tx = cx - nx * (showLayers ? 12 : 0), ty = cy - ny * (showLayers ? 12 : 0);
+    labelsG.appendChild(mk('rect', { x: tx - tagW / 2, y: ty - tagH / 2, width: tagW, height: tagH, rx: 5,
+      fill: speedFill, stroke: wireLayerStroke(speedFill), 'stroke-width': 1, 'pointer-events': 'none' }));
+    drawMultilineText(labelsG, speedText, tx, ty, fs, '#fff', '#111', 'center');
+  }
 }
 
 function drawPlainSeg(s, ax, ay, bx, by, color, width, op) {
@@ -586,9 +617,15 @@ function renderNow() {
     drawDecoration(dec, inSel, inSel ? off.dx : 0, inSel ? off.dy : 0);
   });
 
-  var pairMap = buildPairs(segments);
-  for (var i = 0; i < segments.length; i++) {
-    var s = segments[i];
+  var orderedSegments = segments.map(function (segment, index) { return { segment: segment, index: index }; })
+    .sort(function (a, b) {
+      if (!!a.segment.isWire !== !!b.segment.isWire) return a.segment.isWire ? 1 : -1;
+      if (!a.segment.isWire) return a.index - b.index;
+      return wireLayerOf(a.segment) - wireLayerOf(b.segment) || a.index - b.index;
+    }).map(function (item) { return item.segment; });
+  var pairMap = buildPairs(orderedSegments), maxWireLayer = wireMaxLayer();
+  for (var i = 0; i < orderedSegments.length; i++) {
+    var s = orderedSegments[i];
     var pr = s.isWire ? pairMap.get(s) : null;
     if (activeArrowSeg === s) {
       var en = arrowEnds(s);
@@ -603,8 +640,14 @@ function renderNow() {
     if (pr && !hideSel && segSel(pr.rv, activeRect)) sSel = true;
     var ax = s.ax + (fl.a ? off.dx : 0), ay = s.ay + (fl.a ? off.dy : 0);
     var bx = s.bx + (fl.b ? off.dx : 0), by = s.by + (fl.b ? off.dy : 0);
-    if (s.isWire) drawWireSeg(s, ax, ay, bx, by, sSel, null, null, pr ? pr.rv : null);
-    else drawPlainSeg(s, ax, ay, bx, by, sSel ? SEL_COLOR : (s.color || '#111'), sSel ? LINE_W + 1 : LINE_W, null);
+    if (s.isWire) {
+      var showLayers = wireDisplayEnabled(s, pr && pr.rv, 'showWireLayers');
+      var showSpeeds = wireDisplayEnabled(s, pr && pr.rv, 'showWireSpeeds');
+      var layerColor = showLayers ? wireLayerColor(wireLayerOf(s), maxWireLayer) : null;
+      var speedColor = showSpeeds ? (s.speedInf ? '#ffc107' : '#8e24aa') : null;
+      drawWireSeg(s, ax, ay, bx, by, sSel, null, null, pr ? pr.rv : null, layerColor || speedColor);
+      drawWireDisplayLabels(s, showLayers, showSpeeds, ax, ay, bx, by);
+    } else drawPlainSeg(s, ax, ay, bx, by, sSel ? SEL_COLOR : (s.color || '#111'), sSel ? LINE_W + 1 : LINE_W, null);
   }
 
   points.forEach(function (pt) {
@@ -617,10 +660,10 @@ function renderNow() {
 
   drawMarker(firstPoint, '#FFC107', '#FF6D00');
   drawMarker(secondPoint, '#FFC107', '#FF6D00');
-  [wireStartDeco, wireEndDeco].forEach(function (wd) {
-    if (!wd) return;
+  [[wireStartDeco, '#ffc107'], [wireEndDeco, '#4caf50']].forEach(function (entry) {
+    var wd = entry[0]; if (!wd) return;
     selectionG.appendChild(mk('rect', { x: wd.gx * CELL - 26, y: wd.gy * CELL - 26, width: 52, height: 52, rx: 8,
-      fill: 'none', stroke: '#2196f3', 'stroke-width': 3, 'stroke-dasharray': '6 4', 'pointer-events': 'none' }));
+      fill: 'none', stroke: entry[1], 'stroke-width': 3, 'stroke-dasharray': '6 4', 'pointer-events': 'none' }));
   });
   if (selectCorner1) drawMarker({ gx: selectCorner1.gx + off.dx, gy: selectCorner1.gy + off.dy }, SEL_COLOR, '#fff');
   if (selectCorner2) drawMarker({ gx: selectCorner2.gx + off.dx, gy: selectCorner2.gy + off.dy }, SEL_COLOR, '#fff');

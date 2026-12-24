@@ -26,7 +26,7 @@ function updateInstUI() {
     $('targetEntries').replaceChildren();
     for (const obj of targets) {
       const row = document.createElement('div'), pos = objCenter(obj);
-      const name = obj.isLabel ? 'Подпись' : obj.ax != null ? (obj.isWire ? 'Провод' : 'Отрезок') :
+      const name = obj.isLabel ? 'Подпись' : obj.ax != null ? (obj.isWire ? 'Синяя стрелка провода' : 'Отрезок') :
         obj.type ? DECO_NAMES[obj.type] : 'Точка';
       row.textContent = name + ' ' + fmtXY(pos.gx, pos.gy);
       const remove = mkBtn('Убрать', '#e53935', '#fff', () => {

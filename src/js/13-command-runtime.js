@@ -235,7 +235,7 @@ function cmdRemove(items, removeWires = true) {
     else {
       const cell = key(obj.gx, obj.gy);
       (kind === 'point' ? points : decorations).delete(cell);
-      if (removeWires && kind === 'deco' && isNode(obj.type)) removedNodes.add(cell);
+      if (removeWires && kind === 'deco' && isWireEndpointType(obj.type)) removedNodes.add(cell);
     }
   }
   if (removedSegments.size || removedNodes.size) segments = segments.filter(segment =>
