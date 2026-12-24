@@ -97,7 +97,7 @@ function decoColors(dec, selected, fc) {
   if (t === 'command') return { fill: dec.color || CMD_FILL, stroke: dec.strokeColor || CMD_STROKE };
   if (t === 'world') return { fill: dec.color || WORLD_TRIGGER_FILL, stroke: dec.strokeColor || WORLD_TRIGGER_STROKE };
   if (t === 'magnet') return { fill: dec.color || '#4054c8', stroke: dec.strokeColor || '#30384b' };
-  if (t === 'drill') return { fill: dec.color || '#939ba1', stroke: dec.strokeColor || '#4c565d' };
+  if (t === 'drill') return { fill: dec.color || '#aeb7bd', stroke: dec.strokeColor || '#4c565d' };
   if (t === 'piston') return { fill: dec.color || '#92979a', stroke: dec.strokeColor || '#454c50' };
   if (t === 'slime') return { fill: dec.color || '#72d66b', stroke: dec.strokeColor || '#287a35' };
   if (t === 'text') return { fill: dec.color || '#fff', stroke: dec.strokeColor || '#000' };
@@ -201,26 +201,18 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     magnetGraphic.appendChild(mk('rect', { x: 10, y: -25, width: 13, height: 8, rx: 1, fill: '#e6e9eb', stroke: col.stroke, 'stroke-width': 2 }));
     g.appendChild(magnetGraphic);
   } else if (t === 'drill') {
-    const drillClipId = 'drill-clip-' + key(dec.gx, dec.gy).replace(/[^a-zA-Z0-9_-]/g, '_');
     const drillGraphic = mk('g', { transform: 'translate(-24,-24)' });
-    const drillDefs = mk('defs', {}), drillClip = mk('clipPath', { id: drillClipId, clipPathUnits: 'userSpaceOnUse' });
-    drillClip.appendChild(mk('polygon', { points: '7,32 17,42 44,4' })); drillDefs.appendChild(drillClip); drillGraphic.appendChild(drillDefs);
-    drillGraphic.appendChild(mk('path', { d: 'M 4 26 H 16 C 20 26 22 28 22 32 V 39 C 22 43 20 45 16 45 H 5 C 3 45 2 44 2 42 V 31 C 2 28 3 27 4 26 Z', fill: '#30343a', stroke: '#17191c', 'stroke-width': 2.5 }));
-    drillGraphic.appendChild(mk('path', { d: 'M 5 31 H 14 M 5 34 H 13 M 5 37 H 13', fill: 'none', stroke: '#565d62', 'stroke-width': 1.5 }));
-    drillGraphic.appendChild(mk('path', { d: 'M 4 39 H 14 L 19 44 H 7 Z', fill: '#df303a' }));
-    drillGraphic.appendChild(mk('polygon', { points: '10,30 17,27 23,33 18,40 12,38', fill: '#747d84', stroke: '#424a50', 'stroke-width': 1.5 }));
-    drillGraphic.appendChild(mk('polygon', { points: '7,32 17,42 44,4', fill: col.fill }));
-    drillGraphic.appendChild(mk('polygon', { points: '7,32 15,34 29,22 17,42', fill: dec.color || selected || opts.forceColor ? col.stroke : '#737d84', opacity: .66 }));
-    drillGraphic.appendChild(mk('polygon', { points: '17,42 44,4 29,22', fill: '#c4c9cd', opacity: .58 }));
-    const drillDetails = mk('g', { 'clip-path': 'url(#' + drillClipId + ')' });
-    drillDetails.appendChild(mk('path', { d: 'M 8 33 C 18 33 18 28 24 23 S 31 12 43 4', fill: 'none', stroke: '#dce1e4', 'stroke-width': 3, 'stroke-linecap': 'round' }));
-    drillDetails.appendChild(mk('path', { d: 'M 12 38 C 21 36 22 31 28 26 S 36 15 45 6', fill: 'none', stroke: '#505a61', 'stroke-width': 2.8, 'stroke-linecap': 'round' }));
-    drillDetails.appendChild(mk('path', { d: 'M 16 42 C 25 39 26 34 32 29 S 39 19 46 10', fill: 'none', stroke: '#e1e4e6', 'stroke-width': 1.7, 'stroke-linecap': 'round' }));
-    drillDetails.appendChild(mk('polygon', { points: '16,34 23,30 22,38', fill: '#d6dbde', stroke: '#59636a', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
-    drillDetails.appendChild(mk('polygon', { points: '24,25 31,21 30,29', fill: '#d6dbde', stroke: '#59636a', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
-    drillDetails.appendChild(mk('polygon', { points: '32,15 39,11 38,19', fill: '#d6dbde', stroke: '#59636a', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
-    drillGraphic.appendChild(drillDetails);
-    drillGraphic.appendChild(mk('polygon', { points: '7,32 17,42 44,4', fill: 'none', stroke: col.stroke, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+    drillGraphic.appendChild(mk("path", {"d": "M18 39H30V44L24 47 18 44Z", "fill": "#727b81", "stroke": "#424b51", "stroke-width": 2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M24 2L41 36Q24 41 7 36Z", "fill": col.fill, "stroke": col.stroke, "stroke-width": 2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M24 3L24 38Q14 38 8 36Z", "fill": "#dce1e4"}));
+    drillGraphic.appendChild(mk("path", {"d": "M24 3L40 36Q34 38 28 38Z", "fill": "#89949c"}));
+    drillGraphic.appendChild(mk("path", {"d": "M20 10Q25 10 27.5 8.5L29 12Q25 15 18 15Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M16.5 18Q25 18 31 15L33 19Q27 23 14 23Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M12.5 26Q25 26 35 21.5L37 26Q27 32 10 31Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M8.5 33Q24 34 39 28.5L41.5 34Q28 40 6.5 37Z", "fill": "#cbd2d7", "stroke": "#4c5860", "stroke-width": 1.2, "stroke-linejoin": "round"}));
+    drillGraphic.appendChild(mk("path", {"d": "M19.5 11Q24 11 27 9.5M16 19Q24 20 30.5 16.5M12 27Q25 28 34.5 23M8 34.5Q24 36 38 30.5", "fill": "none", "stroke": "#f1f3f4", "stroke-width": 1.2, "stroke-linecap": "round"}));
+    drillGraphic.appendChild(mk("rect", {"x": 6, "y": 37, "width": 36, "height": 5, "rx": 1.3, "fill": "#a0a9af", "stroke": "#454f57", "stroke-width": 2}));
+    drillGraphic.appendChild(mk("path", {"d": "M9 38.5H39", "stroke": "#e4e8eb", "stroke-width": 1}));
     g.appendChild(drillGraphic);
   } else if (t === 'piston') {
     const pistonOverride = !!(dec.color || selected || opts.forceColor), pistonWood = pistonOverride ? col.fill : '#b9824b';
