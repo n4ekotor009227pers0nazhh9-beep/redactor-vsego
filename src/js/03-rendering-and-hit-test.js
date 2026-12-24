@@ -234,19 +234,22 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     drillGraphic.appendChild(mk("path", {"d": "M9 38.5H39", "stroke": "#e4e8eb", "stroke-width": 1}));
     g.appendChild(drillGraphic);
   } else if (t === 'piston') {
-    const pistonOverride = !!(dec.color || selected || opts.forceColor), pistonWood = pistonOverride ? col.fill : '#b9824b';
-    g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 2, fill: col.fill, stroke: col.stroke, 'stroke-width': 3 }));
-    // A few uneven stone slabs keep the texture legible at palette size.
-    g.appendChild(mk('path', { d: 'M-19-18 -9-20 -5-15 -8-8 -18-9 -20-13Z', fill: pistonOverride ? col.stroke : '#74858b' }));
-    g.appendChild(mk('path', { d: 'M-3-19 6-17 8-11 3-7 -5-10Z', fill: pistonOverride ? col.stroke : '#b0b4ad' }));
-    g.appendChild(mk('path', { d: 'M-18-5 -9-6 -5 1 -11 8 -20 3Z', fill: pistonOverride ? col.stroke : '#66777f' }));
-    g.appendChild(mk('path', { d: 'M-2-4 7-5 8 4 2 9 -6 5Z', fill: pistonOverride ? col.stroke : '#969f9e' }));
-    g.appendChild(mk('path', { d: 'M-19 11 -10 8 -5 15 -10 20 -20 18Z', fill: pistonOverride ? col.stroke : '#9da6a5' }));
-    g.appendChild(mk('path', { d: 'M-3 12 6 10 8 19 -2 20 -8 17Z', fill: pistonOverride ? col.stroke : '#6d7f87' }));
-    g.appendChild(mk('path', { d: 'M-18-17 -10-18 -7-15 M-2-17 5-15 M-17-3 -10-4 M-1-2 5-3 M-17 13 -10 10 M-2 14 5 12', fill: 'none', stroke: pistonOverride ? col.fill : '#d3d9d6', 'stroke-width': 1.2, 'stroke-linecap': 'round' }));
-    g.appendChild(mk('rect', { x: 10, y: -19, width: 10, height: 38, rx: 1, fill: pistonWood }));
-    g.appendChild(mk('path', { d: 'M 10 -19 V 19 M 13 -17 V 17 M 17 -17 V 17', fill: 'none', stroke: '#59432c', 'stroke-width': 1.2 }));
-    g.appendChild(mk('path', { d: 'M 12 -15 H 18 V -12 H 12 Z M 12 -1.5 H 18 V 1.5 H 12 Z M 12 12 H 18 V 15 H 12 Z', fill: '#c5ccd0', stroke: '#59636a', 'stroke-width': 1 }));
+    const pistonOverride = !!(dec.color || selected || opts.forceColor);
+    // Inner face: 29.25 units of stone and 9.75 units of wood (75/25).
+    g.appendChild(mk('rect', {"x": -21, "y": -21, "width": 42, "height": 42, "rx": 2, "fill": col.fill, "stroke": col.stroke, "stroke-width": 3}));
+    g.appendChild(mk('path', {"d": "M-18-18H-6L-4-12 -7-8H-18Z", "fill": pistonOverride ? col.stroke : "#7c898d"}));
+    g.appendChild(mk('path', {"d": "M-3-18H8V-7H-3L-2-12Z", "fill": pistonOverride ? col.stroke : "#adb5b4"}));
+    g.appendChild(mk('path', {"d": "M-18-5H-11L-8-1 -10 6H-18Z", "fill": pistonOverride ? col.stroke : "#a5afae"}));
+    g.appendChild(mk('path', {"d": "M-8-5H8V5L2 7 -7 4 -5-1Z", "fill": pistonOverride ? col.stroke : "#738389"}));
+    g.appendChild(mk('path', {"d": "M-18 9H-9L-5 13 -7 18H-18Z", "fill": pistonOverride ? col.stroke : "#7d8c91"}));
+    g.appendChild(mk('path', {"d": "M-6 10 2 9 8 8V18H-4Z", "fill": pistonOverride ? col.stroke : "#aab3b2"}));
+    g.appendChild(mk('path', {"d": "M-16-16H-8 M0-16H6 M-16-3H-12 M-5-3H5 M-16 11H-11 M-2 12H5", "fill": "none", "stroke": pistonOverride ? col.fill : "#d2dad8", "stroke-width": 1, "stroke-linecap": "round"}));
+    g.appendChild(mk('rect', {"x": 9.75, "y": -19.5, "width": 9.75, "height": 39, "rx": 1, "fill": pistonOverride ? col.fill : "#bb874d"}));
+    g.appendChild(mk('path', {"d": "M9.75-19.5V19.5", "stroke": "#66503a", "stroke-width": 1.5}));
+    g.appendChild(mk('path', {"d": "M12-17V17", "stroke": "#d6a86a", "stroke-width": 1.2}));
+    g.appendChild(mk('path', {"d": "M17-17V17", "stroke": "#976735", "stroke-width": 1}));
+    g.appendChild(mk('path', {"d": "M11-15H18V-11H11Z M11-2H18V2H11Z M11 11H18V15H11Z", "fill": "#c7d0d3", "stroke": "#58656b", "stroke-width": 1, "stroke-linejoin": "round"}));
+    g.appendChild(mk('path', {"d": "M12-14H17 M12-1H17 M12 12H17", "stroke": "#edf1f1", "stroke-width": 0.7}));
   } else if (t === 'slime') {
     g.appendChild(mk('rect', { x: -21, y: -21, width: 42, height: 42, rx: 2, fill: col.fill, 'fill-opacity': .86, stroke: col.stroke, 'stroke-width': 3 }));
     g.appendChild(mk('path', { d: 'M -18 -13 H -5 M -18 -8 H -10', fill: 'none', stroke: dec.color || selected || opts.forceColor ? col.stroke : '#e7ffc1', 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: .9 }));
