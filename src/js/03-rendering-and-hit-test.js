@@ -122,6 +122,11 @@ function decoColors(dec, selected, fc) {
 function drawDecoration(dec, selected, dx, dy, opts) {
   opts = opts || {};
   var ccx = (dec.gx + dx) * CELL, ccy = (dec.gy + dy) * CELL;
+  if (dec._pistonMoveAt != null) {
+    var travelLeft = 1 - clamp((performance.now() - dec._pistonMoveAt) / 1000, 0, 1);
+    ccx -= travelLeft * dec._pistonMoveDx * CELL;
+    ccy -= travelLeft * dec._pistonMoveDy * CELL;
+  }
   var g = mk('g', { transform: 'translate(' + ccx + ',' + ccy + ')' });
   if (dec.rotation) g.setAttribute('transform', g.getAttribute('transform') + ' rotate(' + dec.rotation + ')');
   if (opts.opacity != null) g.setAttribute('opacity', opts.opacity);
@@ -238,7 +243,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     var pistonProgress = dec._pistonAnimAt == null ? (dec.pistonExtended ? 1 : 0) :
       dec._pistonAnimFrom + ((dec.pistonExtended ? 1 : 0) - dec._pistonAnimFrom) * clamp((performance.now() - dec._pistonAnimAt) / 1000, 0, 1);
     // Inner face: 29.25 units of stone and 9.75 units of wood (75/25).
-    g.appendChild(mk('rect', {"x": -21, "y": -21, "width": 42, "height": 42, "rx": 2, "fill": col.fill, "stroke": col.stroke, "stroke-width": 3}));
+    g.appendChild(mk('rect', {"x": -21, "y": -21, "width": 31.5, "height": 42, "rx": 2, "fill": col.fill, "stroke": col.stroke, "stroke-width": 3}));
     g.appendChild(mk('path', {"d": "M-18-18H-6L-4-12 -7-8H-18Z", "fill": pistonOverride ? col.stroke : "#7c898d", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
     g.appendChild(mk('path', {"d": "M-3-18H8V-7H-3L-2-12Z", "fill": pistonOverride ? col.stroke : "#adb5b4", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
     g.appendChild(mk('path', {"d": "M-18-5H-11L-8-1 -10 6H-18Z", "fill": pistonOverride ? col.stroke : "#a5afae", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
@@ -247,12 +252,12 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     g.appendChild(mk('path', {"d": "M-6 10 2 9 8 8V18H-4Z", "fill": pistonOverride ? col.stroke : "#aab3b2", "stroke": pistonOverride ? col.stroke : "#4e5d63", "stroke-width": 1.2, "stroke-linejoin": "round"}));
     g.appendChild(mk('path', {"d": "M-16-16H-8 M0-16H6 M-16-3H-12 M-5-3H5 M-16 11H-11 M-2 12H5", "fill": "none", "stroke": pistonOverride ? col.fill : "#d2dad8", "stroke-width": 1, "stroke-linecap": "round"}));
     if (pistonProgress > 0) {
-      g.appendChild(mk('rect', { x: 9, y: -7, width: 48 * pistonProgress, height: 14, rx: 1, fill: '#8f633b', stroke: '#5d442d', 'stroke-width': 2 }));
+      g.appendChild(mk('rect', { x: 10, y: -4.5, width: 48 * pistonProgress, height: 9, rx: 1, fill: '#8f633b', stroke: '#5d442d', 'stroke-width': 2 }));
       g.appendChild(mk('path', { d: 'M 10 -3 H ' + (10 + 48 * pistonProgress), stroke: '#c6955d', 'stroke-width': 2 }));
     }
     var pistonHead = mk('g', { transform: 'translate(' + (48 * pistonProgress) + ',0)' });
     g.appendChild(pistonHead);
-    pistonHead.appendChild(mk('rect', {"x": 9.75, "y": -19.5, "width": 9.75, "height": 39, "rx": 1, "fill": pistonOverride ? col.fill : "#bb874d", "stroke": "#654529", "stroke-width": 1.5}));
+    pistonHead.appendChild(mk('rect', {"x": 10.5, "y": -19.5, "width": 10.5, "height": 39, "rx": 1, "fill": pistonOverride ? col.fill : "#bb874d", "stroke": "#654529", "stroke-width": 1.5}));
     pistonHead.appendChild(mk('path', {"d": "M9.75-19.5V19.5", "stroke": "#66503a", "stroke-width": 1.5}));
     pistonHead.appendChild(mk('path', {"d": "M12-17V17", "stroke": "#d6a86a", "stroke-width": 1.2}));
     pistonHead.appendChild(mk('path', {"d": "M17-17V17", "stroke": "#976735", "stroke-width": 1}));
@@ -663,6 +668,11 @@ function renderNow() {
     if (pr && !hideSel && segSel(pr.rv, activeRect)) sSel = true;
     var ax = s.ax + (fl.a ? off.dx : 0), ay = s.ay + (fl.a ? off.dy : 0);
     var bx = s.bx + (fl.b ? off.dx : 0), by = s.by + (fl.b ? off.dy : 0);
+    if (s._pistonMoveAt != null) {
+      var wireTravelLeft = 1 - clamp((performance.now() - s._pistonMoveAt) / 1000, 0, 1);
+      ax -= wireTravelLeft * s._pistonMoveAx; ay -= wireTravelLeft * s._pistonMoveAy;
+      bx -= wireTravelLeft * s._pistonMoveBx; by -= wireTravelLeft * s._pistonMoveBy;
+    }
     if (s.isWire) {
       var showLayers = wireDisplayEnabled(s, pr && pr.rv, 'showWireLayers');
       var showSpeeds = wireDisplayEnabled(s, pr && pr.rv, 'showWireSpeeds');

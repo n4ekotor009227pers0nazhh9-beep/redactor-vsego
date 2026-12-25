@@ -1738,5 +1738,52 @@ assert.equal(signalPiston.pistonExtended, true, 'the first signal extends the pi
 signalButton.toggleState = false; testNow++; a.recomputeActive(); a.processInstallers();
 signalButton.toggleState = true; testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(signalPiston.pistonExtended, false, 'the next signal retracts the piston');
+let pistonMatrixCases = 0;
+for (const rotation of [0, 90, 180, 270]) for (let count = 0; count <= 10; count++) {
+  a.clearBoardForTest(); testNow += 10000;
+  const [dx, dy] = [[1,0],[0,1],[-1,0],[0,-1]][rotation / 90];
+  const piston = a.newDeco('piston', 0, 0); piston.rotation = rotation; a.setDeco(piston);
+  for (let n = 1; n <= count; n++) a.setDeco(a.newDeco(n % 3 === 0 ? 'piston' : 'wire', dx * n, dy * n));
+  assert.equal(a.firePiston(piston), true, 'push ' + count + ' blocks at ' + rotation + ' degrees');
+  assert.equal(piston.pistonExtended, true);
+  if (count) {
+    const carried = a.getDeco(2 * dx, 2 * dy);
+    assert(carried);
+    const transformAt = time => { testNow = piston._pistonAnimAt + time; return a.drawDecoration(carried, false, 0, 0).getAttribute('transform'); };
+    assert.equal(transformAt(0), 'translate(' + (48 * dx) + ',' + (48 * dy) + ')');
+    assert.equal(transformAt(500), 'translate(' + (72 * dx) + ',' + (72 * dy) + ')');
+    assert.equal(transformAt(1000), 'translate(' + (96 * dx) + ',' + (96 * dy) + ')');
+    assert(a.getDeco((count + 1) * dx, (count + 1) * dy));
+  }
+  pistonMatrixCases++;
+}
+for (const rotation of [0, 90, 180, 270]) {
+  a.clearBoardForTest(); testNow += 10000;
+  const [dx, dy] = [[1,0],[0,1],[-1,0],[0,-1]][rotation / 90];
+  const piston = a.newDeco('piston', 0, 0); piston.rotation = rotation; a.setDeco(piston);
+  for (let n = 1; n <= 11; n++) a.setDeco(a.newDeco('wire', dx * n, dy * n));
+  assert.equal(a.firePiston(piston), false);
+  assert(a.getDeco(dx, dy)); assert(a.getDeco(11 * dx, 11 * dy));
+  pistonMatrixCases++;
+}
+a.clearBoardForTest(); testNow += 10000;
+const blockedByText = a.newDeco('piston', 0, 0); a.setDeco(blockedByText); a.setDeco(a.newDeco('text', 1, 0));
+assert.equal(a.firePiston(blockedByText), false); pistonMatrixCases++;
+a.clearBoardForTest(); testNow += 10000;
+const linkedPiston = a.newDeco('piston', 0, 0); a.setDeco(linkedPiston);
+a.setDeco(a.newDeco('wire', 1, 0)); a.setDeco(a.newDeco('wire', 2, 0));
+const movingArrow = addWire(1, 0, 2, 0, true);
+assert.equal(a.firePiston(linkedPiston), true);
+assert.equal(movingArrow._pistonMoveAx, 1); assert.equal(movingArrow._pistonMoveBx, 1); assert.equal(movingArrow._pistonMoveAt, linkedPiston._pistonAnimAt);
+pistonMatrixCases++;
+a.clearBoardForTest(); testNow += 10000;
+const attachedPiston = a.newDeco('piston', 0, 0); a.setDeco(attachedPiston);
+a.setDeco(a.newDeco('wire', 1, 0)); a.setDeco(a.newDeco('wire', 1, 2));
+const stretchedArrow = addWire(1, 0, 1, 2, true);
+assert.equal(a.firePiston(attachedPiston), true);
+assert.equal(stretchedArrow.ax, 2); assert.equal(stretchedArrow.ay, 0);
+assert.equal(stretchedArrow.bx, 1); assert.equal(stretchedArrow.by, 2);
+assert.equal(stretchedArrow._pistonMoveAx, 1); assert.equal(stretchedArrow._pistonMoveBx, 0);
+assert.equal(pistonMatrixCases, 50, 'fifty distinct piston arrangements');
 a.restoreBoardForTest(pistonBoardSnapshot);
 console.log('PASS: piston pushes ten blocks and linked wires in four directions, moves other pistons, blocks eleven and text, and retracts.');

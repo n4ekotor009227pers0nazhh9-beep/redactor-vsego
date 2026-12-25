@@ -954,6 +954,8 @@ function pistonDirection(d) {
 }
 function firePiston(d) {
   var now = performance.now();
+  var current = d._pistonAnimAt == null ? (d.pistonExtended ? 1 : 0) :
+    d._pistonAnimFrom + ((d.pistonExtended ? 1 : 0) - d._pistonAnimFrom) * clamp((now - d._pistonAnimAt) / 1000, 0, 1);
   if (!d.pistonExtended) {
     var dir = pistonDirection(d), dx = dir[0], dy = dir[1], chain = [];
     for (var n = 1; n <= 11; n++) {
@@ -965,15 +967,26 @@ function firePiston(d) {
     if (chain.length === 10 && decorations.has(key(d.gx + dx * 11, d.gy + dy * 11))) return false;
     var before = cmdCapture(cmdBoard());
     chain.forEach(function (block) { decorations.delete(key(block.gx, block.gy)); });
-    chain.forEach(function (block) { block.gx += dx; block.gy += dy; decorations.set(key(block.gx, block.gy), block); });
+    chain.forEach(function (block) {
+      block.gx += dx; block.gy += dy;
+      block._pistonMoveAt = now; block._pistonMoveDx = dx; block._pistonMoveDy = dy;
+      decorations.set(key(block.gx, block.gy), block);
+    });
     segments.forEach(function (segment) {
       if (!segment.isWire) return;
       var a = chain.some(function (block) { return block.gx - dx === segment.ax && block.gy - dy === segment.ay; });
       var b = chain.some(function (block) { return block.gx - dx === segment.bx && block.gy - dy === segment.by; });
-      if (a && b) { segment.ax += dx; segment.ay += dy; segment.bx += dx; segment.by += dy; }
+      if (segment.attachToTarget === false) return;
+      if (a) { segment.ax += dx; segment.ay += dy; }
+      if (b) { segment.bx += dx; segment.by += dy; }
+      if (a || b) {
+        segment._pistonMoveAt = now;
+        segment._pistonMoveAx = a ? dx : 0; segment._pistonMoveAy = a ? dy : 0;
+        segment._pistonMoveBx = b ? dx : 0; segment._pistonMoveBy = b ? dy : 0;
+      }
     });
     d.pistonExtended = true;
-    d._pistonAnimFrom = 0;
+    d._pistonAnimFrom = current;
     d._pistonAnimAt = now;
     activeSignalCacheSignature = null;
     var after = cmdCapture(cmdBoard());
@@ -982,7 +995,7 @@ function firePiston(d) {
     ] });
   } else {
     d.pistonExtended = false;
-    d._pistonAnimFrom = 1;
+    d._pistonAnimFrom = current;
     d._pistonAnimAt = now;
   }
   animUntil = Math.max(animUntil, now + 1000);
