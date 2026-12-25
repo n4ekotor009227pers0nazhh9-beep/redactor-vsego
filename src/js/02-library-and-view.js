@@ -539,7 +539,7 @@ function recomputeActive() {
       else if (d._on != null && d._off == null) d._off = now;
       d.isActive = on;
       buttonSources.push(d);
-      signature.push('b:' + key(d.gx, d.gy) + ':' + on + ':' + d._on + ':' + d._off);
+      signature.push('b:' + key(d.gx, d.gy) + ':' + on + ':' + d._on + ':' + d._off + ':' + (d._signalPulseSerial || 0));
     } else if (isNode(d.type)) {
       if (d.type === 'inverter') {
         var position = key(d.gx, d.gy);
@@ -560,7 +560,16 @@ function recomputeActive() {
         d.memoryCharge = Math.max(0, Math.floor(d.memoryCharge || 0));
         memories.push(d);
         signature.push('m:' + memoryPosition + ':' + d.memoryCharge + ':' + d._memoryPendingSends + ':' + d._memoryNextSendAt);
-      } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy) + (d.type === 'wire' ? ':' + !!d.ignoreAdjacentSignals : ''));
+      } else {
+        if (d.type === 'piston') {
+          var pistonPosition = key(d.gx, d.gy);
+          if (d._pistonKey !== pistonPosition) {
+            d._pistonKey = pistonPosition; d._pistonBornAt = now; d._pistonSeen = new Map();
+          }
+          if (!Number.isSafeInteger(d._pistonQueue)) d._pistonQueue = 0;
+          signature.push('p:' + pistonPosition + ':' + (d._pistonQueue || 0));
+        } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy) + (d.type === 'wire' ? ':' + !!d.ignoreAdjacentSignals : ''));
+      }
     }
   });
   detachedButtonSignals.forEach(function (record) {
@@ -598,6 +607,16 @@ function recomputeActive() {
     var starts = inverterInputStarts.get(k);
     if (!starts) { starts = []; inverterInputStarts.set(k, starts); }
     if (starts.indexOf(start) === -1) starts.push(start);
+  }
+  function recordPistonInput(d, ev, sourceToken, sourceStart) {
+    if (sourceStart < d._pistonBornAt) return;
+    var seen = d._pistonSeen || (d._pistonSeen = new Map()), starts = seen.get(sourceToken);
+    if (!starts) { starts = []; seen.set(sourceToken, starts); }
+    if (starts.some(function (at) { return Math.abs(at - ev.a) <= 1e-4; })) return;
+    starts.push(ev.a);
+    if (starts.length > 64) starts.shift();
+    if (seen.size > 4096) seen.delete(seen.keys().next().value);
+    d._pistonQueue = (d._pistonQueue || 0) + 1;
   }
   function recordMemoryInput(d, ev, sourceToken) {
     if (ev.b <= d._memoryBornAt) return false;
@@ -656,7 +675,7 @@ function recomputeActive() {
   function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
     if (tEnd <= start) return;
     var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
-    var sourceKey = key(b.gx, b.gy), sourceToken = ensureOid(b) + ':' + start + ':' + (memoryRoute ? memoryRoute.id : '');
+    var sourceKey = key(b.gx, b.gy), sourceToken = ensureOid(b) + ':' + start + ':' + (memoryRoute ? memoryRoute.id : '') + ':' + (b._signalPulseSerial || 0);
     function send(k, a, end) {
       var outs = outMap.get(k);
       if (!outs) return;
@@ -688,6 +707,7 @@ function recomputeActive() {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
       if (eventNode === b && memoryRoute && !ev.viaArrow) continue;
+      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, start);
       if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
@@ -1005,14 +1025,16 @@ function processInstallers() {
   var fired = false, list = [];
   if (instFirst) {
     instFirst = false;
-    decorations.forEach(function (d) { d._was = !!d.isActive; });
-    return false;
+    decorations.forEach(function (d) { if (d.type !== 'piston') d._was = !!d.isActive; });
   }
   decorations.forEach(function (d) { if (d.type === 'installer' || d.type === 'group' || d.type === 'command' || d.type === 'piston') list.push(d); });
   list.forEach(function (d) {
     var act = !!d.isActive;
     if (d.type === 'piston') {
-      if (act && !d._was && firePiston(d)) fired = true;
+      while (d._pistonQueue > 0) {
+        d._pistonQueue--;
+        if (firePiston(d)) fired = true;
+      }
       if (d._pistonAnimAt != null && performance.now() < d._pistonAnimAt + 1000) animUntil = Math.max(animUntil, performance.now() + 60);
       d._was = act; return;
     }

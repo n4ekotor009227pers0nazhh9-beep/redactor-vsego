@@ -1784,6 +1784,42 @@ assert.equal(a.firePiston(attachedPiston), true);
 assert.equal(stretchedArrow.ax, 2); assert.equal(stretchedArrow.ay, 0);
 assert.equal(stretchedArrow.bx, 1); assert.equal(stretchedArrow.by, 2);
 assert.equal(stretchedArrow._pistonMoveAx, 1); assert.equal(stretchedArrow._pistonMoveBx, 0);
+// Five rapid presses stay five distinct signal events, while redraws of the
+// same held pulse are deduplicated. Cover direct and arrow-routed inputs.
+let pistonPulseCases = 0;
+for (let scenario = 0; scenario < 50; scenario++) {
+  a.clearBoardForTest(); testNow += 10000;
+  const rotation = (scenario % 4) * 90, [dx, dy] = [[1,0],[0,1],[-1,0],[0,-1]][rotation / 90];
+  const sideX = -dy, sideY = dx;
+  const piston = a.newDeco('piston', 0, 0), button = a.newDeco('button', sideX * (scenario % 2 ? 2 : 1), sideY * (scenario % 2 ? 2 : 1));
+  piston.rotation = rotation; a.setDeco(piston); a.setDeco(button);
+  if (scenario % 2) {
+    const relay = a.newDeco('wire', sideX, sideY); relay.ignoreAdjacentSignals = true; a.setDeco(relay);
+    addWire(button.gx, button.gy, sideX, sideY, true); addWire(sideX, sideY, 0, 0, true);
+  }
+  a.recomputeActive(); a.processInstallers();
+  const pulseCount = 1 + Math.floor(scenario / 10);
+  for (let pulse = 0; pulse < pulseCount; pulse++) {
+    a.pressButton(button); testNow++; a.recomputeActive(); a.processInstallers();
+    const expected = (pulse + 1) % 2 === 1;
+    assert.equal(piston.pistonExtended, expected, 'pulse ' + (pulse + 1) + ' toggles exactly once in case ' + scenario);
+    testNow += 10; a.recomputeActive(); a.processInstallers();
+    assert.equal(piston.pistonExtended, expected, 'redrawing one pulse does not toggle again in case ' + scenario);
+  }
+  pistonPulseCases++;
+}
+assert.equal(pistonPulseCases, 50);
+a.clearBoardForTest(); testNow += 10000;
+const alreadyOn = a.newDeco('button', -1, 0); alreadyOn.toggleState = true; a.setDeco(alreadyOn);
+a.recomputeActive(); a.processInstallers(); testNow += 10;
+const latePiston = a.newDeco('piston', 0, 0); a.setDeco(latePiston);
+a.recomputeActive(); a.processInstallers(); assert.equal(latePiston.pistonExtended, false, 'placing a piston beside a pre-existing signal does not fire it');
+alreadyOn.toggleState = false; testNow++; a.recomputeActive(); a.processInstallers();
+alreadyOn.toggleState = true; testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(latePiston.pistonExtended, true, 'a new signal after placement fires the piston');
+const pistonDraw = a.drawDecoration(a.newDeco('piston', 0, 0), false, 0, 0);
+assert.equal(pistonDraw.children.at(-1).children[0].getAttribute('stroke'), '#654529', 'the wooden piston head has a brown outline');
+assert.match(html, /data-deco="piston"[^>]*>[\s\S]*<rect x="10\.5" y="-21" width="10\.5" height="42" rx="2" fill="#bb874d" stroke="#654529" stroke-width="3"/, 'the inventory icon uses the same brown head outline');
 assert.equal(pistonMatrixCases, 50, 'fifty distinct piston arrangements');
 a.restoreBoardForTest(pistonBoardSnapshot);
-console.log('PASS: piston pushes ten blocks and linked wires in four directions, moves other pistons, blocks eleven and text, and retracts.');
+console.log('PASS: piston audit — 50 block arrangements and 50 pulse scenarios cover repeated presses, direct/arrow inputs, existing signals, four directions, limits and attached wires.');
