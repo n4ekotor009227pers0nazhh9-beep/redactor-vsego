@@ -613,11 +613,9 @@ function recomputeActive() {
   function recordPistonInput(d, ev, sourceToken, sourceStart) {
     var enteredActiveSignal = d._pistonMovedAt === d._pistonBornAt && ev.a <= now && ev.b > now;
     if (sourceStart < d._pistonBornAt && !enteredActiveSignal) return;
-    var seen = d._pistonSeen || (d._pistonSeen = new Map()), starts = seen.get(sourceToken);
-    if (!starts) { starts = []; seen.set(sourceToken, starts); }
-    if (starts.some(function (at) { return Math.abs(at - ev.a) <= 1e-4; })) return;
-    starts.push(ev.a);
-    if (starts.length > 64) starts.shift();
+    var seen = d._pistonSeen || (d._pistonSeen = new Map());
+    if (seen.has(sourceToken)) return;
+    seen.set(sourceToken, ev.a);
     if (seen.size > 4096) seen.delete(seen.keys().next().value);
     d._pistonQueue = (d._pistonQueue || 0) + 1;
   }

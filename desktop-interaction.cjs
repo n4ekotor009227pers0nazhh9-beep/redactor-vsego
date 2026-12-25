@@ -1900,5 +1900,13 @@ assert.equal(diagonalInverter.isActive, true); assert.equal(diagonalTarget.pisto
 assert.equal(a.firePiston(diagonalMover), true); assert.equal(diagonalTarget.gx, 2);
 testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(diagonalTarget.pistonExtended, true, 'moving a piston diagonally into a continuously active inverter must activate it');
+a.clearBoardForTest(); testNow += 10000;
+const splitSource = a.newDeco('button', 0, 0), splitTarget = a.newDeco('piston', 1, 0);
+a.setDeco(splitSource); a.setDeco(splitTarget); addWire(0, 0, 1, 0, false);
+a.recomputeActive(); a.processInstallers();
+a.pressButton(splitSource); testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(splitTarget.pistonExtended, true, 'direct route activates the piston once');
+testNow += 500; a.recomputeActive(); a.processInstallers();
+assert.equal(splitTarget.pistonExtended, true, 'the delayed route of the same pulse must not toggle the piston again');
 a.restoreBoardForTest(pistonBoardSnapshot);
 console.log('PASS: piston audit — 50 block arrangements and 50 pulse scenarios passed, plus a piston moved diagonally into an active inverter.');
