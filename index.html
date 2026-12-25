@@ -2588,7 +2588,9 @@ function recomputeActive() {
         if (d.type === 'piston') {
           var pistonPosition = key(d.gx, d.gy);
           if (d._pistonKey !== pistonPosition) {
+            var pistonWasTracked = d._pistonKey != null;
             d._pistonKey = pistonPosition; d._pistonBornAt = now; d._pistonSeen = new Map();
+            d._pistonMovedAt = pistonWasTracked ? now : null;
           }
           if (!Number.isSafeInteger(d._pistonQueue)) d._pistonQueue = 0;
           signature.push('p:' + pistonPosition + ':' + (d._pistonQueue || 0));
@@ -2633,7 +2635,8 @@ function recomputeActive() {
     if (starts.indexOf(start) === -1) starts.push(start);
   }
   function recordPistonInput(d, ev, sourceToken, sourceStart) {
-    if (sourceStart < d._pistonBornAt) return;
+    var enteredActiveSignal = d._pistonMovedAt === d._pistonBornAt && ev.a <= now && ev.b > now;
+    if (sourceStart < d._pistonBornAt && !enteredActiveSignal) return;
     var seen = d._pistonSeen || (d._pistonSeen = new Map()), starts = seen.get(sourceToken);
     if (!starts) { starts = []; seen.set(sourceToken, starts); }
     if (starts.some(function (at) { return Math.abs(at - ev.a) <= 1e-4; })) return;
@@ -7615,7 +7618,7 @@ function cmdSetText(c, text, size) {
   return true;
 }
 
-const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_signalBornAt', '_signalRouteKey', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse', '_pistonAnimAt', '_pistonAnimFrom', '_pistonMoveAt', '_pistonMoveDx', '_pistonMoveDy', '_pistonMoveAx', '_pistonMoveAy', '_pistonMoveBx', '_pistonMoveBy', '_pistonKey', '_pistonBornAt', '_pistonSeen', '_pistonQueue', '_signalPulseSerial', '_signalPulseAt']);
+const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_signalBornAt', '_signalRouteKey', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse', '_pistonAnimAt', '_pistonAnimFrom', '_pistonMoveAt', '_pistonMoveDx', '_pistonMoveDy', '_pistonMoveAx', '_pistonMoveAy', '_pistonMoveBx', '_pistonMoveBy', '_pistonKey', '_pistonBornAt', '_pistonMovedAt', '_pistonSeen', '_pistonQueue', '_signalPulseSerial', '_signalPulseAt']);
 const CMD_COLLECTIONS = ['p', 's', 'd'];
 let commandRunning = false;
 let commandGhosts = [];

@@ -33,7 +33,7 @@ function cmdSetText(c, text, size) {
   return true;
 }
 
-const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_signalBornAt', '_signalRouteKey', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse', '_pistonAnimAt', '_pistonAnimFrom', '_pistonMoveAt', '_pistonMoveDx', '_pistonMoveDy', '_pistonMoveAx', '_pistonMoveAy', '_pistonMoveBx', '_pistonMoveBy', '_pistonKey', '_pistonBornAt', '_pistonSeen', '_pistonQueue', '_signalPulseSerial', '_signalPulseAt']);
+const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_signalBornAt', '_signalRouteKey', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse', '_pistonAnimAt', '_pistonAnimFrom', '_pistonMoveAt', '_pistonMoveDx', '_pistonMoveDy', '_pistonMoveAx', '_pistonMoveAy', '_pistonMoveBx', '_pistonMoveBy', '_pistonKey', '_pistonBornAt', '_pistonMovedAt', '_pistonSeen', '_pistonQueue', '_signalPulseSerial', '_signalPulseAt']);
 const CMD_COLLECTIONS = ['p', 's', 'd'];
 let commandRunning = false;
 let commandGhosts = [];

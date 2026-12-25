@@ -564,7 +564,9 @@ function recomputeActive() {
         if (d.type === 'piston') {
           var pistonPosition = key(d.gx, d.gy);
           if (d._pistonKey !== pistonPosition) {
+            var pistonWasTracked = d._pistonKey != null;
             d._pistonKey = pistonPosition; d._pistonBornAt = now; d._pistonSeen = new Map();
+            d._pistonMovedAt = pistonWasTracked ? now : null;
           }
           if (!Number.isSafeInteger(d._pistonQueue)) d._pistonQueue = 0;
           signature.push('p:' + pistonPosition + ':' + (d._pistonQueue || 0));
@@ -609,7 +611,8 @@ function recomputeActive() {
     if (starts.indexOf(start) === -1) starts.push(start);
   }
   function recordPistonInput(d, ev, sourceToken, sourceStart) {
-    if (sourceStart < d._pistonBornAt) return;
+    var enteredActiveSignal = d._pistonMovedAt === d._pistonBornAt && ev.a <= now && ev.b > now;
+    if (sourceStart < d._pistonBornAt && !enteredActiveSignal) return;
     var seen = d._pistonSeen || (d._pistonSeen = new Map()), starts = seen.get(sourceToken);
     if (!starts) { starts = []; seen.set(sourceToken, starts); }
     if (starts.some(function (at) { return Math.abs(at - ev.a) <= 1e-4; })) return;

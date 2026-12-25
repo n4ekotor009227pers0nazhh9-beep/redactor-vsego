@@ -1825,7 +1825,7 @@ a.clearBoardForTest(); testNow += 10000;
 const movedSource = a.newDeco('button', 2, 1), movedTarget = a.newDeco('piston', 0, 0), mover = a.newDeco('piston', -1, 0);
 a.setDeco(movedSource); a.setDeco(movedTarget); a.setDeco(mover);
 a.firePiston(movedTarget);
-movedSource.toggleState = true; a.recomputeActive(); a.processInstallers();
+a.recomputeActive(); a.processInstallers();
 testNow++; a.firePiston(mover); testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(movedTarget.gx, 1); assert.equal(movedTarget.pistonExtended, true);
 a.pressButton(movedSource); testNow++; a.recomputeActive(); a.processInstallers();
@@ -1863,7 +1863,7 @@ for (let i = 0; i < 10; i++) {
   const p = a.newDeco('piston', 0, 0), mover = a.newDeco('piston', -1, 0), b = a.newDeco('button', 2, i % 2 ? -1 : 1);
   a.setDeco(p); a.setDeco(mover); a.setDeco(b);
   assert.equal(a.firePiston(p), true);
-  b.toggleState = true; a.recomputeActive(); a.processInstallers();
+  a.recomputeActive(); a.processInstallers();
   testNow++; assert.equal(a.firePiston(mover), true); testNow++; a.recomputeActive(); a.processInstallers();
   assert.equal(p.gx, 1); assert.equal(p.pistonExtended, true);
   auditTwoMorePulses('C' + String(i + 1).padStart(2, '0'), 'Активный поршень сдвинут, кнопка на y=' + b.gy + ', интервал ' + (i + 1) + ' мс', p, b, null, i + 1);
@@ -1892,5 +1892,13 @@ for (let i = 0; i < 10; i++) {
 }
 assert.equal(detailedPistonCases.length, 50);
 console.log('PISTON_CASES ' + JSON.stringify(detailedPistonCases));
+a.clearBoardForTest(); testNow += 10000;
+const diagonalInverter = a.newDeco('inverter', 3, 1), diagonalMover = a.newDeco('piston', 0, 0), diagonalTarget = a.newDeco('piston', 1, 0);
+a.setDeco(diagonalInverter); a.setDeco(diagonalMover); a.setDeco(diagonalTarget);
+a.recomputeActive(); a.processInstallers();
+assert.equal(diagonalInverter.isActive, true); assert.equal(diagonalTarget.pistonExtended, false, 'the target starts outside the inverter range');
+assert.equal(a.firePiston(diagonalMover), true); assert.equal(diagonalTarget.gx, 2);
+testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(diagonalTarget.pistonExtended, true, 'moving a piston diagonally into a continuously active inverter must activate it');
 a.restoreBoardForTest(pistonBoardSnapshot);
-console.log('PASS: piston audit — 50 block arrangements and 50 pulse scenarios cover repeated presses, direct/arrow inputs, existing signals, four directions, limits and attached wires.');
+console.log('PASS: piston audit — 50 block arrangements and 50 pulse scenarios passed, plus a piston moved diagonally into an active inverter.');
