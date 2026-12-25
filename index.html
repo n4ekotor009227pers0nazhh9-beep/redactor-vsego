@@ -10458,8 +10458,8 @@ $('rotationPickBack').addEventListener('click', () => endCenterPick(false));
 $('rotationPickDone').addEventListener('click', () => endCenterPick(true));
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
-var segmentSignalRuntime = ['active', 'full', 'lit', 'pk', '_signalBornAt', '_signalRouteKey'];
-var decorationSignalRuntime = ['_on', '_off', '_pt', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'isActive', 'pulse'];
+var segmentSignalRuntime = ['_pistonMoveAt', '_pistonMoveAx', '_pistonMoveAy', '_pistonMoveBx', '_pistonMoveBy', 'active', 'full', 'lit', 'pk', '_signalBornAt', '_signalRouteKey'];
+var decorationSignalRuntime = ['_buttonRuns', '_signalPulseSerial', '_signalPulseAt', '_pistonSeen', '_pistonKey', '_pistonBornAt', '_pistonMovedAt', '_pistonQueue', '_pistonAnimAt', '_pistonAnimFrom', '_pistonMoveAt', '_pistonMoveDx', '_pistonMoveDy', '_on', '_off', '_pt', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'isActive', 'pulse'];
 function clearSignalRuntime(object, fields) { fields.forEach(function (field) { delete object[field]; }); }
 function saveState() {
   if (!saveReady) return;
