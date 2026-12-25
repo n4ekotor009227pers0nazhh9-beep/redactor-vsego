@@ -2586,14 +2586,8 @@ function recomputeActive() {
         signature.push('m:' + memoryPosition + ':' + d.memoryCharge + ':' + d._memoryPendingSends + ':' + d._memoryNextSendAt);
       } else {
         if (d.type === 'piston') {
-          var pistonPosition = key(d.gx, d.gy);
-          if (d._pistonKey !== pistonPosition) {
-            var pistonWasTracked = d._pistonKey != null;
-            d._pistonKey = pistonPosition; d._pistonBornAt = now; d._pistonSeen = d._pistonSeen || new Map();
-            d._pistonMovedAt = pistonWasTracked ? now : null;
-          }
-          if (!Number.isSafeInteger(d._pistonQueue)) d._pistonQueue = 0;
-          signature.push('p:' + pistonPosition + ':' + (d._pistonQueue || 0) + ':' + (d._pistonMoveAt != null && now < d._pistonMoveAt + 1000 ? 'moving' : 'settled'));
+          var pistonPosition = trackPistonPosition(d, now);
+          signature.push(pistonSignalSignature(d, pistonPosition, now));
         } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy) + (d.type === 'wire' ? ':' + !!d.ignoreAdjacentSignals : ''));
       }
     }
@@ -2633,27 +2627,6 @@ function recomputeActive() {
     var starts = inverterInputStarts.get(k);
     if (!starts) { starts = []; inverterInputStarts.set(k, starts); }
     if (starts.indexOf(start) === -1) starts.push(start);
-  }
-  function recordPistonInput(d, ev, sourceToken, sourceStart) {
-    // Координаты меняются сразу, но новый сосед касается поршня лишь после секундного сдвига.
-    var readyAt = d._pistonBornAt;
-    if (d._pistonMoveAt != null) {
-      var oldX = d.gx - d._pistonMoveDx, oldY = d.gy - d._pistonMoveDy;
-      var from = ev.from && ev.from.split(','), oldNeighbor = from &&
-        Math.abs(Number(from[0]) - oldX) <= PROX && Math.abs(Number(from[1]) - oldY) <= PROX;
-      var oldArrow = (outMap.get(ev.from) || []).some(function (s) {
-        return s.attachToTarget !== false && key(s.bx, s.by) === ev.k;
-      });
-      if (!oldNeighbor && !oldArrow) readyAt = Math.max(readyAt, d._pistonMoveAt + 1000);
-    }
-    if (now < readyAt || ev.b <= readyAt) return;
-    var enteredActiveSignal = d._pistonMovedAt === d._pistonBornAt && ev.a <= now && ev.b > readyAt;
-    if (sourceStart < d._pistonBornAt && !enteredActiveSignal) return;
-    var seen = d._pistonSeen || (d._pistonSeen = new Map());
-    if (seen.has(sourceToken)) return;
-    seen.set(sourceToken, ev.a);
-    if (seen.size > 4096) seen.delete(seen.keys().next().value);
-    d._pistonQueue = (d._pistonQueue || 0) + 1;
   }
   function recordMemoryInput(d, ev, sourceToken) {
     if (ev.b <= d._memoryBornAt) return false;
@@ -2744,7 +2717,7 @@ function recomputeActive() {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
       if (eventNode === b && memoryRoute && !ev.viaArrow) continue;
-      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, archivedSerial != null || b._signalPulseAt == null ? start : Math.max(start, b._signalPulseAt));
+      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, archivedSerial != null || b._signalPulseAt == null ? start : Math.max(start, b._signalPulseAt), now, outMap);
       if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
@@ -3007,59 +2980,6 @@ function fireGroupTrigger(dec) {
   pushHistory({ type: 'GROUPS_BULK', items: items, regO: regO, regN: regSnap(), msg: 'Триггер создал группу #' + n + ': объектов ' + items.length, target: { gx: dec.gx, gy: dec.gy } });
   return true;
 }
-function pistonDirection(d) {
-  var turn = ((Math.round((d.rotation || 0) / 90) % 4) + 4) % 4;
-  return [[1, 0], [0, 1], [-1, 0], [0, -1]][turn];
-}
-function firePiston(d) {
-  var now = performance.now();
-  var current = d._pistonAnimAt == null ? (d.pistonExtended ? 1 : 0) :
-    d._pistonAnimFrom + ((d.pistonExtended ? 1 : 0) - d._pistonAnimFrom) * clamp((now - d._pistonAnimAt) / 1000, 0, 1);
-  if (!d.pistonExtended) {
-    var dir = pistonDirection(d), dx = dir[0], dy = dir[1], chain = [];
-    for (var n = 1; n <= 11; n++) {
-      var block = decorations.get(key(d.gx + dx * n, d.gy + dy * n));
-      if (!block) break;
-      if (n > 10 || block.type === 'text') return false;
-      chain.push(block);
-    }
-    if (chain.length === 10 && decorations.has(key(d.gx + dx * 11, d.gy + dy * 11))) return false;
-    var before = cmdCapture(cmdBoard());
-    chain.forEach(function (block) { decorations.delete(key(block.gx, block.gy)); });
-    chain.forEach(function (block) {
-      block.gx += dx; block.gy += dy;
-      block._pistonMoveAt = now; block._pistonMoveDx = dx; block._pistonMoveDy = dy;
-      decorations.set(key(block.gx, block.gy), block);
-    });
-    segments.forEach(function (segment) {
-      if (!segment.isWire) return;
-      var a = chain.some(function (block) { return block.gx - dx === segment.ax && block.gy - dy === segment.ay; });
-      var b = chain.some(function (block) { return block.gx - dx === segment.bx && block.gy - dy === segment.by; });
-      if (segment.attachToTarget === false) return;
-      if (a) { segment.ax += dx; segment.ay += dy; }
-      if (b) { segment.bx += dx; segment.by += dy; }
-      if (a || b) {
-        segment._pistonMoveAt = now;
-        segment._pistonMoveAx = a ? dx : 0; segment._pistonMoveAy = a ? dy : 0;
-        segment._pistonMoveBx = b ? dx : 0; segment._pistonMoveBy = b ? dy : 0;
-      }
-    });
-    d.pistonExtended = true;
-    d._pistonAnimFrom = current;
-    d._pistonAnimAt = now;
-    activeSignalCacheSignature = null;
-    var after = cmdCapture(cmdBoard());
-    pushHistory({ type: 'PISTON_PUSH', target: { gx: d.gx, gy: d.gy }, ops: [
-      { u() { cmdRestore(before); }, d() { cmdRestore(after); } }
-    ] });
-  } else {
-    d.pistonExtended = false;
-    d._pistonAnimFrom = current;
-    d._pistonAnimAt = now;
-  }
-  animUntil = Math.max(animUntil, now + 1000);
-  return true;
-}
 function processInstallers() {
   var fired = false, list = [];
   if (instFirst) {
@@ -3070,11 +2990,7 @@ function processInstallers() {
   list.forEach(function (d) {
     var act = !!d.isActive;
     if (d.type === 'piston') {
-      while (d._pistonQueue > 0) {
-        d._pistonQueue--;
-        if (firePiston(d)) fired = true;
-      }
-      if (d._pistonAnimAt != null && performance.now() < d._pistonAnimAt + 1000) animUntil = Math.max(animUntil, performance.now() + 60);
+      if (processPistonQueue(d)) fired = true;
       d._was = act; return;
     }
     if (d.type === 'command') {
@@ -10456,6 +10372,130 @@ function endCenterPick(confirm) {
 }
 $('rotationPickBack').addEventListener('click', () => endCenterPick(false));
 $('rotationPickDone').addEventListener('click', () => endCenterPick(true));
+/* ===== ЛОГИКА ПОРШНЯ =====
+   Сигнальные события приходят из общей сети в recordPistonInput.
+   Здесь хранятся фронты сигналов, очередь ходов и перемещение деталей.
+*/
+function trackPistonPosition(piston, now) {
+  var position = key(piston.gx, piston.gy);
+  if (piston._pistonKey !== position) {
+    var wasTracked = piston._pistonKey != null;
+    piston._pistonKey = position;
+    piston._pistonBornAt = now;
+    piston._pistonSeen = piston._pistonSeen || new Map();
+    piston._pistonMovedAt = wasTracked ? now : null;
+  }
+  if (!Number.isSafeInteger(piston._pistonQueue)) piston._pistonQueue = 0;
+  return position;
+}
+
+function pistonSignalSignature(piston, position, now) {
+  var movement = piston._pistonMoveAt != null && now < piston._pistonMoveAt + 1000 ? 'moving' : 'settled';
+  return 'p:' + position + ':' + piston._pistonQueue + ':' + movement;
+}
+
+function recordPistonInput(piston, event, sourceToken, sourceStart, now, outgoingWires) {
+  // Координаты меняются сразу, но новый сосед касается поршня лишь после секундного сдвига.
+  var readyAt = piston._pistonBornAt;
+  if (piston._pistonMoveAt != null) {
+    var previousX = piston.gx - piston._pistonMoveDx;
+    var previousY = piston.gy - piston._pistonMoveDy;
+    var from = event.from && event.from.split(',');
+    var oldNeighbor = from && Math.abs(Number(from[0]) - previousX) <= PROX &&
+      Math.abs(Number(from[1]) - previousY) <= PROX;
+    var oldArrow = (outgoingWires.get(event.from) || []).some(function (wire) {
+      return wire.attachToTarget !== false && key(wire.bx, wire.by) === event.k;
+    });
+    if (!oldNeighbor && !oldArrow) readyAt = Math.max(readyAt, piston._pistonMoveAt + 1000);
+  }
+  if (now < readyAt || event.b <= readyAt) return;
+
+  var enteredActiveSignal = piston._pistonMovedAt === piston._pistonBornAt &&
+    event.a <= now && event.b > readyAt;
+  if (sourceStart < piston._pistonBornAt && !enteredActiveSignal) return;
+
+  var seen = piston._pistonSeen || (piston._pistonSeen = new Map());
+  if (seen.has(sourceToken)) return;
+  seen.set(sourceToken, event.a);
+  if (seen.size > 4096) seen.delete(seen.keys().next().value);
+  piston._pistonQueue = (piston._pistonQueue || 0) + 1;
+}
+
+function pistonDirection(piston) {
+  var turn = ((Math.round((piston.rotation || 0) / 90) % 4) + 4) % 4;
+  return [[1, 0], [0, 1], [-1, 0], [0, -1]][turn];
+}
+
+function firePiston(piston) {
+  var now = performance.now();
+  var current = piston._pistonAnimAt == null ? (piston.pistonExtended ? 1 : 0) :
+    piston._pistonAnimFrom + ((piston.pistonExtended ? 1 : 0) - piston._pistonAnimFrom) *
+      clamp((now - piston._pistonAnimAt) / 1000, 0, 1);
+
+  if (!piston.pistonExtended) {
+    var direction = pistonDirection(piston);
+    var dx = direction[0], dy = direction[1], chain = [];
+    for (var distance = 1; distance <= 11; distance++) {
+      var block = decorations.get(key(piston.gx + dx * distance, piston.gy + dy * distance));
+      if (!block) break;
+      if (distance > 10 || block.type === 'text') return false;
+      chain.push(block);
+    }
+    if (chain.length === 10 && decorations.has(key(piston.gx + dx * 11, piston.gy + dy * 11))) return false;
+
+    var before = cmdCapture(cmdBoard());
+    chain.forEach(function (block) { decorations.delete(key(block.gx, block.gy)); });
+    chain.forEach(function (block) {
+      block.gx += dx;
+      block.gy += dy;
+      block._pistonMoveAt = now;
+      block._pistonMoveDx = dx;
+      block._pistonMoveDy = dy;
+      decorations.set(key(block.gx, block.gy), block);
+    });
+    segments.forEach(function (segment) {
+      if (!segment.isWire || segment.attachToTarget === false) return;
+      var movesA = chain.some(function (block) { return block.gx - dx === segment.ax && block.gy - dy === segment.ay; });
+      var movesB = chain.some(function (block) { return block.gx - dx === segment.bx && block.gy - dy === segment.by; });
+      if (movesA) { segment.ax += dx; segment.ay += dy; }
+      if (movesB) { segment.bx += dx; segment.by += dy; }
+      if (movesA || movesB) {
+        segment._pistonMoveAt = now;
+        segment._pistonMoveAx = movesA ? dx : 0;
+        segment._pistonMoveAy = movesA ? dy : 0;
+        segment._pistonMoveBx = movesB ? dx : 0;
+        segment._pistonMoveBy = movesB ? dy : 0;
+      }
+    });
+
+    piston.pistonExtended = true;
+    piston._pistonAnimFrom = current;
+    piston._pistonAnimAt = now;
+    activeSignalCacheSignature = null;
+    var after = cmdCapture(cmdBoard());
+    pushHistory({ type: 'PISTON_PUSH', target: { gx: piston.gx, gy: piston.gy }, ops: [
+      { u() { cmdRestore(before); }, d() { cmdRestore(after); } }
+    ] });
+  } else {
+    piston.pistonExtended = false;
+    piston._pistonAnimFrom = current;
+    piston._pistonAnimAt = now;
+  }
+  animUntil = Math.max(animUntil, now + 1000);
+  return true;
+}
+
+function processPistonQueue(piston) {
+  var fired = false;
+  while (piston._pistonQueue > 0) {
+    piston._pistonQueue--;
+    if (firePiston(piston)) fired = true;
+  }
+  if (piston._pistonAnimAt != null && performance.now() < piston._pistonAnimAt + 1000) {
+    animUntil = Math.max(animUntil, performance.now() + 60);
+  }
+  return fired;
+}
 /* ===== АВТОСОХРАНЕНИЕ (новый блок) ===== */
 var saveReady = false, saveTimer = null;
 var segmentSignalRuntime = ['_pistonMoveAt', '_pistonMoveAx', '_pistonMoveAy', '_pistonMoveBx', '_pistonMoveBy', 'active', 'full', 'lit', 'pk', '_signalBornAt', '_signalRouteKey'];
