@@ -569,7 +569,7 @@ function recomputeActive() {
             d._pistonMovedAt = pistonWasTracked ? now : null;
           }
           if (!Number.isSafeInteger(d._pistonQueue)) d._pistonQueue = 0;
-          signature.push('p:' + pistonPosition + ':' + (d._pistonQueue || 0));
+          signature.push('p:' + pistonPosition + ':' + (d._pistonQueue || 0) + ':' + (d._pistonMoveAt != null && now < d._pistonMoveAt + 1000 ? 'moving' : 'settled'));
         } else signature.push('n:' + d.type + ':' + key(d.gx, d.gy) + (d.type === 'wire' ? ':' + !!d.ignoreAdjacentSignals : ''));
       }
     }
@@ -611,7 +611,19 @@ function recomputeActive() {
     if (starts.indexOf(start) === -1) starts.push(start);
   }
   function recordPistonInput(d, ev, sourceToken, sourceStart) {
-    var enteredActiveSignal = d._pistonMovedAt === d._pistonBornAt && ev.a <= now && ev.b > now;
+    // Координаты меняются сразу, но новый сосед касается поршня лишь после секундного сдвига.
+    var readyAt = d._pistonBornAt;
+    if (d._pistonMoveAt != null) {
+      var oldX = d.gx - d._pistonMoveDx, oldY = d.gy - d._pistonMoveDy;
+      var from = ev.from && ev.from.split(','), oldNeighbor = from &&
+        Math.abs(Number(from[0]) - oldX) <= PROX && Math.abs(Number(from[1]) - oldY) <= PROX;
+      var oldArrow = (outMap.get(ev.from) || []).some(function (s) {
+        return s.attachToTarget !== false && key(s.bx, s.by) === ev.k;
+      });
+      if (!oldNeighbor && !oldArrow) readyAt = Math.max(readyAt, d._pistonMoveAt + 1000);
+    }
+    if (now < readyAt || ev.b <= readyAt) return;
+    var enteredActiveSignal = d._pistonMovedAt === d._pistonBornAt && ev.a <= now && ev.b > readyAt;
     if (sourceStart < d._pistonBornAt && !enteredActiveSignal) return;
     var seen = d._pistonSeen || (d._pistonSeen = new Map());
     if (seen.has(sourceToken)) return;

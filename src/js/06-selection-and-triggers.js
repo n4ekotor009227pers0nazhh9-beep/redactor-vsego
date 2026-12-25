@@ -303,7 +303,7 @@ function startArrowSession(fp, sp, b1, b2) {
   arrowSession = { seg: ws, p1: { gx: fp.gx, gy: fp.gy }, p2: { gx: sp.gx, gy: sp.gy }, b1: b1, b2: b2, choice: first, valid: valid };
   arrowPick1.disabled = !valid[0]; arrowPick2.disabled = !valid[1];
   setArrowChoice(first);
-  if (arrowAutoFirst.checked) { finishArrowSession(); return; }
+  if (arrowAutoFirst.checked || valid.filter(Boolean).length === 1) { finishArrowSession(); return; }
   arrowModal.classList.add('show');
 }
 arrowPick1.addEventListener('click', function () { setArrowChoice(1); });

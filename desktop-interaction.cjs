@@ -853,6 +853,10 @@ assert.deepEqual(
   {ax: 33, ay: 2, bx: 32, by: 2, color: '#123456'},
   'automatic selection uses the first available endpoint direction and its color'
 );
+arrowAuto.checked = false;
+a.startArrowSession({gx: 34, gy: 2}, {gx: 35, gy: 2}, {type: 'button'}, {type: 'piston'});
+assert(!arrowModal.classList.contains('show'), 'one valid wire direction needs no dialog');
+assert.equal(a.getArrowSession(), null, 'the sole valid direction commits immediately');
 console.log('PASS: wire direction dialog defaults to manual choice, auto-select commits the first valid direction, and the four controls stay in one compact row.');
 
 // Контур группы вокруг провода следует видимой стрелке между гранями блоков,
@@ -1828,6 +1832,7 @@ a.firePiston(movedTarget);
 a.recomputeActive(); a.processInstallers();
 testNow++; a.firePiston(mover); testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(movedTarget.gx, 1); assert.equal(movedTarget.pistonExtended, true);
+testNow = movedTarget._pistonMoveAt + 1000; a.recomputeActive(); a.processInstallers();
 a.pressButton(movedSource); testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(movedTarget.pistonExtended, false, 'a new pulse after moving a previously active piston must retract it');
 const detailedPistonCases = [];
@@ -1866,6 +1871,7 @@ for (let i = 0; i < 10; i++) {
   a.recomputeActive(); a.processInstallers();
   testNow++; assert.equal(a.firePiston(mover), true); testNow++; a.recomputeActive(); a.processInstallers();
   assert.equal(p.gx, 1); assert.equal(p.pistonExtended, true);
+  testNow = p._pistonMoveAt + 1000; a.recomputeActive(); a.processInstallers();
   auditTwoMorePulses('C' + String(i + 1).padStart(2, '0'), 'Активный поршень сдвинут, кнопка на y=' + b.gy + ', интервал ' + (i + 1) + ' мс', p, b, null, i + 1);
 }
 const isolatedPositions = [[1,1],[1,-1],[2,0],[2,1],[2,-1],[3,0],[3,1],[3,-1],[4,0],[5,0]];
@@ -1899,7 +1905,9 @@ a.recomputeActive(); a.processInstallers();
 assert.equal(diagonalInverter.isActive, true); assert.equal(diagonalTarget.pistonExtended, false, 'the target starts outside the inverter range');
 assert.equal(a.firePiston(diagonalMover), true); assert.equal(diagonalTarget.gx, 2);
 testNow++; a.recomputeActive(); a.processInstallers();
-assert.equal(diagonalTarget.pistonExtended, true, 'moving a piston diagonally into a continuously active inverter must activate it');
+assert.equal(diagonalTarget.pistonExtended, false, 'the inverter does not activate the piston before it arrives');
+testNow = diagonalTarget._pistonMoveAt + 1000; a.recomputeActive(); a.processInstallers();
+assert.equal(diagonalTarget.pistonExtended, true, 'the inverter activates the piston when it arrives');
 a.clearBoardForTest(); testNow += 10000;
 const splitSource = a.newDeco('button', 0, 0), splitTarget = a.newDeco('piston', 1, 0);
 a.setDeco(splitSource); a.setDeco(splitTarget); addWire(0, 0, 1, 0, false);
@@ -1917,5 +1925,48 @@ assert.equal(steadyTarget.pistonExtended, true, 'nearby inverter activates its p
 assert.equal(a.firePiston(steadyMover), true); assert.equal(steadyTarget.gx, 2);
 testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(steadyTarget.pistonExtended, true, 'moving within the same continuous signal must not activate twice');
+testNow = steadyTarget._pistonMoveAt + 1000; a.recomputeActive(); a.processInstallers();
+assert.equal(steadyTarget.pistonExtended, true, 'the same signal still must not activate twice after arrival');
+a.clearBoardForTest(); testNow += 10000;
+const diagramButton = a.newDeco('button', -1, 0), diagramMover = a.newDeco('piston', 0, 0), diagramTarget = a.newDeco('piston', 1, 0), diagramInverter = a.newDeco('inverter', 3, 1), diagramLowerButton = a.newDeco('button', 1, 2);
+for (const d of [diagramButton, diagramMover, diagramTarget, diagramInverter, diagramLowerButton]) a.setDeco(d);
+addWire(1, 2, 1, 0, true);
+a.recomputeActive(); a.processInstallers(); testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.pistonExtended, false, 'the right piston starts outside the inverter range');
+a.pressButton(diagramButton); testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.gx, 2, 'the left button pushes the right piston');
+testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.pistonExtended, false, 'the right piston does not react while still moving');
+testNow = diagramTarget._pistonMoveAt + 1000; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.pistonExtended, true, 'the moved right piston receives the inverter signal on arrival');
+for (const sourceType of ['button', 'wire']) {
+  a.clearBoardForTest(); testNow += 10000;
+  const source = a.newDeco(sourceType, 3, 1), mover = a.newDeco('piston', 0, 0), target = a.newDeco('piston', 1, 0);
+  a.setDeco(source); a.setDeco(mover); a.setDeco(target);
+  if (sourceType === 'button') source.toggleState = true;
+  else { const feed = a.newDeco('button', 3, 2); feed.toggleState = true; a.setDeco(feed); }
+  a.recomputeActive(); a.processInstallers();
+  assert.equal(target.pistonExtended, false, sourceType + ' does not reach the initial cell');
+  assert.equal(a.firePiston(mover), true);
+  testNow = target._pistonMoveAt + 999; a.recomputeActive(); a.processInstallers();
+  assert.equal(target.pistonExtended, false, sourceType + ' does not trigger during the move');
+  testNow++; a.recomputeActive(); a.processInstallers();
+  assert.equal(target.pistonExtended, true, sourceType + ' triggers on arrival');
+}
+a.clearBoardForTest(); testNow += 10000;
+const briefSource = a.newDeco('button', 3, 1), briefMover = a.newDeco('piston', 0, 0), briefTarget = a.newDeco('piston', 1, 0);
+briefSource.toggleState = true;
+for (const d of [briefSource, briefMover, briefTarget]) a.setDeco(d);
+a.recomputeActive(); a.processInstallers(); assert.equal(a.firePiston(briefMover), true);
+testNow = briefTarget._pistonMoveAt + 500; briefSource.toggleState = false; a.recomputeActive(); a.processInstallers();
+testNow = briefTarget._pistonMoveAt + 1000; a.recomputeActive(); a.processInstallers();
+assert.equal(briefTarget.pistonExtended, false, 'a signal that ends before arrival cannot trigger the piston');
+a.clearBoardForTest(); testNow += 10000;
+const nearbySource = a.newDeco('button', 1, 1), nearbyMover = a.newDeco('piston', 0, 0), nearbyTarget = a.newDeco('piston', 1, 0);
+for (const d of [nearbySource, nearbyMover, nearbyTarget]) a.setDeco(d);
+a.recomputeActive(); a.processInstallers(); assert.equal(a.firePiston(nearbyMover), true);
+testNow = nearbyTarget._pistonMoveAt + 100; a.pressButton(nearbySource);
+testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(nearbyTarget.pistonExtended, true, 'a fresh signal from the old neighboring cell reaches a moving piston');
 a.restoreBoardForTest(pistonBoardSnapshot);
-console.log('PASS: piston audit — 50 block arrangements, 50 pulse scenarios, entry into an active inverter range, and movement within one continuous signal.');
+console.log('PASS: piston audit — 50 block arrangements, 50 pulse scenarios, and contact timing for moved pistons near inverter, button and wire sources.');
