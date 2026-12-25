@@ -685,10 +685,10 @@ function recomputeActive() {
     }
     return best || { available: false, distance: fallbackDistance, target: null };
   }
-  function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
+  function propagateSource(b, start, tEnd, inverterSource, memoryRoute, archivedSerial) {
     if (tEnd <= start) return;
     var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
-    var sourceKey = key(b.gx, b.gy), sourceToken = ensureOid(b) + ':' + start + ':' + (memoryRoute ? memoryRoute.id : '') + ':' + (b._signalPulseSerial || 0);
+    var sourceKey = key(b.gx, b.gy), sourceToken = ensureOid(b) + ':' + start + ':' + (memoryRoute ? memoryRoute.id : '') + ':' + (archivedSerial == null ? (b._signalPulseSerial || 0) : archivedSerial);
     function send(k, a, end) {
       var outs = outMap.get(k);
       if (!outs) return;
@@ -720,7 +720,7 @@ function recomputeActive() {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
       if (eventNode === b && memoryRoute && !ev.viaArrow) continue;
-      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, b._signalPulseAt == null ? start : Math.max(start, b._signalPulseAt));
+      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, archivedSerial != null || b._signalPulseAt == null ? start : Math.max(start, b._signalPulseAt));
       if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
@@ -765,13 +765,15 @@ function recomputeActive() {
     });
     if (heap.length && now + 100 > animUntil) animUntil = now + 100;
     iv.forEach(function (list) { list.forEach(function (x) { if (x[1] > endT) endT = x[1]; }); });
-    if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) {
+    if (archivedSerial == null && !inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) {
       b._on = null; b._off = null;
       if (b._detachedSignalRecord) finishDetachedButtonSignal(b._detachedSignalRecord);
     }
   }
   buttonSources.forEach(function (b) {
-    if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, null);
+    if (b.type !== 'button') return;
+    (b._buttonRuns || []).forEach(function (run) { propagateSource(b, run.start, run.end, null, null, run.serial); });
+    if (b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, null);
   });
   inverters.forEach(function (d) {
     (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], d); });

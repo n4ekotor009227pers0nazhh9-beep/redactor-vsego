@@ -218,8 +218,16 @@ function handleSelectionTap(cx, cy) {
 /* ===== ТРИГГЕРЫ ===== */
 function pressButton(d) {
   if (d._pt) clearTimeout(d._pt);
+  var pressedAt = performance.now();
+  if (d._on != null) {
+    if (!d._buttonRuns) d._buttonRuns = [];
+    d._buttonRuns.push({ start: d._on, end: d._off != null ? d._off : (d.toggleState ? pressedAt : d._on + 1000), serial: d._signalPulseSerial || 0 });
+    if (d._buttonRuns.length > 256) d._buttonRuns.shift();
+    d._on = pressedAt;
+  }
+  d._off = null;
   d._signalPulseSerial = (d._signalPulseSerial || 0) + 1;
-  d._signalPulseAt = performance.now();
+  d._signalPulseAt = pressedAt;
   d.pulse = true; render();
   logOnly('Кнопка нажата', '#4caf50', d.gx, d.gy);
   d._pt = setTimeout(function () { d.pulse = false; d._pt = null; render(); }, 1000);

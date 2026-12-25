@@ -2709,10 +2709,10 @@ function recomputeActive() {
     }
     return best || { available: false, distance: fallbackDistance, target: null };
   }
-  function propagateSource(b, start, tEnd, inverterSource, memoryRoute) {
+  function propagateSource(b, start, tEnd, inverterSource, memoryRoute, archivedSerial) {
     if (tEnd <= start) return;
     var heap = [], iv = new Map(), cnt = 0, endT = 0, capped = false;
-    var sourceKey = key(b.gx, b.gy), sourceToken = ensureOid(b) + ':' + start + ':' + (memoryRoute ? memoryRoute.id : '') + ':' + (b._signalPulseSerial || 0);
+    var sourceKey = key(b.gx, b.gy), sourceToken = ensureOid(b) + ':' + start + ':' + (memoryRoute ? memoryRoute.id : '') + ':' + (archivedSerial == null ? (b._signalPulseSerial || 0) : archivedSerial);
     function send(k, a, end) {
       var outs = outMap.get(k);
       if (!outs) return;
@@ -2744,7 +2744,7 @@ function recomputeActive() {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
       if (eventNode === b && memoryRoute && !ev.viaArrow) continue;
-      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, b._signalPulseAt == null ? start : Math.max(start, b._signalPulseAt));
+      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, archivedSerial != null || b._signalPulseAt == null ? start : Math.max(start, b._signalPulseAt));
       if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
@@ -2789,13 +2789,15 @@ function recomputeActive() {
     });
     if (heap.length && now + 100 > animUntil) animUntil = now + 100;
     iv.forEach(function (list) { list.forEach(function (x) { if (x[1] > endT) endT = x[1]; }); });
-    if (!inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) {
+    if (archivedSerial == null && !inverterSource && b._off != null && !capped && !heap.length && now > endT + 100) {
       b._on = null; b._off = null;
       if (b._detachedSignalRecord) finishDetachedButtonSignal(b._detachedSignalRecord);
     }
   }
   buttonSources.forEach(function (b) {
-    if (b.type === 'button' && b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, null);
+    if (b.type !== 'button') return;
+    (b._buttonRuns || []).forEach(function (run) { propagateSource(b, run.start, run.end, null, null, run.serial); });
+    if (b._on != null) propagateSource(b, b._on, b._off == null ? INF : b._off, null);
   });
   inverters.forEach(function (d) {
     (d._runs || []).forEach(function (run) { propagateSource(d, run[0], run[1], d); });
@@ -5166,8 +5168,16 @@ function handleSelectionTap(cx, cy) {
 /* ===== ТРИГГЕРЫ ===== */
 function pressButton(d) {
   if (d._pt) clearTimeout(d._pt);
+  var pressedAt = performance.now();
+  if (d._on != null) {
+    if (!d._buttonRuns) d._buttonRuns = [];
+    d._buttonRuns.push({ start: d._on, end: d._off != null ? d._off : (d.toggleState ? pressedAt : d._on + 1000), serial: d._signalPulseSerial || 0 });
+    if (d._buttonRuns.length > 256) d._buttonRuns.shift();
+    d._on = pressedAt;
+  }
+  d._off = null;
   d._signalPulseSerial = (d._signalPulseSerial || 0) + 1;
-  d._signalPulseAt = performance.now();
+  d._signalPulseAt = pressedAt;
   d.pulse = true; render();
   logOnly('Кнопка нажата', '#4caf50', d.gx, d.gy);
   d._pt = setTimeout(function () { d.pulse = false; d._pt = null; render(); }, 1000);
@@ -7628,7 +7638,7 @@ function cmdSetText(c, text, size) {
   return true;
 }
 
-const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_signalBornAt', '_signalRouteKey', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse', '_pistonAnimAt', '_pistonAnimFrom', '_pistonMoveAt', '_pistonMoveDx', '_pistonMoveDy', '_pistonMoveAx', '_pistonMoveAy', '_pistonMoveBx', '_pistonMoveBy', '_pistonKey', '_pistonBornAt', '_pistonMovedAt', '_pistonSeen', '_pistonQueue', '_signalPulseSerial', '_signalPulseAt']);
+const CMD_TRANSIENT = new Set(['_tx', '_pt', '_on', '_off', '_was', '_runs', '_outputOn', '_signalKey', '_tempUntil', '_tempWasInput', '_tempExpired', '_lastTempInputAt', '_tempDirectInputOn', '_disabledByInverter', '_signalBornAt', '_signalRouteKey', '_memoryKey', '_memoryBornAt', '_memorySeen', '_memoryCredits', '_memoryRuns', '_memoryPendingSends', '_memoryNextSendAt', '_memoryGlowUntil', '_memoryRouteIndex', '_memoryRunSerial', 'active', 'full', 'lit', 'pk', 'isActive', 'pulse', '_pistonAnimAt', '_pistonAnimFrom', '_pistonMoveAt', '_pistonMoveDx', '_pistonMoveDy', '_pistonMoveAx', '_pistonMoveAy', '_pistonMoveBx', '_pistonMoveBy', '_pistonKey', '_pistonBornAt', '_pistonMovedAt', '_pistonSeen', '_pistonQueue', '_signalPulseSerial', '_signalPulseAt', '_buttonRuns']);
 const CMD_COLLECTIONS = ['p', 's', 'd'];
 let commandRunning = false;
 let commandGhosts = [];

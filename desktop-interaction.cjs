@@ -1930,15 +1930,41 @@ assert.equal(steadyTarget.pistonExtended, true, 'the same signal still must not 
 a.clearBoardForTest(); testNow += 10000;
 const diagramButton = a.newDeco('button', -1, 0), diagramMover = a.newDeco('piston', 0, 0), diagramTarget = a.newDeco('piston', 1, 0), diagramInverter = a.newDeco('inverter', 3, 1), diagramLowerButton = a.newDeco('button', 1, 2);
 for (const d of [diagramButton, diagramMover, diagramTarget, diagramInverter, diagramLowerButton]) a.setDeco(d);
-addWire(1, 2, 1, 0, true);
+const diagramLink = addWire(1, 2, 1, 0, false);
 a.recomputeActive(); a.processInstallers(); testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(diagramTarget.pistonExtended, false, 'the right piston starts outside the inverter range');
 a.pressButton(diagramButton); testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(diagramTarget.gx, 2, 'the left button pushes the right piston');
+assert.equal(diagramLink.bx, 2, 'the lower arrow stays attached to the pushed piston');
 testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(diagramTarget.pistonExtended, false, 'the right piston does not react while still moving');
 testNow = diagramTarget._pistonMoveAt + 1000; a.recomputeActive(); a.processInstallers();
 assert.equal(diagramTarget.pistonExtended, true, 'the moved right piston receives the inverter signal on arrival');
+testNow += 2000; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.pistonExtended, true, 'the inverter does not later switch off the same piston by itself');
+testNow += 10; a.pressButton(diagramLowerButton); testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.pistonExtended, true, 'the right piston waits for the finite-speed arrow');
+testNow += 400; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.pistonExtended, true, 'the right piston still waits before the wire packet arrives');
+testNow += 100; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.pistonExtended, false, 'the lower button retracts the right piston through its attached arrow');
+testNow += 2000; a.recomputeActive(); a.processInstallers();
+assert.equal(diagramTarget.pistonExtended, false, 'one lower-button pulse does not spontaneously toggle the piston again');
+a.clearBoardForTest(); testNow += 10000;
+const rapidSource = a.newDeco('button', 0, 0), rapidTarget = a.newDeco('piston', 2, 0);
+a.setDeco(rapidSource); a.setDeco(rapidTarget); addWire(0, 0, 2, 0, false);
+a.recomputeActive(); a.processInstallers();
+const rapidStart = testNow;
+a.pressButton(rapidSource); testNow++; a.recomputeActive(); a.processInstallers();
+for (let n = 1; n < 5; n++) {
+  testNow = rapidStart + 100 * n; a.pressButton(rapidSource); testNow++; a.recomputeActive(); a.processInstallers();
+}
+for (let n = 0; n < 5; n++) {
+  testNow = rapidStart + 401 + 100 * n; a.recomputeActive(); a.processInstallers();
+  assert.equal(rapidTarget.pistonExtended, n % 2 === 0, 'rapid press ' + (n + 1) + ' arrives independently');
+}
+testNow = rapidStart + 2000; a.recomputeActive(); a.processInstallers();
+assert.equal(rapidTarget.pistonExtended, true, 'no late extra pulse follows the five presses');
 for (const sourceType of ['button', 'wire']) {
   a.clearBoardForTest(); testNow += 10000;
   const source = a.newDeco(sourceType, 3, 1), mover = a.newDeco('piston', 0, 0), target = a.newDeco('piston', 1, 0);
@@ -1969,4 +1995,4 @@ testNow = nearbyTarget._pistonMoveAt + 100; a.pressButton(nearbySource);
 testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(nearbyTarget.pistonExtended, true, 'a fresh signal from the old neighboring cell reaches a moving piston');
 a.restoreBoardForTest(pistonBoardSnapshot);
-console.log('PASS: piston audit — 50 block arrangements, 50 pulse scenarios, and contact timing for moved pistons near inverter, button and wire sources.');
+console.log('PASS: piston audit — 50 block arrangements, 50 pulse scenarios, moved-piston contact timing, and five independent rapid pulses over a finite-speed arrow.');
