@@ -1994,5 +1994,15 @@ a.recomputeActive(); a.processInstallers(); assert.equal(a.firePiston(nearbyMove
 testNow = nearbyTarget._pistonMoveAt + 100; a.pressButton(nearbySource);
 testNow++; a.recomputeActive(); a.processInstallers();
 assert.equal(nearbyTarget.pistonExtended, true, 'a fresh signal from the old neighboring cell reaches a moving piston');
+a.clearBoardForTest(); testNow += 10000;
+const reloadPulseButton = a.newDeco('button', 0, 2), savedPiston = a.newDeco('piston', 0, 0);
+savedPiston.pistonExtended = true;
+a.setDeco(reloadPulseButton); a.setDeco(savedPiston); addWire(0, 2, 0, 0, false);
+a.recomputeActive(); a.saveState(); a.loadState();
+const restoredPiston = a.getDeco(0, 0);
+testNow++; a.recomputeActive(); a.processInstallers();
+a.pressButton(a.getDeco(0, 2)); testNow++; a.recomputeActive(); a.processInstallers();
+testNow += 401; a.recomputeActive(); a.processInstallers();
+assert.equal(restoredPiston.pistonExtended, false, 'a saved extended piston retracts on the first wire pulse after reload');
 a.restoreBoardForTest(pistonBoardSnapshot);
 console.log('PASS: piston audit — 50 block arrangements, 50 pulse scenarios, moved-piston contact timing, and five independent rapid pulses over a finite-speed arrow.');
