@@ -9,6 +9,7 @@ assert.match(mainCss,/\.deco-btn\[data-deco="inverter"\]\s*\{\s*background:\s*#b
 assert.match(mainCss,/\.info-box\.compact\s*\{[^}]*width:\s*fit-content/,'compact info dialogs size to their contents');
 let code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 assert.match(code,/mkCheck\('Стрелки прикрепляются к блокам, к которым направлены',\s*sg\.attachToTarget !== false\)/,'arrow attachment defaults on and appears in its wire settings');
+assert.match(code,/function schedulePistonSignalWake\(piston, readyAt\)/,'the published bundle includes the piston signal wake-up after movement');
 new vm.Script(code);
 class Element {
   constructor() {
