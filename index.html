@@ -2589,7 +2589,7 @@ function recomputeActive() {
           var pistonPosition = key(d.gx, d.gy);
           if (d._pistonKey !== pistonPosition) {
             var pistonWasTracked = d._pistonKey != null;
-            d._pistonKey = pistonPosition; d._pistonBornAt = now; d._pistonSeen = new Map();
+            d._pistonKey = pistonPosition; d._pistonBornAt = now; d._pistonSeen = d._pistonSeen || new Map();
             d._pistonMovedAt = pistonWasTracked ? now : null;
           }
           if (!Number.isSafeInteger(d._pistonQueue)) d._pistonQueue = 0;
