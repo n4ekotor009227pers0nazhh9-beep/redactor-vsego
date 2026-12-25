@@ -257,8 +257,7 @@ function drawDecoration(dec, selected, dx, dy, opts) {
     }
     var pistonHead = mk('g', { transform: 'translate(' + (48 * pistonProgress) + ',0)' });
     g.appendChild(pistonHead);
-    pistonHead.appendChild(mk('rect', {"x": 10.5, "y": -19.5, "width": 10.5, "height": 39, "rx": 1, "fill": pistonOverride ? col.fill : "#bb874d", "stroke": "#654529", "stroke-width": 1.5}));
-    pistonHead.appendChild(mk('path', {"d": "M9.75-19.5V19.5", "stroke": "#66503a", "stroke-width": 1.5}));
+    pistonHead.appendChild(mk('rect', {"x": 10.5, "y": -21, "width": 10.5, "height": 42, "rx": 2, "fill": pistonOverride ? col.fill : "#bb874d", "stroke": col.stroke, "stroke-width": 3}));
     pistonHead.appendChild(mk('path', {"d": "M12-17V17", "stroke": "#d6a86a", "stroke-width": 1.2}));
     pistonHead.appendChild(mk('path', {"d": "M17-17V17", "stroke": "#976735", "stroke-width": 1}));
     pistonHead.appendChild(mk('path', {"d": "M11-15H18V-11H11Z M11-2H18V2H11Z M11 11H18V15H11Z", "fill": "#c7d0d3", "stroke": "#58656b", "stroke-width": 1, "stroke-linejoin": "round"}));
