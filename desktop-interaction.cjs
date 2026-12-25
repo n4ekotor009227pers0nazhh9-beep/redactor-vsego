@@ -1965,6 +1965,42 @@ testNow += 100; a.recomputeActive(); a.processInstallers();
 assert.equal(diagramTarget.pistonExtended, false, 'the lower button retracts the right piston through its attached arrow');
 testNow += 2000; a.recomputeActive(); a.processInstallers();
 assert.equal(diagramTarget.pistonExtended, false, 'one lower-button pulse does not spontaneously toggle the piston again');
+function finishButtonPulse(button, at) {
+  testNow = at;
+  const timer = button._pt, callback = timers.get(timer);
+  assert(timer != null && callback, 'a real one-second button pulse has a pending timeout');
+  timers.delete(timer);
+  callback();
+  a.recomputeActive(); a.processInstallers();
+}
+for (let caseNo = 0; caseNo < 24; caseNo++) {
+  a.clearBoardForTest(); testNow += 10000;
+  const top = a.newDeco('button', -1, 0), left = a.newDeco('piston', 0, 0), right = a.newDeco('piston', 1, 0), inverter = a.newDeco('inverter', 3, 1), bottom = a.newDeco('button', 1, 2);
+  for (const d of [top, left, right, inverter, bottom]) a.setDeco(d);
+  const lowerWire = addWire(1, 2, 1, 0, false);
+  a.recomputeActive(); a.processInstallers();
+  const topAt = testNow;
+  a.pressButton(top); testNow++; a.recomputeActive(); a.processInstallers();
+  assert.equal(right.gx, 2, 'real-pulse case '+caseNo+': the first piston carries the second');
+  assert.equal(lowerWire.bx, 2, 'real-pulse case '+caseNo+': the target endpoint remains attached while carried');
+  finishButtonPulse(top, topAt + 1000);
+  testNow = right._pistonMoveAt + 1001; a.recomputeActive(); a.processInstallers();
+  assert.equal(right.pistonExtended, true, 'real-pulse case '+caseNo+': inverter activates the moved piston on arrival');
+  const bottomAt = testNow + (caseNo % 4) * 31;
+  testNow = bottomAt; a.pressButton(bottom); testNow++; a.recomputeActive(); a.processInstallers();
+  testNow = bottomAt + 500; a.recomputeActive(); a.processInstallers();
+  assert.equal(right.pistonExtended, false, 'real-pulse case '+caseNo+': the lower-button arrow retracts the already active piston');
+  finishButtonPulse(bottom, bottomAt + 1000);
+  testNow = bottomAt + 1800; a.recomputeActive(); a.processInstallers();
+  assert.equal(right.pistonExtended, false, 'real-pulse case '+caseNo+': pulse expiry does not re-toggle the piston');
+  const secondBottomAt = bottomAt + 1900;
+  testNow = secondBottomAt; a.pressButton(bottom); testNow++; a.recomputeActive(); a.processInstallers();
+  testNow = secondBottomAt + 500; a.recomputeActive(); a.processInstallers();
+  assert.equal(right.pistonExtended, true, 'real-pulse case '+caseNo+': a separate later pulse extends it exactly once');
+  finishButtonPulse(bottom, secondBottomAt + 1000);
+  testNow = secondBottomAt + 1800; a.recomputeActive(); a.processInstallers();
+  assert.equal(right.pistonExtended, true, 'real-pulse case '+caseNo+': the second pulse expiry causes no late toggle');
+}
 a.clearBoardForTest(); testNow += 10000;
 const rapidSource = a.newDeco('button', 0, 0), rapidTarget = a.newDeco('piston', 2, 0);
 a.setDeco(rapidSource); a.setDeco(rapidTarget); addWire(0, 0, 2, 0, false);
