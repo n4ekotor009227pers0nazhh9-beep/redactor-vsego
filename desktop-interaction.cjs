@@ -1908,5 +1908,14 @@ a.pressButton(splitSource); testNow++; a.recomputeActive(); a.processInstallers(
 assert.equal(splitTarget.pistonExtended, true, 'direct route activates the piston once');
 testNow += 500; a.recomputeActive(); a.processInstallers();
 assert.equal(splitTarget.pistonExtended, true, 'the delayed route of the same pulse must not toggle the piston again');
+a.clearBoardForTest(); testNow += 10000;
+const steadyInverter = a.newDeco('inverter', 2, 1), steadyMover = a.newDeco('piston', 0, 0), steadyTarget = a.newDeco('piston', 1, 0);
+a.setDeco(steadyInverter); a.setDeco(steadyMover); a.setDeco(steadyTarget);
+a.recomputeActive(); a.processInstallers();
+testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(steadyTarget.pistonExtended, true, 'nearby inverter activates its piston initially');
+assert.equal(a.firePiston(steadyMover), true); assert.equal(steadyTarget.gx, 2);
+testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(steadyTarget.pistonExtended, true, 'moving within the same continuous signal must not activate twice');
 a.restoreBoardForTest(pistonBoardSnapshot);
-console.log('PASS: piston audit — 50 block arrangements and 50 pulse scenarios passed, plus a piston moved diagonally into an active inverter.');
+console.log('PASS: piston audit — 50 block arrangements, 50 pulse scenarios, entry into an active inverter range, and movement within one continuous signal.');
