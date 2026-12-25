@@ -6,6 +6,9 @@ function trackPistonPosition(piston, now) {
   var position = key(piston.gx, piston.gy);
   if (piston._pistonKey !== position) {
     var wasTracked = piston._pistonKey != null;
+    if (piston._pistonSignalWakeTimer != null) clearTimeout(piston._pistonSignalWakeTimer);
+    piston._pistonSignalWakeTimer = null;
+    piston._pistonSignalWakeAt = null;
     piston._pistonKey = position;
     piston._pistonBornAt = now;
     piston._pistonSeen = piston._pistonSeen || new Map();
@@ -18,6 +21,20 @@ function trackPistonPosition(piston, now) {
 function pistonSignalSignature(piston, position, now) {
   var movement = piston._pistonMoveAt != null && now < piston._pistonMoveAt + 1000 ? 'moving' : 'settled';
   return 'p:' + position + ':' + piston._pistonQueue + ':' + movement;
+}
+
+function schedulePistonSignalWake(piston, readyAt) {
+  if (piston._pistonSignalWakeAt != null && piston._pistonSignalWakeAt <= readyAt) return;
+  if (piston._pistonSignalWakeTimer != null) clearTimeout(piston._pistonSignalWakeTimer);
+  piston._pistonSignalWakeAt = readyAt;
+  piston._pistonSignalWakeTimer = setTimeout(function () {
+    piston._pistonSignalWakeTimer = null;
+    piston._pistonSignalWakeAt = null;
+    if (decorations.get(key(piston.gx, piston.gy)) !== piston) return;
+    activeSignalCacheSignature = null;
+    activeSignalCacheUntil = 0;
+    render();
+  }, Math.max(0, readyAt - performance.now()) + 1);
 }
 
 function recordPistonInput(piston, event, sourceToken, sourceStart, now, outgoingWires) {
@@ -34,7 +51,11 @@ function recordPistonInput(piston, event, sourceToken, sourceStart, now, outgoin
     });
     if (!oldNeighbor && !oldArrow) readyAt = Math.max(readyAt, piston._pistonMoveAt + 1000);
   }
-  if (now < readyAt || event.b <= readyAt) return;
+  if (now < readyAt) {
+    if (event.b > readyAt) schedulePistonSignalWake(piston, readyAt);
+    return;
+  }
+  if (event.b <= readyAt) return;
 
   var enteredActiveSignal = piston._pistonMovedAt === piston._pistonBornAt &&
     event.a <= now && event.b > readyAt;
@@ -45,6 +66,9 @@ function recordPistonInput(piston, event, sourceToken, sourceStart, now, outgoin
   seen.set(sourceToken, event.a);
   if (seen.size > 4096) seen.delete(seen.keys().next().value);
   piston._pistonQueue = (piston._pistonQueue || 0) + 1;
+  if (piston._pistonSignalWakeTimer != null) clearTimeout(piston._pistonSignalWakeTimer);
+  piston._pistonSignalWakeTimer = null;
+  piston._pistonSignalWakeAt = null;
 }
 
 function pistonDirection(piston) {
