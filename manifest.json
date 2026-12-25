@@ -23,6 +23,7 @@
   "src/js/17-construction-exchange.js",
   "src/js/18-interface-standard.js",
   "src/js/19-rotation.js",
+  "src/js/20-piston.js",
   "src/js/11-storage-command-startup.js",
   "src/html/03-after-script.html"
 ]
