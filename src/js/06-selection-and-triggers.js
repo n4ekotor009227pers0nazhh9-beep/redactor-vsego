@@ -219,6 +219,7 @@ function handleSelectionTap(cx, cy) {
 function pressButton(d) {
   if (d._pt) clearTimeout(d._pt);
   d._signalPulseSerial = (d._signalPulseSerial || 0) + 1;
+  d._signalPulseAt = performance.now();
   d.pulse = true; render();
   logOnly('Кнопка нажата', '#4caf50', d.gx, d.gy);
   d._pt = setTimeout(function () { d.pulse = false; d._pt = null; render(); }, 1000);
@@ -226,7 +227,7 @@ function pressButton(d) {
 function toggleButton(d) {
   var oldState = !!d.toggleState;
   d.toggleState = !oldState;
-  if (!oldState) d._signalPulseSerial = (d._signalPulseSerial || 0) + 1;
+  if (!oldState) { d._signalPulseSerial = (d._signalPulseSerial || 0) + 1; d._signalPulseAt = performance.now(); }
   pushHistory({ type: 'TOGGLE_BUTTON', gx: d.gx, gy: d.gy, oldState: oldState, newState: d.toggleState, target: { gx: d.gx, gy: d.gy } });
   render();
 }

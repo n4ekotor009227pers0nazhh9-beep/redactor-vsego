@@ -1821,5 +1821,76 @@ const pistonDraw = a.drawDecoration(a.newDeco('piston', 0, 0), false, 0, 0);
 assert.equal(pistonDraw.children.at(-1).children[0].getAttribute('stroke'), '#654529', 'the wooden piston head has a brown outline');
 assert.match(html, /data-deco="piston"[^>]*>[\s\S]*<rect x="10\.5" y="-21" width="10\.5" height="42" rx="2" fill="#bb874d" stroke="#654529" stroke-width="3"/, 'the inventory icon uses the same brown head outline');
 assert.equal(pistonMatrixCases, 50, 'fifty distinct piston arrangements');
+a.clearBoardForTest(); testNow += 10000;
+const movedSource = a.newDeco('button', 2, 1), movedTarget = a.newDeco('piston', 0, 0), mover = a.newDeco('piston', -1, 0);
+a.setDeco(movedSource); a.setDeco(movedTarget); a.setDeco(mover);
+a.firePiston(movedTarget);
+movedSource.toggleState = true; a.recomputeActive(); a.processInstallers();
+testNow++; a.firePiston(mover); testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(movedTarget.gx, 1); assert.equal(movedTarget.pistonExtended, true);
+a.pressButton(movedSource); testNow++; a.recomputeActive(); a.processInstallers();
+assert.equal(movedTarget.pistonExtended, false, 'a new pulse after moving a previously active piston must retract it');
+const detailedPistonCases = [];
+function auditTwoMorePulses(id, label, piston, button, other, gap) {
+  const initialOther = other?.pistonExtended;
+  const states = [];
+  for (let pulse = 0; pulse < 2; pulse++) {
+    a.pressButton(button); testNow += gap; a.recomputeActive(); a.processInstallers();
+    states.push(piston.pistonExtended ? 'выдвинут' : 'втянут');
+    assert.equal(piston.pistonExtended, pulse === 1, id + ': piston state after new pulse ' + (pulse + 1));
+    if (other) assert.equal(other.pistonExtended, initialOther, id + ': unrelated piston changed state');
+  }
+  detailedPistonCases.push({ id, label, states, other: other ? (other.pistonExtended ? 'выдвинут' : 'втянут') : '—' });
+}
+for (let i = 0; i < 10; i++) {
+  a.clearBoardForTest(); testNow += 10000;
+  const rotation = (i % 4) * 90, [dx, dy] = [[1,0],[0,1],[-1,0],[0,-1]][rotation / 90];
+  const p = a.newDeco('piston', 0, 0), b = a.newDeco('button', -dy, dx);
+  p.rotation = rotation; a.setDeco(p); a.setDeco(b);
+  assert.equal(a.firePiston(p), true);
+  auditTwoMorePulses('A' + String(i + 1).padStart(2, '0'), 'Прямой сигнал, ' + rotation + '°, интервал ' + (i + 1) + ' мс', p, b, null, i + 1);
+}
+for (let i = 0; i < 10; i++) {
+  a.clearBoardForTest(); testNow += 10000;
+  const rotation = (i % 4) * 90, p = a.newDeco('piston', 0, 0), b = a.newDeco('button', 0, -2);
+  p.rotation = rotation; a.setDeco(p); a.setDeco(b); addWire(0, -2, 0, 0, true);
+  a.pressButton(b); testNow++; a.recomputeActive(); a.processInstallers();
+  assert.equal(p.pistonExtended, true, 'initial routed signal extends piston');
+  auditTwoMorePulses('B' + String(i + 1).padStart(2, '0'), 'По стрелке, ' + rotation + '°, интервал ' + (i + 1) + ' мс', p, b, null, i + 1);
+}
+for (let i = 0; i < 10; i++) {
+  a.clearBoardForTest(); testNow += 10000;
+  const p = a.newDeco('piston', 0, 0), mover = a.newDeco('piston', -1, 0), b = a.newDeco('button', 2, i % 2 ? -1 : 1);
+  a.setDeco(p); a.setDeco(mover); a.setDeco(b);
+  assert.equal(a.firePiston(p), true);
+  b.toggleState = true; a.recomputeActive(); a.processInstallers();
+  testNow++; assert.equal(a.firePiston(mover), true); testNow++; a.recomputeActive(); a.processInstallers();
+  assert.equal(p.gx, 1); assert.equal(p.pistonExtended, true);
+  auditTwoMorePulses('C' + String(i + 1).padStart(2, '0'), 'Активный поршень сдвинут, кнопка на y=' + b.gy + ', интервал ' + (i + 1) + ' мс', p, b, null, i + 1);
+}
+const isolatedPositions = [[1,1],[1,-1],[2,0],[2,1],[2,-1],[3,0],[3,1],[3,-1],[4,0],[5,0]];
+for (let i = 0; i < 10; i++) {
+  a.clearBoardForTest(); testNow += 10000;
+  const [x,y] = isolatedPositions[i], p = a.newDeco('piston', 0, 0), other = a.newDeco('piston', x, y), b = a.newDeco('button', -1, 0);
+  other.rotation = 270; a.setDeco(p); a.setDeco(other); a.setDeco(b);
+  assert.equal(a.firePiston(p), true);
+  if (i % 2 === 0) assert.equal(a.firePiston(other), true);
+  auditTwoMorePulses('D' + String(i + 1).padStart(2, '0'), 'Второй поршень (' + x + ',' + y + ') без входящего сигнала', p, b, other, i + 1);
+}
+for (let i = 0; i < 10; i++) {
+  a.clearBoardForTest(); testNow += 10000;
+  const p = a.newDeco('piston', 0, 0), other = a.newDeco('piston', 2, 0), b = a.newDeco('button', 1, 0);
+  p.rotation = other.rotation = 270; a.setDeco(p); a.setDeco(other); a.setDeco(b);
+  assert.equal(a.firePiston(p), true); assert.equal(a.firePiston(other), true);
+  const states = [];
+  for (let pulse = 0; pulse < 2; pulse++) {
+    a.pressButton(b); testNow += i + 1; a.recomputeActive(); a.processInstallers();
+    assert.equal(p.pistonExtended, pulse === 1); assert.equal(other.pistonExtended, pulse === 1);
+    states.push(p.pistonExtended ? 'оба выдвинуты' : 'оба втянуты');
+  }
+  detailedPistonCases.push({ id: 'E' + String(i + 1).padStart(2, '0'), label: 'Общий источник, 2 поршня, интервал ' + (i + 1) + ' мс', states, other: 'общий сигнал' });
+}
+assert.equal(detailedPistonCases.length, 50);
+console.log('PISTON_CASES ' + JSON.stringify(detailedPistonCases));
 a.restoreBoardForTest(pistonBoardSnapshot);
 console.log('PASS: piston audit — 50 block arrangements and 50 pulse scenarios cover repeated presses, direct/arrow inputs, existing signals, four directions, limits and attached wires.');

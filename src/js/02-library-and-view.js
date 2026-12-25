@@ -707,7 +707,7 @@ function recomputeActive() {
       var ev = heapPop(heap); cnt++;
       var eventNode = decorations.get(ev.k);
       if (eventNode === b && memoryRoute && !ev.viaArrow) continue;
-      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, start);
+      if (eventNode && eventNode.type === 'piston') recordPistonInput(eventNode, ev, sourceToken, b._signalPulseAt == null ? start : Math.max(start, b._signalPulseAt));
       if (eventNode && eventNode.type === 'memory' && !recordMemoryInput(eventNode, ev, sourceToken)) continue;
       if (eventNode && eventNode.type === 'inverter' && (!inverterSource ||
           (inverterSource !== eventNode && inverterSource.invertOtherInverters))) recordInverterInputStart(ev.k, ev.a);
