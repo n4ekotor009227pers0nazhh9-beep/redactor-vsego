@@ -2004,5 +2004,195 @@ testNow++; a.recomputeActive(); a.processInstallers();
 a.pressButton(a.getDeco(0, 2)); testNow++; a.recomputeActive(); a.processInstallers();
 testNow += 401; a.recomputeActive(); a.processInstallers();
 assert.equal(restoredPiston.pistonExtended, false, 'a saved extended piston retracts on the first wire pulse after reload');
+
+const pistonAudit1000Rows = [];
+let pistonAudit1000Failures = 0;
+function runPistonAudit1000(category, scenario, expected, run) {
+  try {
+    const result = run();
+    const passed = !!result.passed;
+    pistonAudit1000Rows.push({ id: String(pistonAudit1000Rows.length + 1).padStart(4, '0'), category, scenario, expected, actual: result.actual, result: passed ? 'PASS' : 'FAIL', finding: passed ? 'Не выявлен' : 'Воспроизводится', fix: passed ? 'Не требовалось' : 'Нужна правка логики' });
+    if (!passed) pistonAudit1000Failures++;
+  } catch (error) {
+    pistonAudit1000Rows.push({ id: String(pistonAudit1000Rows.length + 1).padStart(4, '0'), category, scenario, expected, actual: 'ERROR: ' + String(error.message || error), result: 'FAIL', finding: 'Тест завершился ошибкой', fix: 'Нужна диагностика' });
+    pistonAudit1000Failures++;
+  }
+}
+function resetPistonAuditBoard() { a.clearBoardForTest(); testNow += 10000; }
+function pistonAuditOutcome(passed, actual) { return { passed, actual }; }
+const pistonAuditDirections = [[1,0],[0,1],[-1,0],[0,-1]];
+const pistonAuditTypeNames = {square:'квадрат',circle:'круг',triangle:'треугольник',star:'звезда',diamond:'ромб',plus:'плюс',
+  'right-triangle':'прямоугольный треугольник','stick-vert':'вертикальная палка','stick-horiz':'горизонтальная палка',wire:'синий блок провода',
+  piston:'поршень',slime:'блок слизи',memory:'блок памяти',button:'кнопка',inverter:'инвертор',magnet:'магнит',drill:'бур',installer:'установщик',group:'группа',command:'командный блок',world:'мировой триггер'};
+
+for (let i = 0; i < 100; i++) {
+  const rotation = i % 4, [dx,dy] = pistonAuditDirections[rotation], count = 1 + (i % 10);
+  const payloadTypes = ['square','circle','triangle','star','diamond','plus','right-triangle','stick-vert','stick-horiz','wire','piston','slime','memory','button','inverter','magnet','drill','installer','group','command','world'];
+  const payloadType = payloadTypes[Math.floor(i * payloadTypes.length / 100)];
+  runPistonAudit1000('Толкание блоков', 'поворот ' + (rotation * 90) + '°, цепь ' + count + ', тип ' + pistonAuditTypeNames[payloadType] + ', вариант ' + i, 'все ' + count + ' блоков сдвинуты на 1 клетку', () => {
+    resetPistonAuditBoard();
+    const p = a.newDeco('piston',0,0); p.rotation = rotation * 90; a.setDeco(p);
+    const blocks = [];
+    for (let n=1;n<=count;n++) { const b=a.newDeco(payloadType,dx*n,dy*n); blocks.push(b); a.setDeco(b); }
+    const fired=a.firePiston(p), moved=blocks.every((b,n)=>a.getDeco(dx*(n+2),dy*(n+2))===b);
+    return pistonAuditOutcome(fired && moved && p.pistonExtended, 'ход=' + fired + ', сдвинуто=' + blocks.filter((b,n)=>a.getDeco(dx*(n+2),dy*(n+2))===b).length + '/' + count + ', выдвинут=' + p.pistonExtended);
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const variant=i%4,rotation=Math.floor(i/4)%4,[dx,dy]=pistonAuditDirections[rotation],phase=Math.floor(i/80),position=1+((Math.floor(i/4)%10+phase)%10),
+    kind=['text','overfull','point','graph-segment'][variant];
+  runPistonAudit1000('Границы толкания', kind==='text' ? 'текст на позиции '+position+', '+(rotation*90)+'°, вариант '+i : kind==='overfull' ? '11 блоков подряд, '+(rotation*90)+'°, вариант '+i : kind==='point' ? 'точка с подписью на пути в '+position+', '+(rotation*90)+'°' : 'графовая палка и точка на пути в '+position+', '+(rotation*90)+'°', kind==='point'||kind==='graph-segment' ? 'графовые элементы остаются на месте, поршень сдвигает только блоки' : 'поршень откажет, исходные координаты сохранятся', () => {
+    resetPistonAuditBoard();
+    const p=a.newDeco('piston',0,0); p.rotation=rotation*90; a.setDeco(p);
+    if(kind==='text') {
+      for (let n=1;n<position;n++) a.setDeco(a.newDeco('wire',dx*n,dy*n));
+      a.setDeco(a.newDeco('text',dx*position,dy*position));
+      const fired=a.firePiston(p), unchanged=a.getDeco(dx*position,dy*position)?.type==='text';
+      return pistonAuditOutcome(!fired&&unchanged&&!p.pistonExtended,'ход='+fired+', текст-сохранён='+unchanged+', выдвинут='+p.pistonExtended);
+    }
+    if(kind==='overfull') {
+      for(let n=1;n<=11;n++)a.setDeco(a.newDeco('wire',dx*n,dy*n));
+      const fired=a.firePiston(p),unchanged=!!a.getDeco(dx*11,dy*11);
+      return pistonAuditOutcome(!fired&&unchanged&&!p.pistonExtended,'ход='+fired+', 11-й-блок-сохранён='+unchanged+', выдвинут='+p.pistonExtended);
+    }
+    const point={gx:dx*position,gy:dy*position,text:'подпись точки'};
+    const block=a.newDeco('square',dx,dy);a.setDeco(block);
+    a.setPoint(point);
+    if(kind==='point') {
+      const fired=a.firePiston(p),pointStayed=a.getPoint(point.gx,point.gy)===point,blockMoved=a.getDeco(2*dx,2*dy)===block;
+      return pistonAuditOutcome(fired&&pointStayed&&blockMoved,'ход='+fired+', точка-с-подписью-на-месте='+pointStayed+', квадрат-сдвинут='+blockMoved);
+    }
+    const secondPoint={gx:dx*(position+1),gy:dy*(position+1),text:'вторая подпись'},line={ax:point.gx,ay:point.gy,bx:secondPoint.gx,by:secondPoint.gy,isWire:false};
+    a.setPoint(secondPoint);a.setSegment(line);
+    const fired=a.firePiston(p),pointsStayed=a.getPoint(point.gx,point.gy)===point&&a.getPoint(secondPoint.gx,secondPoint.gy)===secondPoint,lineStayed=a.getSegments().includes(line)&&line.ax===point.gx&&line.ay===point.gy&&line.bx===secondPoint.gx&&line.by===secondPoint.gy,blockMoved=a.getDeco(2*dx,2*dy)===block;
+    return pistonAuditOutcome(fired&&pointsStayed&&lineStayed&&blockMoved,'ход='+fired+', точки-с-подписями-на-месте='+pointsStayed+', палка-на-месте='+lineStayed+', квадрат-сдвинут='+blockMoved);
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const rotation=i%4, [dx,dy]=pistonAuditDirections[rotation], sideX=-dy, sideY=dx;
+  const offsets=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]], [ox,oy]=offsets[Math.floor(i/4)%8],pulseCount=2+Math.floor(i/8)%4,gap=1+(i*37)%250;
+  const pushedButton=ox===dx&&oy===dy;
+  runPistonAudit1000('Прямой сигнал', 'кнопка смещена ('+ox+','+oy+'), поршень '+(rotation*90)+'°, импульсов '+pulseCount+', интервал '+gap+' мс', pushedButton?'первый импульс сдвигает кнопку; последующие не достигают поршня':'каждый импульс меняет состояние поршня', () => {
+    resetPistonAuditBoard();
+    const p=a.newDeco('piston',0,0), b=a.newDeco('button',ox,oy); p.rotation=rotation*90; a.setDeco(p); a.setDeco(b);
+    a.recomputeActive(); b.toggleState=true; testNow++; a.recomputeActive(); a.processInstallers(); const first=p.pistonExtended;
+    for(let pulse=1;pulse<pulseCount;pulse++){b.toggleState=false;testNow+=gap;a.recomputeActive();b.toggleState=true;testNow++;a.recomputeActive();a.processInstallers();}
+    const expected=pushedButton?true:pulseCount%2===1;
+    return pistonAuditOutcome(first&&p.pistonExtended===expected,'после '+pulseCount+' импульсов='+(p.pistonExtended?'выдвинут':'втянут')+', кнопка сдвинута='+pushedButton+', боковая ось '+sideX+','+sideY);
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const rotation=Math.floor(i/10)%4, [dx,dy]=pistonAuditDirections[rotation], distance=2+(i%5), instant=Math.floor(i/5)%2===0, frameStep=10+(Math.floor(i/40)%3)*25;
+  runPistonAudit1000('Стрелки и скорость', 'дистанция '+distance+', '+(instant?'мгновенно':'обычная скорость')+', направление '+(rotation*90)+'°, кадр '+frameStep+' мс', 'стрелка доставляет 1 импульс', () => {
+    resetPistonAuditBoard();
+    const b=a.newDeco('button',0,0), p=a.newDeco('piston',dx*distance,dy*distance); p.rotation=rotation*90; a.setDeco(b); a.setDeco(p);
+    addWire(0,0,dx*distance,dy*distance,instant); a.recomputeActive(); a.pressButton(b);a.recomputeActive();a.processInstallers();
+    const travel=instant?0:distance/5*1000, start=testNow, arrival=start+Math.ceil(travel)+1;let timerFired=false;
+    for(let t=start+frameStep;t<arrival;t+=frameStep){testNow=t;if(!timerFired&&t>=start+1000&&b._pt){const timer=timers.get(b._pt);if(timer)timer();timerFired=true;}a.recomputeActive();a.processInstallers();}
+    testNow=arrival;if(!timerFired&&arrival>=start+1000&&b._pt){const timer=timers.get(b._pt);if(timer)timer();timerFired=true;}a.recomputeActive();a.processInstallers();
+    return pistonAuditOutcome(p.pistonExtended,'поршень выдвинут='+p.pistonExtended+', задержка='+Math.ceil(travel)+' мс, кадр='+frameStep+' мс, таймер отпущен='+timerFired);
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const rotation=i%4, [dx,dy]=pistonAuditDirections[rotation], distance=2+(i%5), gap=20+20*(i%9), presses=2+(i%4);
+  runPistonAudit1000('Быстрые импульсы', presses+' нажатия, интервал '+gap+' мс, провод '+distance+' клеток, '+(rotation*90)+'°', 'конечное состояние соответствует чётности '+presses+' импульсов', () => {
+    resetPistonAuditBoard();
+    const b=a.newDeco('button',0,0), p=a.newDeco('piston',dx*distance,dy*distance); p.rotation=rotation*90; a.setDeco(b); a.setDeco(p); addWire(0,0,dx*distance,dy*distance,false); a.recomputeActive();
+    const start=testNow;
+    for(let n=0;n<presses;n++){ testNow=start+n*gap; a.pressButton(b); a.recomputeActive(); }
+    testNow=start+Math.ceil(distance/5*1000)+(presses-1)*gap+2; a.recomputeActive(); a.processInstallers();
+    const expected=presses%2===1, actual=!!p.pistonExtended;
+    return pistonAuditOutcome(actual===expected,'получено '+(actual?'нечётное':'чётное')+' число импульсов, выдвинут='+actual);
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const rotation=i%4,[dx,dy]=pistonAuditDirections[rotation],sideX=-dy,sideY=dx,sourceType=Math.floor(i/4)%2?'wire':'button',locationVariant=Math.floor(i/8)%3,activationDelay=[0,250,500,750,1000][Math.floor(i/24)%5];
+  runPistonAudit1000('Вход в радиус сигнала',(sourceType==='button'?'кнопка':'синий блок провода')+', направление '+(rotation*90)+'°, позиция '+locationVariant+', включение на '+activationDelay+' мс','сигнал в новой клетке принимается в конце хода, пока он активен',()=>{
+    resetPistonAuditBoard();
+    const locOffsets=[[dx,dy],[dx+sideX,dy+sideY],[dx-sideX,dy-sideY]][locationVariant],mover=a.newDeco('piston',0,0),target=a.newDeco('piston',dx,dy),source=a.newDeco(sourceType,2*dx+locOffsets[0],2*dy+locOffsets[1]);mover.rotation=rotation*90;
+    a.setDeco(mover);a.setDeco(target);a.setDeco(source);
+    const feed=sourceType==='wire'?a.newDeco('button',source.gx+dx,source.gy+dy):null;
+    if(sourceType==='button')source.toggleState=activationDelay===0;
+    if(feed){feed.toggleState=activationDelay===0;a.setDeco(feed);}
+    a.recomputeActive();a.processInstallers();const moved=a.firePiston(mover),moveAt=target._pistonMoveAt;
+    if(activationDelay>0&&activationDelay<1000){testNow=moveAt+activationDelay;if(feed)feed.toggleState=true;else source.toggleState=true;a.recomputeActive();a.processInstallers();}
+    testNow=moveAt+999;a.recomputeActive();a.processInstallers();const during=target.pistonExtended;
+    testNow=moveAt+1000;if(activationDelay===1000){if(feed)feed.toggleState=true;else source.toggleState=true;}a.recomputeActive();a.processInstallers();
+    return pistonAuditOutcome(moved&&!during&&target.pistonExtended,'ход='+moved+', до прибытия='+during+', после прибытия='+target.pistonExtended);
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const rotation=i%4,[dx,dy]=pistonAuditDirections[rotation],offAt=100+(i%8)*100,sideX=-dy,sideY=dx;
+  runPistonAudit1000('Сигнал закончился в пути','кнопка выключена через '+offAt+' мс, '+(rotation*90)+'°, вариант '+i,'закончившийся до прибытия сигнал не двигает поршень',()=>{
+    resetPistonAuditBoard();
+    const mover=a.newDeco('piston',0,0),target=a.newDeco('piston',dx,dy),source=a.newDeco('button',3*dx+sideX,3*dy+sideY);mover.rotation=rotation*90;
+    a.setDeco(mover);a.setDeco(target);a.setDeco(source);
+    source.toggleState=true;
+    a.recomputeActive();a.processInstallers();const moved=a.firePiston(mover);
+    testNow=target._pistonMoveAt+offAt;source.toggleState=false;a.recomputeActive();a.processInstallers();
+    testNow=target._pistonMoveAt+1000;a.recomputeActive();a.processInstallers();
+    return pistonAuditOutcome(moved&&!target.pistonExtended,'ход='+moved+', сигнал погашен до прибытия, выдвинут='+target.pistonExtended);
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const rotation=Math.floor(i/20),direction=rotation%4,[dx,dy]=pistonAuditDirections[direction],sideX=-dy,sideY=dx,attached=i%2===0,endpointA=Math.floor(i/2)%2===0,span=1+Math.floor(i/4)%5;
+  runPistonAudit1000('Привязка стрелки', 'направление '+(rotation*90)+'°, конец '+(endpointA?'A':'B')+', привязка '+attached+', пролёт '+span,'конец провода следует за блоком только при включённой привязке',()=>{
+    resetPistonAuditBoard();
+    const p=a.newDeco('piston',0,0),target=a.newDeco('wire',dx,dy);p.rotation=rotation*90;a.setDeco(p);a.setDeco(target);
+    const ax=endpointA?dx:dx+sideX*span,ay=endpointA?dy:dy+sideY*span,bx=endpointA?dx+sideX*span:dx,by=endpointA?dy+sideY*span:dy;
+    const wire=addWire(ax,ay,bx,by,true);wire.attachToTarget=attached;
+    const moved=a.firePiston(p),expectedX=(endpointA?ax:bx)+(attached?dx:0),expectedY=(endpointA?ay:by)+(attached?dy:0);
+    const actualX=endpointA?wire.ax:wire.bx,actualY=endpointA?wire.ay:wire.by;
+    return pistonAuditOutcome(moved&&actualX===expectedX&&actualY===expectedY,'ход='+moved+', конец=(' + actualX + ',' + actualY + ')');
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const count=1+(i%10),rotation=Math.floor(i/10)%4,[dx,dy]=pistonAuditDirections[rotation],initialExtended=Math.floor(i/40)%2===0,instant=Math.floor(i/80)%2===0;
+  runPistonAudit1000('Сохранение и загрузка',count+' блок(а), направление '+(rotation*90)+'°, до сохранения '+(initialExtended?'выдвинут':'втянут')+', '+(instant?'мгновенный':'обычный')+' провод','состояние сохранено, 1 сигнал переключает его ровно один раз',()=>{
+    resetPistonAuditBoard();
+    const b=a.newDeco('button',-2*dx,-2*dy),p=a.newDeco('piston',0,0);p.rotation=rotation*90;p.pistonExtended=initialExtended;a.setDeco(b);a.setDeco(p);
+    const payloadTypes=['wire','memory','square','piston','slime'];const payloadType=payloadTypes[Math.floor(i/20)%payloadTypes.length];
+    const chain=[];for(let n=1;n<=count;n++){const block=a.newDeco(payloadType,dx*n,dy*n);chain.push(block);a.setDeco(block);}
+    addWire(-2*dx,-2*dy,0,0,instant);a.saveState();a.loadState();const restored=a.getDeco(0,0),button=a.getDeco(-2*dx,-2*dy);
+    button.toggleState=true;testNow++;a.recomputeActive();a.processInstallers();
+    if(!instant){testNow+=401;a.recomputeActive();a.processInstallers();}
+    const expected=!initialExtended;
+    const chainMoved=initialExtended||chain.every((block,n)=>a.getDeco(dx*(n+2),dy*(n+2))?.type===block.type);
+    return pistonAuditOutcome(!!restored.pistonExtended===expected&&chainMoved,'после загрузки '+(restored.pistonExtended?'выдвинут':'втянут')+', цепь сдвинута='+chainMoved+', ожидалось '+(expected?'выдвинуть':'втянуть'));
+  });
+}
+
+for (let i = 0; i < 100; i++) {
+  const rotation=i%4,[dx,dy]=pistonAuditDirections[rotation],count=1+(i%4),type=['piston','wire','memory','slime'][Math.floor(i/4)%4];
+  const sampleAt=50+(i*37)%900;
+  runPistonAudit1000('Цепочки и анимация',count+' блока(ов) типа '+pistonAuditTypeNames[type]+', направление '+(rotation*90)+'°, проверка кадра '+sampleAt+' мс','вся цепочка сдвинута плавно на одну клетку',()=>{
+    resetPistonAuditBoard();
+    const p=a.newDeco('piston',0,0);p.rotation=rotation*90;a.setDeco(p);const blocks=[];
+    for(let n=1;n<=count;n++){const block=a.newDeco(type,dx*n,dy*n);blocks.push(block);a.setDeco(block);}
+    const moved=a.firePiston(p),carried=blocks[0],at=carried._pistonMoveAt;
+    const transformAt=elapsed=>{testNow=at+elapsed;return a.drawDecoration(carried,false,0,0).getAttribute('transform');},coords=value=>{const match=value.match(/^translate\(([^,]+),([^\)]+)\)/);return match?[Number(match[1]),Number(match[2])]:[NaN,NaN];};
+    const t0=transformAt(0),tmid=transformAt(sampleAt),t1000=transformAt(1000),v0=coords(t0),vmid=coords(tmid),v1000=coords(t1000);
+    const allMoved=blocks.every((block,n)=>a.getDeco(dx*(n+2),dy*(n+2))===block);
+    const expectedMid=[48*dx*(1+sampleAt/1000),48*dy*(1+sampleAt/1000)],close=(actual,expected)=>Math.abs(actual[0]-expected[0])<1e-8&&Math.abs(actual[1]-expected[1])<1e-8;
+    return pistonAuditOutcome(moved&&allMoved&&close(v0,[48*dx,48*dy])&&close(vmid,expectedMid)&&close(v1000,[96*dx,96*dy]),'сдвиг='+allMoved+', промежуточный кадр='+sampleAt+' мс, transform='+t0+' | '+tmid+' | '+t1000);
+  });
+}
+
+assert.equal(pistonAudit1000Rows.length,1000,'exactly one thousand piston scenarios ran');
+if (process.env.PISTON_AUDIT_OUT) {
+  const csvCell=value=>'"'+String(value).replaceAll('"','""')+'"';
+  const csv=['id,category,scenario,expected,actual,result,finding,fix',...pistonAudit1000Rows.map(row=>[row.id,row.category,row.scenario,row.expected,row.actual,row.result,row.finding,row.fix].map(csvCell).join(','))].join('\n')+'\n';
+  fs.writeFileSync(process.env.PISTON_AUDIT_OUT,csv);
+}
+console.log('PASS: piston audit — '+pistonAudit1000Rows.length+' comprehensive cases across 10 categories; failures='+pistonAudit1000Failures+'.');
+if (pistonAudit1000Failures) throw new Error(pistonAudit1000Failures+' piston audit cases failed');
 a.restoreBoardForTest(pistonBoardSnapshot);
 console.log('PASS: piston audit — 50 block arrangements, 50 pulse scenarios, moved-piston contact timing, and five independent rapid pulses over a finite-speed arrow.');
